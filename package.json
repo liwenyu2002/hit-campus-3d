@@ -1,0 +1,16 @@
+{
+  "name": "hit-campus-3d",
+  "version": "1.0.0",
+  "description": "哈尔滨工业大学本部三维校园漫游，支持离线第一人称飞行、步行和球形全景。",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build.cjs && node scripts/standalone.cjs",
+    "test": "node scripts/verify.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "lucide": "1.91.0",
+    "three": "0.180.0"
+  }
+}

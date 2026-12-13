@@ -1,0 +1,72 @@
+@media (max-width:550px),(pointer:coarse) and (max-width:700px),(pointer:coarse) and (max-width:1024px) and (max-height:530px){
+ html,body{-webkit-text-size-adjust:100%}
+ #homeLink28{display:inline-flex;align-items:center;gap:9px;min-height:44px;pointer-events:auto;color:white;text-decoration:none;touch-action:manipulation;flex-shrink:1}
+ #homeLink28:before{content:'';width:8px;height:8px;border-bottom:2px solid currentColor;border-left:2px solid currentColor;transform:rotate(45deg);margin-left:4px;flex:none}
+ #homeLink28 .schoolname{width:clamp(105px,30vw,143px);height:auto}
+ #assetHeader{position:sticky;top:-6px;background:#12252d;z-index:2}
+ #assetPanel{max-height:calc(100dvh - 20px);padding:6px 9px 9px}
+ #assetLinks{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding-top:7px}
+ #assetLinks a,#assetPanel #assetFiles a{font-size:13px;min-height:44px}
+ #assetLinks a{padding:6px 5px;border-radius:10px;background:#ffffff0b}
+ #assetLinks a:last-child{grid-column:1/-1}
+ #assetFiles a span{font-size:11px}
+ #assetClose,#close,body[data-photos] #assetOpen{width:44px;height:44px}
+ #list button{min-height:46px;padding:9px 11px}
+ #list{overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+}
+@media (pointer:coarse) and (max-height:370px){
+ #assetLinks{display:flex;gap:3px;justify-content:stretch}
+ #assetLinks a{font-size:12px;white-space:nowrap;flex:1;gap:3px}
+ #assetLinks a:after{display:none}
+ #assetHeader{padding-bottom:1px}
+}
+@media (max-width:550px),(pointer:coarse) and (max-width:700px),(pointer:coarse) and (max-width:1024px) and (max-height:530px){
+ :root{--x:clamp(11px,3.7vw,18px);--y:clamp(10px,2.1vh,21px)}
+ header{gap:5px}h1{flex-direction:row;min-width:0;gap:0}
+ h1 span{display:none}
+ header nav{padding:2px;gap:0}
+ header nav button,body[data-photos=p] header nav button,body[data-photos=p] #assetOpen,#restore,#refClose{width:44px;height:44px}
+ #shade{background:linear-gradient(to bottom,#06151ecc,transparent 22%),linear-gradient(to top,#05151ef5,transparent 42%)}
+ #kicker{gap:7px;font-size:12px}
+ #kicker #count{font-size:11px;gap:4px;letter-spacing:.01em}
+ #count:before{display:none}
+ #kicker #refOpen,#kicker #walk{min-height:42px;padding:0 11px}
+ #kicker #walk{margin-left:auto}
+ #kicker #refOpen svg,#kicker #walk svg{width:16px;height:16px}
+ #kicker #refOpen,#kicker #walk{background:#0c202cdc;border-color:#ffffff56}
+ #area{font-weight:550}
+ #name{font-size:clamp(22px,6.6vw,27px);margin-top:7px}
+ #note{margin-top:6px;line-height:1.52;font-size:13px;color:#e7f1f3}
+ #jump{padding:3px}
+ #jump button{min-width:46px;min-height:44px}
+ #jump #places{padding:0 20px}
+ #panel{z-index:6;width:min(400px,calc(100% - 2*var(--x)));max-height:calc(100% - 2*var(--y) - 123px)}
+ #panel>div:first-child{padding:3px 7px 3px 18px}
+ #hint{top:44%;padding:8px 14px}
+ #refs .bar{position:sticky;top:0;background:#182e37;padding:4px 8px 4px 19px}
+ #refs article{padding:16px 19px}
+}
+@media (max-width:371px){
+ #homeLink28 .schoolname{width:clamp(81px,calc(100vw - 240px),104px)}
+ #homeLink28{gap:6px}
+ header nav button,body[data-photos=p] header nav button,body[data-photos=p] #assetOpen{width:42px}
+ #kicker #refOpen{width:42px;justify-content:center}
+ #kicker #refOpen span{display:none}
+ footer{gap:11px}
+}
+@media (pointer:coarse) and (max-height:530px) and (orientation:landscape){
+ :root{--y:8px;--x:14px}
+ #homeLink28 .schoolname{width:116px}h1 span{display:inline;font-size:12px;letter-spacing:.09em;margin-left:13px;padding-left:13px;border-left:1px solid #fff6}
+ #kicker #walk{margin-left:3px}#kicker #refOpen{width:42px}
+ #kicker #refOpen span{display:none}
+ #name{font-size:20px;margin-top:4px}
+ #note{font-size:12px;margin-top:3px;line-height:1.4;max-height:2.85em}
+ #hint{top:45%}#jump #places{padding:0 12px}
+ #panel{right:var(--x);top:var(--y);bottom:auto;left:auto;transform:none;max-height:calc(100% - 2*var(--y) - 61px);width:min(323px,62vw)}
+ body.open header nav{visibility:hidden}
+ #shade{background:linear-gradient(#06161eac,transparent 30%),linear-gradient(to top,#04141edb,transparent 47%)}
+ #wrap{max-width:calc(100% - 196px)}
+}
+@media (pointer:coarse) and (max-height:530px) and (orientation:landscape){
+ h1{align-items:center}
+}

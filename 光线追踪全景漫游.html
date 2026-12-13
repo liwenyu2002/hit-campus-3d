@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<!-- © OpenStreetMap contributors · ODbL 1.0 · https://www.openstreetmap.org/copyright
+TerrainTale · Poly Haven · CC0. Leaf textures from ez-tree.
+MIT License
+
+Copyright (c) 2024 Daniel Greenheck
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#14242b">
+<title>哈尔滨工业大学 · 光线追踪全景</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--x:clamp(20px,3.4vw,66px);--y:clamp(23px,4vh,59px);--glass:#102027a8;--line:1px solid #fff3;--muted:#e1edf1;--bottom:max(var(--y),env(safe-area-inset-bottom));--top:max(var(--y),env(safe-area-inset-top));--left:max(var(--x),env(safe-area-inset-left));--right:max(var(--x),env(safe-area-inset-right))}
+html,body{margin:0;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y;background:#132329;color:white}
+body{position:fixed;inset:0;transform-origin:0 0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas.drag{cursor:grabbing}canvas:focus{outline:none}
+[hidden]{display:none!important}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#06121a78,transparent min(23vh,190px)),linear-gradient(to top,#05151dc9 0,transparent min(36vh,330px))}
+#shade,header,footer,#hint,#restore{transition:opacity .23s}
+header,footer{position:absolute;left:var(--left);right:var(--right);display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:20px;text-shadow:0 2px 12px #0a1820aa}
+header{top:var(--top)}footer{bottom:var(--bottom);align-items:flex-end}
+h1{margin:0;display:flex;align-items:center;font-size:18px;white-space:nowrap;font-weight:550}
+.schoolname{height:32px;width:auto;filter:drop-shadow(0 1px 4px #0004)}
+h1 span{font-size:14px;font-weight:500;letter-spacing:.16em;margin-left:18px;padding-left:20px;border-left:1px solid #ffffff73}
+button{display:flex;align-items:center;justify-content:center;background:none;border:none;padding:0;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;pointer-events:auto}
+.glass{pointer-events:auto;background:var(--glass);border:var(--line);-webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%);box-shadow:0 5px 24px #08151c1a}
+nav{display:flex;align-items:center;padding:4px;gap:2px;border-radius:36px}
+nav button,#restore,#close{width:39px;height:39px;border-radius:50%;transition:background .15s}
+button:focus-visible{outline:2px solid #fdf9da;outline-offset:-2px}
+button:active,button[aria-expanded=true]{background:#ffffff30}
+@media(hover:hover){button:hover{background:#ffffff22}#restore:hover{opacity:1}}
+button svg{display:block;flex:none;width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#restore{position:absolute;top:var(--top);right:var(--right);opacity:.48}
+#wrap{min-width:0;max-width:760px}
+#kicker{display:flex;align-items:center;gap:12px;letter-spacing:.125em;font-size:13px;font-weight:500}
+#count{display:flex;align-items:center;font:500 12px/1.5 ui-monospace,SFMono-Regular,monospace;letter-spacing:.08em;color:var(--muted);gap:6px}
+#count:before{content:"";display:block;width:23px;height:1px;margin-right:6px;background:#ffffff90}
+#area:empty+#count:before{display:none}
+#walk{display:inline-flex;align-items:center;padding:5px 11px 5px 13px;min-height:30px;gap:6px;border-radius:20px;color:#fff6db;background:#081c2996;border:1px solid #ffffff55;letter-spacing:.04em;pointer-events:auto;text-decoration:none;touch-action:manipulation}
+#walk svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#walk:hover,#walk:focus-visible{outline:1px solid #fff9db;background:#152634d9}
+@media(max-width:364px){#kicker{gap:6px}#walk{padding-inline:7px}}
+h2{margin:6px 0 0;font-size:clamp(27px,3vw,46px);letter-spacing:.04em;font-weight:550;line-height:1.22;overflow-wrap:anywhere}
+#note{margin:8px 0 1px;color:#f1f5f7;line-height:1.65;font-size:14px;letter-spacing:.035em;max-height:23vh;overflow:auto;touch-action:pan-y;pointer-events:auto}
+#note:empty{display:none}
+#jump{flex:none}
+#jump button{width:44px;height:44px}
+#jump #places{width:auto;border-radius:24px;gap:9px;letter-spacing:.08em;padding:0 17px;font-size:15px;font-weight:500}
+#places svg{width:18px;height:18px}
+#hint,#loading{position:absolute;pointer-events:none;text-align:center;left:50%;top:calc(50% + 16vh);transform:translate(-50%,-50%);border-radius:28px;padding:10px 18px;font-size:13px;letter-spacing:.06em;white-space:nowrap}
+#hint{animation:fade 5s both}
+@keyframes fade{0%{opacity:0}10%,73%{opacity:1}100%{opacity:0}}
+#loading{top:50%;white-space:normal;width:max-content;max-width:88vw}
+#loading:before{content:"";display:inline-block;width:10px;height:10px;border:1.5px solid #fff6;border-top-color:#fff;border-radius:50%;margin-right:10px;vertical-align:-1px;animation:turn 1s infinite linear}
+#loading.error:before{display:none}
+@keyframes turn{to{transform:rotate(360deg)}}
+#panel{position:absolute;right:var(--right);bottom:calc(var(--bottom) + 65px);max-height:calc(100% - var(--top) - var(--bottom) - 125px);width:min(350px,calc(100% - var(--left) - var(--right)));border-radius:20px;background:#10222aec;overflow:hidden;display:flex;flex-direction:column}
+#panel>div:first-child{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 8px 21px;border-bottom:var(--line);font-size:16px;letter-spacing:.08em}
+#list{padding:0 8px 9px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff58 transparent}
+#list h3{font-weight:500;font-size:12px;letter-spacing:.16em;color:#c5d8df;margin:15px 12px 5px}
+#list button{width:100%;justify-content:flex-start;text-align:left;border-radius:11px;min-height:44px;padding:9px 13px;gap:13px;letter-spacing:.03em}
+#list small{font:12px ui-monospace,monospace;opacity:.74}
+#list button[aria-current=true]{color:#f9e9bf;background:#fff2}
+#list button[aria-current=true]:after{content:"";margin-left:auto;width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.hide #shade,.hide header,.hide footer{opacity:0;visibility:hidden}
+@media(max-width:700px){
+ :root{--x:16px;--y:18px}
+ .schoolname{height:24px}h1{flex-direction:column;align-items:flex-start;gap:5px}h1 span{margin:0;padding:0 0 0 3px;border:0;font-size:12px;letter-spacing:.3em}
+ header{gap:7px}header nav{padding:3px}header button{width:36px;height:36px}
+ footer{display:grid;grid-template-columns:minmax(0,1fr);gap:17px}
+ #jump{justify-self:center}#jump #places{padding:0 24px}
+ #kicker{font-size:12px}h2{font-size:25px}#note{font-size:13px;max-height:14vh}
+ #shade{background:linear-gradient(#06121a82,transparent 24%),linear-gradient(to top,#07161edf,transparent 42%)}
+ #hint{top:51%;font-size:12px}
+ body.open #wrap{visibility:hidden}
+ #panel{left:50%;transform:translateX(-50%)}
+}
+@media(max-height:500px){
+ :root{--x:19px;--y:12px}
+ .schoolname{height:24px}h1 span{font-size:12px}h2{font-size:23px;margin-top:1px}
+ footer{display:flex;gap:12px}#kicker{font-size:11px}#note{font-size:12px;margin-top:4px;max-height:18vh}
+ #panel{left:auto;transform:none;bottom:calc(var(--bottom) + 56px);max-height:calc(100% - var(--top) - var(--bottom) - 108px)}
+ #jump button{height:38px;width:38px}#jump #places{padding:0 12px}
+ #hint{top:50%}body.open #wrap{visibility:hidden}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#hint{display:none}}
+#refOpen{gap:6px;background:#091f309e;border:1px solid #ffffff50;min-height:31px;padding:5px 12px;border-radius:20px;pointer-events:auto;font-size:inherit;white-space:nowrap;letter-spacing:.03em}
+#refOpen:hover{background:#081e2fdb}
+#refOpen svg{width:15px;height:15px}
+#refs{box-sizing:border-box;width:min(462px,calc(100vw - 28px));border:1px solid #ffffff3b;box-shadow:0 26px 96px #0007;background:linear-gradient(140deg,#1e363f,#0c1c23);color:white;border-radius:23px;padding:0;max-height:calc(100dvh - 36px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#ffffff45 transparent;user-select:text}
+#refs::backdrop{background:#05131b85;backdrop-filter:blur(6px)}
+#refs .bar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #fff2;color:#ddd8bc;font-size:13px;letter-spacing:.15em;padding:8px 13px 8px 24px}
+#refClose{width:38px;height:38px;border-radius:50%}
+#refs article{padding:20px 25px}
+#refTitle{font-size:21px;line-height:1.5;margin:0}
+#refNotes{font-size:14px;line-height:1.7;margin:8px 0 17px;color:#e3ebef}
+#refList a{display:block;text-decoration:none;color:white;border-top:1px solid #fff3;padding:13px 3px 14px;touch-action:manipulation}
+#refList span{display:block;line-height:1.45;font-size:14px;font-weight:600}
+#refList a:hover span,#refList a:focus-visible span{color:#f9df9e}
+#refList span:after{content:' ↗';color:#f3dda7}
+#refList small{display:block;margin-top:5px;color:#c6d7dc;font-size:13px;line-height:1.55}
+#refs .foot{padding:0 25px 19px;color:#a5bac2;font-size:12px;letter-spacing:.025em}
+@media(max-width:420px){#kicker{gap:8px}#refOpen{padding:6px 9px}#walk{padding:5px 10px}}
+@media(max-width:370px){#refOpen span{display:none}#kicker{gap:7px}}
+@media(max-height:500px){#refs{max-height:calc(100dvh - 22px)}#kicker{gap:6px}#refOpen span{display:none}#refOpen{padding:6px 8px}}
+#assetOpen{width:38px;height:38px;border-radius:50%;flex:none}
+#assetOpen:disabled{opacity:.6}
+#assetPanel{position:absolute;z-index:12;width:min(333px,calc(100vw - 24px));max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;color:#f7fafb;background:#11242cf7;border-radius:18px;padding:6px 9px 10px;box-shadow:0 10px 55px #06111659;border:1px solid #ffffff32;line-height:1.35}
+#assetHeader{display:flex;justify-content:space-between;align-items:center;padding:1px 2px 6px 11px;font-size:15px;font-weight:520;letter-spacing:.06em;border-bottom:1px solid #ffffff27}
+#assetClose{width:35px;height:35px;border-radius:50%}
+#assetPanel a{display:flex;color:inherit;text-decoration:none;align-items:center;gap:10px;min-height:44px;font-size:14px;padding:10px;border-radius:10px;touch-action:manipulation}
+#assetPanel a:hover,#assetClose:hover{background:#ffffff15}
+#assetPanel a:focus-visible{outline:2px solid #e9dcb3;outline-offset:-2px}
+#assetFiles{padding:5px 0}
+#assetFiles a:before{content:"";box-sizing:border-box;width:17px;height:17px;flex:none;background:currentColor;clip-path:polygon(46% 3%,55% 3%,55% 59%,76% 38%,83% 45%,50% 78%,17% 45%,24% 38%,46% 60%,46% 3%,0 3%,0 98%,100% 98%,100% 70%,92% 70%,92% 89%,8% 89%,8% 70%,0 70%,0 3%)}
+#assetFiles span{font-size:12px;margin-left:auto;color:#c1d1d7;font-variant-numeric:tabular-nums}
+#assetFiles [aria-disabled]{opacity:.63;pointer-events:none}
+#assetLinks{display:flex;justify-content:space-between;gap:4px;border-top:1px solid #ffffff27;padding-top:6px}
+#assetLinks a{font-size:13px;justify-content:center;color:#f0dfb9;letter-spacing:.03em;min-height:36px;padding:7px;gap:7px}
+#assetLinks a:after{content:"";width:6px;height:6px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg)}
+@media(max-width:760px){#assetOpen{width:35px;height:35px}}
+@media(max-width:352px){
+ #assetFiles span{font-size:11px;letter-spacing:-.02em}
+ #assetPanel a{padding-left:6px;padding-right:6px;gap:6px}
+ #assetLinks a{font-size:12px}
+ #assetOpen{width:31px}
+ body[data-photos=p] header nav button{width:32px}
+}
+@media(max-height:500px) and (min-aspect-ratio:1/1){
+ body[data-photos=c] #toolbar{gap:4px}
+ body[data-photos=c] #assetOpen{height:30px;width:30px}
+ body[data-photos=c] #modes button{padding:0 6px}
+ body[data-photos=c] header{gap:7px}
+}
+
+body[data-photos=p] #kicker{white-space:nowrap}
+@media(max-width:420px),(max-height:500px){
+ body[data-photos=p] #count:before{display:none}
+ body[data-photos=p] #kicker{letter-spacing:.045em}
+}
+@media(max-width:345px){
+ body[data-photos=p] #walk{padding-inline:8px;gap:4px}
+ body[data-photos=p] #count{letter-spacing:0;font-size:11px}
+ body[data-photos=p] #refOpen{gap:0}
+}
+
+@media(max-width:365px){
+ body[data-photos=c] #help strong{font-size:10px;white-space:nowrap;max-width:none}
+}
+
+</style>
+</head>
+<body data-photos="p">
+<canvas id="picture" tabindex="0" aria-label="全景画面。拖动或按方向键环视，滚轮、双指或加减键缩放，翻页键切换景点，H 隐藏界面，Home 复位。"></canvas>
+<div id="shade"></div>
+<header>
+<h1><svg role="img" aria-label="哈尔滨工业大学" class="schoolname" viewBox="0 0 2080 414"><path fill="currentColor" fill-rule="evenodd" d="M130 139 128 138 118 139 106 145 96 152 86 157 75 160 70 164 71 170 79 179 81 180 92 179 96 184 95 189 84 211 77 220 73 220 70 214 70 206 71 205 70 192 60 179 48 167 37 160 34 160 29 166 26 172 26 179 30 190 28 252 34 267 38 271 47 272 58 266 67 257 69 253 70 244 73 241 77 241 87 248 93 248 108 240 123 237 130 232 132 228 132 221 130 217 122 210 122 205 154 173 145 154 142 151 138 150 134 146ZM214 72 210 72 201 76 202 84 195 110 186 136 167 177 165 179 145 220 132 242 106 271 80 295 44 314 34 317 22 318 17 320 13 325 15 332 21 343 40 343 73 336 97 323 110 311 116 303 119 303 125 307 125 344 131 357 139 363 142 364 148 363 151 360 154 351 159 346 163 347 173 357 180 357 188 354 210 356 214 354 222 346 224 341 224 335 222 329 215 329 214 330 211 329 209 326 209 322 212 316 222 308 229 299 229 290 227 285 218 273 214 271 210 271 190 282 172 289 161 288 159 289 157 293 157 300 153 305 140 299 134 293 133 290 134 286 144 275 154 260 159 255 162 255 165 258 166 262 165 268 167 270 170 270 190 258 201 255 209 251 213 247 214 244 212 240 202 229 198 229 191 234 180 238 175 238 171 233 173 228 188 206 193 195 197 191 200 191 206 198 215 216 226 248 230 256 238 263 246 264 262 260 274 253 288 248 297 238 297 231 291 227 268 225 255 219 243 207 210 167 209 161 219 141 223 135 236 123 237 119 236 110 230 96 224 85ZM159 308 163 308 171 312 179 309 183 314 181 323 176 333 172 337 159 338 156 336 154 322 155 321 155 313ZM564 57 549 56 536 59 527 63 488 87 468 101 457 106 419 129 393 141 377 146 349 145 344 151 344 157 352 170 362 178 367 178 371 180 379 180 387 176 392 171 394 172 400 171 402 174 401 181 395 191 379 204 373 207 367 213 367 216 374 221 389 220 410 206 421 201 428 195 434 184 434 175 429 167 423 161 423 156 428 150 436 145 439 145 441 147 448 163 449 176 448 177 447 200 445 207 428 220 416 226 397 233 397 238 399 242 407 249 418 250 422 247 425 249 425 252 422 259 419 263 409 261 400 262 402 265 406 267 411 272 402 283 400 282 397 274 388 264 386 264 384 267 383 279 372 315 372 323 375 333 383 346 389 349 396 350 402 342 405 329 419 321 427 314 434 319 438 319 442 321 442 334 444 345 448 350 452 350 456 348 464 340 468 334 468 326 463 316 462 305 468 303 478 302 491 296 498 306 506 305 512 301 513 302 513 313 510 320 506 323 497 322 485 314 478 312 478 318 496 342 505 360 516 373 523 376 533 373 538 368 541 360 541 352 540 351 539 335 538 334 538 321 537 320 538 294 537 293 537 277 536 276 536 237 537 236 537 224 539 212 542 205 542 202 549 187 550 176 547 169 530 151 530 149 536 142 535 133 529 125 521 121 514 120 513 121 504 121 483 124 480 126 480 130 484 138 485 144 481 149 473 146 462 137 454 136 453 134 481 113 513 94 519 94 523 100 529 101 545 90 555 85 567 82 571 77 571 72 569 64ZM406 300 416 307 415 311 406 324 404 322 404 302ZM445 279 446 280 446 306 445 307 437 299 437 294 439 289 437 284ZM431 283 428 290 421 296 411 297 406 295 405 290 408 287 416 284 423 279 425 279ZM465 273 473 277 480 283 472 293 463 298 461 294 461 279 462 275ZM513 256 514 257 514 292 513 293 502 282 508 275 508 271 503 267 503 260 502 259 503 258 510 258ZM444 255 447 256 447 267 445 274 439 268 433 267 431 265 436 259ZM499 258 490 269 486 272 475 268 468 269 465 268 466 259 468 257 476 256 483 250 487 250 493 254 495 254ZM428 243 440 235 445 233 447 234 447 252 446 253 439 247ZM467 226 476 236 476 238 467 248 465 248 464 247 464 237 465 236 465 228ZM507 221 514 222 514 241 513 242 499 235 497 232 498 228ZM490 213 489 220 483 227 466 221 469 217 481 209 485 208ZM507 185 510 185 513 187 516 195 516 208 515 214 513 216 503 207 490 202ZM513 158 511 165 503 173 471 195 469 194 470 185 473 176 482 161 482 152 483 151 504 153 510 155ZM671 117 668 126 668 139 677 160 678 175 676 180 672 204 664 226 664 239 668 248 669 261 662 295 658 306 651 317 647 327 650 336 659 347 665 363 669 369 675 374 678 374 689 358 688 330 689 329 691 306 695 294 700 290 710 294 714 294 718 292 747 261 750 261 753 263 755 270 753 279 743 306 742 320 745 327 748 330 757 333 760 337 760 341 758 344 745 349 745 353 752 365 759 366 766 362 771 356 776 346 783 339 786 334 790 331 806 346 823 366 825 370 834 377 836 380 839 382 844 382 853 376 858 367 859 356 854 346 845 335 834 330 829 330 827 328 826 324 825 297 824 296 824 254 827 239 831 228 830 213 825 207 820 206 816 208 802 222 792 228 786 229 780 225 780 223 796 205 834 177 839 172 840 162 831 143 829 141 826 142 821 156 815 168 808 178 798 187 790 190 788 185 788 176 790 172 799 165 804 159 807 152 807 143 806 142 802 142 799 144 790 154 781 159 765 163 748 164 743 158 741 148 735 145 725 133 724 135 724 153 722 159 714 173 713 183 724 193 725 210 729 219 734 223 741 223 745 221 757 209 759 205 759 198 757 196 752 196 745 203 741 205 732 205 728 201 730 192 734 188 736 188 741 184 743 178 746 174 749 174 757 182 761 182 768 179 772 180 772 189 773 190 772 205 769 212 762 221 727 257 709 271 703 272 700 268 700 260 715 224 716 216 713 215 700 241 684 292 680 298 675 300 672 296 672 285 679 267 681 256 686 249 690 239 689 226 686 220 678 210 676 206 676 200 681 187 687 177 696 167 707 158 708 154 703 138 684 119 678 116ZM760 310 767 310 774 316 775 319 774 324 768 330 762 330 759 326 758 312ZM765 274 769 275 772 278 770 289 776 302 776 304 774 306 770 305 764 306 760 302 761 298 760 282 761 278ZM768 240 771 240 776 243 784 243 797 234 800 234 803 237 804 240 804 262 802 269 803 300 807 310 816 323 817 328 815 331 813 332 802 331 797 329 794 326 794 314 788 304 788 301 793 298 794 294 793 291 788 287 786 283 786 278 791 266 791 258 788 255 783 255 771 265 766 267 761 267 757 263 756 260 757 253 762 245ZM872 95 869 90 865 87 842 81 838 83 815 104 796 117 775 128 766 131 751 132 748 136 751 140 760 146 767 148 773 147 778 145 796 132 822 109 830 104 835 105 837 108 836 116 820 130 819 134 821 132 834 129 861 120 870 115 874 110 874 103ZM820 55 813 51 805 50 788 58 775 58 774 59 774 69 773 70 774 74 785 79 788 83 788 87 783 96 782 102 789 96 826 78 830 73 829 66ZM1128 150 1121 148 1109 150 1077 170 1055 179 1034 181 1023 179 1019 177 1013 177 1009 180 1002 191 1002 197 1010 206 1025 219 1029 221 1038 220 1056 210 1082 188 1088 189 1089 195 1076 214 1045 253 1020 278 1007 285 998 288 979 291 962 291 958 292 953 296 952 305 959 326 962 330 971 333 998 337 1016 336 1051 300 1074 284 1099 273 1117 269 1130 268 1137 264 1140 257 1140 250 1138 244 1133 240 1125 240 1119 237 1116 237 1105 248 1094 254 1085 256 1075 254 1077 249 1092 231 1113 210 1130 197 1138 188 1141 180 1141 174 1132 154ZM1432 81 1421 80 1407 85 1400 90 1392 98 1382 111 1375 117 1371 119 1366 119 1363 118 1358 113 1358 108 1364 98 1367 90 1367 82 1364 74 1359 68 1352 64 1341 63 1335 65 1332 69 1333 110 1328 128 1318 139 1311 142 1298 141 1289 134 1284 145 1280 160 1281 169 1284 174 1291 178 1297 177 1302 173 1313 153 1326 140 1327 141 1328 157 1333 168 1333 173 1327 178 1289 200 1259 215 1250 218 1240 218 1228 216 1225 217 1220 222 1218 227 1218 233 1223 243 1228 248 1239 255 1245 257 1253 257 1265 251 1317 203 1318 206 1316 211 1316 218 1317 221 1322 226 1330 225 1338 217 1342 217 1345 220 1344 227 1338 233 1322 241 1315 249 1315 256 1319 261 1325 261 1333 257 1338 257 1342 261 1338 267 1331 270 1327 275 1328 278 1336 279 1341 282 1340 289 1335 293 1319 294 1315 296 1309 304 1309 310 1311 314 1318 318 1323 317 1324 318 1323 322 1312 335 1300 342 1287 345 1267 342 1262 348 1262 355 1269 371 1275 377 1279 379 1287 379 1293 376 1305 364 1319 347 1323 348 1329 356 1340 380 1348 381 1359 375 1367 367 1372 357 1373 335 1371 324 1371 307 1373 301 1376 299 1379 300 1388 308 1397 323 1400 336 1400 350 1403 355 1406 356 1420 355 1430 349 1434 344 1438 334 1438 323 1433 312 1422 303 1414 300 1397 299 1390 301 1383 301 1380 298 1380 293 1387 283 1388 274 1386 272 1383 272 1373 279 1370 279 1367 276 1367 270 1371 266 1381 262 1386 257 1386 252 1382 245 1382 239 1390 229 1392 222 1389 217 1384 218 1380 222 1378 227 1370 234 1364 230 1364 224 1367 219 1380 208 1394 200 1409 194 1415 188 1417 184 1416 175 1412 171 1409 170 1398 170 1389 174 1385 179 1373 201 1365 212 1357 219 1350 222 1348 221 1348 212 1352 204 1363 190 1365 183 1345 200 1341 202 1333 201 1331 199 1331 193 1338 186 1362 171 1389 160 1415 156 1461 155 1475 151 1481 146 1483 142 1482 129 1480 126 1472 120 1469 120 1451 129 1416 142 1413 142 1410 139 1410 133 1416 126 1437 115 1445 106 1446 103 1445 94 1441 87ZM1342 310 1344 314 1343 321 1344 343 1339 348 1336 349 1325 347 1321 345 1320 339 1328 322 1328 316 1335 312ZM1356 120 1359 123 1363 132 1367 136 1378 140 1380 143 1378 147 1366 157 1354 164 1349 165 1347 162 1347 148 1351 137 1351 128 1354 121ZM1407 100 1410 103 1410 109 1403 119 1402 123 1390 135 1386 135 1382 130 1383 120 1394 109 1401 99ZM1637 70 1629 71 1624 75 1621 81 1620 87 1621 118 1622 119 1621 159 1620 160 1620 171 1619 172 1619 181 1614 215 1610 225 1599 232 1569 244 1555 251 1544 254 1536 252 1529 252 1524 257 1516 270 1514 276 1514 286 1517 293 1524 298 1532 299 1544 295 1571 274 1604 253 1606 254 1604 272 1599 286 1590 301 1581 311 1566 322 1555 327 1540 331 1515 332 1511 335 1510 339 1512 343 1518 349 1529 355 1537 357 1560 356 1572 352 1590 341 1605 326 1613 315 1625 291 1632 268 1635 265 1641 270 1653 297 1672 334 1684 351 1695 358 1702 360 1715 360 1728 355 1742 342 1756 323 1756 318 1752 316 1740 316 1735 318 1719 318 1698 309 1682 298 1655 267 1647 262 1638 261 1634 257 1633 249 1635 245 1643 238 1691 220 1720 211 1729 204 1731 199 1731 190 1726 180 1718 173 1701 165 1700 166 1700 182 1695 189 1672 201 1644 211 1643 210 1643 200 1645 188 1658 137 1659 122 1660 121 1660 108 1658 95 1653 82 1645 73ZM1842 198 1840 199 1834 209 1825 220 1807 238 1803 246 1802 252 1805 268 1812 281 1818 287 1823 289 1831 288 1836 283 1841 275 1850 255 1858 242 1858 238 1856 236 1853 236 1842 245 1838 245 1835 241 1838 230 1849 217 1849 210 1847 204ZM2004 15 2001 15 1996 19 1987 48 1978 67 1968 84 1961 91 1955 94 1949 94 1940 90 1934 90 1930 95 1931 97 1936 100 1940 105 1939 113 1932 121 1917 133 1915 131 1913 115 1914 108 1923 84 1922 71 1916 64 1905 58 1887 52 1881 52 1879 54 1879 58 1885 69 1889 81 1892 101 1892 158 1891 161 1887 165 1882 165 1878 160 1878 153 1882 140 1882 123 1880 117 1874 110 1869 108 1863 109 1860 114 1861 120 1868 135 1869 151 1866 162 1855 179 1854 185 1857 191 1863 194 1871 194 1878 190 1884 183 1900 154 1907 147 1915 144 1921 145 1927 152 1926 159 1917 165 1913 171 1913 178 1917 182 1922 183 1931 175 1939 171 1948 171 1953 174 1957 180 1957 185 1955 189 1946 195 1932 198 1902 201 1896 204 1892 209 1892 215 1895 221 1901 226 1914 227 1921 225 1967 200 1972 201 1977 204 1984 204 1988 202 2003 185 2007 183 2015 184 2019 189 2017 196 2009 204 1989 218 1966 229 1954 233 1938 236 1930 240 1929 246 1932 249 1938 251 1949 251 1954 253 1957 257 1956 262 1943 273 1942 275 1943 286 1941 288 1876 297 1871 299 1867 304 1867 311 1869 315 1878 323 1891 329 1901 328 1915 318 1929 311 1942 307 1944 309 1947 329 1947 340 1948 341 1946 349 1941 354 1938 355 1929 355 1914 351 1908 351 1902 354 1921 368 1929 376 1939 389 1947 395 1952 395 1957 392 1970 379 1979 364 1981 357 1982 343 1981 342 1980 327 1978 321 1978 306 1981 300 1988 296 1994 296 2007 299 2015 298 2023 294 2029 288 2033 279 2032 271 2028 267 2019 266 1993 277 1977 281 1972 280 1972 275 1975 267 1986 255 1993 245 1994 242 1994 235 1992 230 1993 223 1999 219 2011 216 2025 208 2055 180 2058 176 2060 170 2059 164 2057 161 2049 156 2036 157 2028 161 2016 170 2007 169 2005 167 2005 162 2012 151 2042 113 2064 81 2067 75 2066 64 2064 63 2046 64 2031 69 2022 79 2000 90 1990 105 1987 106 1983 105 1978 99 1978 92 1980 88 1988 80 2014 63 2020 57 2020 48 2015 31 2009 19ZM1986 159 1990 163 1989 168 1980 180 1973 184 1969 184 1966 180 1966 172 1968 169 1977 162 1983 159ZM1946 116 1953 126 1954 132 1953 140 1945 146 1931 145 1927 143 1923 139 1924 132 1943 117ZM1983 112 1987 118 1987 131 1983 145 1980 151 1972 160 1966 161 1962 156 1960 140 1963 136 1969 136 1974 132 1974 123 1975 122 1974 115 1976 113ZM2020 97 2024 101 2024 106 2020 119 2005 146 1996 155 1992 151 1992 144 1997 135 1999 126 1998 119 1995 112 1995 106 1997 103Z"/></svg><span>光线追踪全景</span></h1>
+<nav aria-label="视图" class="glass">
+<button id="assetOpen" title="下载原图与切换浏览方式" aria-label="下载原图与切换浏览方式" aria-controls="assetPanel" aria-expanded="false" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
+<button id="reset" title="重置视角 · Home" aria-label="重置视角"><svg viewBox="0 0 24 24"><path d="M3 5v6h6M3.6 10a8.6 8.6 0 1 1 1.5 7.3"/></svg></button>
+<button id="full" title="全屏 · F" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+<button id="hide" title="隐藏界面 · H" aria-label="隐藏界面"><svg viewBox="0 0 24 24"><path d="m3 3 18 18M9 5.6a11 11 0 0 1 3-.4c5.6 0 9.3 6.8 9.3 6.8a21 21 0 0 1-3 3.7M14.9 18.3a9 9 0 0 1-2.9.5C6.4 18.8 2.7 12 2.7 12a24 24 0 0 1 3.2-4.1M9.4 9.4a3.7 3.7 0 0 0 5.2 5.2"/></svg></button>
+</nav>
+</header>
+<button class="glass" id="restore" hidden title="显示界面 · H" aria-label="显示界面"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+<div class="glass" role="status" id="loading">正在展开全景</div>
+<div class="glass" id="hint" hidden>拖动环视　·　滚轮缩放</div>
+<footer>
+<div id="wrap" aria-live="polite">
+<div id="kicker"><span id="area"></span><span id="count"></span><a id="walk" hidden target="_blank" rel="noopener" title="在新标签页打开同目录的三维全景，使用 WASD 自由行走">从这里步行<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3m-8 0h8v8"/></svg></a><button id="refOpen" aria-label="实景资料" aria-haspopup="dialog" title="查看实景资料和还原依据"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2.4-10-1.5V19c4-.9 7-.5 10 1.5 3-2 6-2.4 10-1.5V4.5C18 3.6 15 4 12 6Zm0 0v14.5"/></svg><span>实景资料</span></button></div>
+<h2 id="name"></h2>
+<p id="note"></p>
+</div>
+<nav id="jump" class="glass" aria-label="切换景点">
+<button id="prev" title="上一景 · Page Up" aria-label="上一景"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+<button id="places" aria-expanded="false" aria-controls="panel" title="浏览景点"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>景点</button>
+<button id="next" title="下一景 · Page Down" aria-label="下一景"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+</nav>
+</footer>
+<dialog id="refs" aria-labelledby="refTitle" aria-describedby="refNotes">
+<div class="bar">实景资料<button id="refClose" autofocus aria-label="关闭实景资料"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<article><h2 id="refTitle"></h2><p id="refNotes"></p><div id="refList"></div></article>
+<div class="foot">原始资料需联网查看。发布日期可能晚于拍摄日期。</div>
+</dialog>
+<section id="panel" class="glass" aria-label="全部景点" hidden>
+<div>全部景点<button id="close" aria-label="关闭景点列表"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<div id="list"></div>
+</section>
+<script>
+'use strict'
+const items=[{"name":"彩虹暖廊","area":"一校区","note":"沿画架望向长廊，留意玻璃里的斜撑和地砖上的窗影。","yaw":0,"pitch":-4,"fov":67,"walk":"0-39-0","lens":[-0.013089595571344443,0.999914327574007,0.8837470081214454,-0.06567374713502604],"w":4096,"h":2048,"photo":{"id":"p01","src":"resources/photos/p01.js","w":4096,"h":2048,"bytes":2185833},"hi":{"id":"c01","src":"resources/photos/c01.js","w":3840,"h":2160,"bytes":2091613},"other":0},{"name":"风雨操场 · 圆窗琴台","area":"一校区","note":"从琴台望向室外球场。钢琴的位置参照公开影像，现场可能有调整。","yaw":0,"pitch":-16,"fov":71,"walk":"0-61-0","lens":[-0.2010779211459647,0.9795752495993441,0.7848427885587451,-0.11589549983130827],"w":4096,"h":2048,"photo":{"id":"p02","src":"resources/photos/p02.js","w":4096,"h":2048,"bytes":1716381},"hi":{"id":"c02","src":"resources/photos/c02.js","w":3840,"h":2160,"bytes":1903028},"other":1},{"name":"电机楼连廊 · 上行台阶","area":"一校区","note":"从材料学院楼通往电机楼。台阶、扶手和照明按空间关系推估。","yaw":0,"pitch":7,"fov":63,"walk":"0-139-0","lens":[0.0183249313961028,0.9998320843468308,0.9020238776357119,0.09401074258281057],"w":4096,"h":2048,"photo":{"id":"p03","src":"resources/photos/p03.js","w":4096,"h":2048,"bytes":1241626},"hi":{"id":"c03","src":"resources/photos/c03.js","w":3840,"h":2160,"bytes":1130198},"other":2},{"name":"电机楼 · 八级石阶","area":"一校区","note":"走近门廊，观察木门上方的扇形窗和檐下雕花。","yaw":0,"pitch":13,"fov":59,"walk":"0-125-0","lens":[0.028793952368263473,0.9995853681937397,0.9813052527525753,0.16157433809697225],"w":4096,"h":2048,"photo":{"id":"p04","src":"resources/photos/p04.js","w":4096,"h":2048,"bytes":2323432},"hi":{"id":"c04","src":"resources/photos/c04.js","w":3840,"h":2160,"bytes":2420362},"other":3},{"name":"西大直街 · 校名石","area":"一校区","note":"面对题字和花带，向右转可见两侧街景。周边建筑高度为推估。","yaw":0,"pitch":4,"fov":52,"walk":"0-1-0","lens":[0.015445549686271235,0.9998807103824381,1.0971498655825191,0.09627761378574763],"w":4096,"h":2048,"photo":{"id":"p05","src":"resources/photos/p05.js","w":4096,"h":2048,"bytes":2511078},"hi":{"id":"c05","src":"resources/photos/c05.js","w":3840,"h":2160,"bytes":2334963},"other":4},{"name":"主楼 · 暮色","area":"一校区","note":"冷白塔尖、琥珀色塔冠与门额投灯。参照雪夜航拍模拟亮化，保留绿季景观。","yaw":0,"pitch":22,"fov":78,"walk":"0-0-2","lens":[0.30968088171872427,0.9508405499861233,0.7275045143362224,0.050361718750560544],"w":4096,"h":2048,"photo":{"id":"p06","src":"resources/photos/p06.js","w":4096,"h":2048,"bytes":2411464},"hi":{"id":"c08","src":"resources/photos/c08.js","w":3840,"h":2160,"bytes":2072145},"other":7},{"name":"黄河路 · 二校区主楼","area":"二校区","note":"从前场看柱廊、蓝色玻璃转角和花坛。","yaw":0,"pitch":10,"fov":59,"walk":"1-0-0","lens":[0.026176948307873156,0.9996573249755573,1.025151920789648,0.15320998109699466],"w":4096,"h":2048,"photo":{"id":"p07","src":"resources/photos/p07.js","w":4096,"h":2048,"bytes":2706202},"hi":{"id":"c09","src":"resources/photos/c09.js","w":3840,"h":2160,"bytes":2864263},"other":8},{"name":"H02 图书馆暖廊","area":"二校区","note":"沿着白色斜撑向前看，窗下是条形散热器。","yaw":0,"pitch":-2,"fov":66,"walk":"1-19-0","lens":[-0.0052359638314195805,0.9999862922474267,0.9208854430167291,-0.02733124189650505],"w":4096,"h":2048,"photo":{"id":"p08","src":"resources/photos/p08.js","w":4096,"h":2048,"bytes":1990891},"hi":{"id":"c10","src":"resources/photos/c10.js","w":3840,"h":2160,"bytes":1993646},"other":9},{"name":"三角厅 · 露台出口","area":"二校区","note":"双门开向露台，回头能看到格栅和两条相接的廊道。","yaw":0,"pitch":-2,"fov":67,"walk":"1-30-0","lens":[-0.0052359638314195805,0.9999862922474267,0.9208854430167291,-0.02733124189650505],"w":4096,"h":2048,"photo":{"id":"p09","src":"resources/photos/p09.js","w":4096,"h":2048,"bytes":2092220},"hi":{"id":"c11","src":"resources/photos/c11.js","w":3840,"h":2160,"bytes":2037350},"other":10},{"name":"航天馆 · 前场","area":"科学园","note":"从场地望向弧形挑檐、横向百叶和竖向玻璃带。","yaw":0,"pitch":19,"fov":74,"walk":"2-0-0","lens":[0.028793952368263466,0.9995853681937397,0.8321397411752591,0.1974764156247082],"w":4096,"h":2048,"photo":{"id":"p10","src":"resources/photos/p10.js","w":4096,"h":2048,"bytes":2864451},"hi":{"id":"c12","src":"resources/photos/c12.js","w":3840,"h":2160,"bytes":2392716},"other":11},{"name":"长征路四号桥 · 暖廊钢架","area":"科学园","note":"施工阶段模拟。跨河线位、标高和斜撑为推估，不能据此判断开放情况。","yaw":0,"pitch":-4,"fov":71,"walk":"2-11-0","lens":[-0.007853900888711334,0.9999691576447897,0.7699324819072916,-0.03428917761253471],"w":4096,"h":2048,"photo":{"id":"p11","src":"resources/photos/p11.js","w":4096,"h":2048,"bytes":1759905},"hi":{"id":"c14","src":"resources/photos/c14.js","w":3840,"h":2160,"bytes":2071195},"other":13},{"name":"马家沟河 · 桥上","area":"科学园","note":"从桥面看沿岸树列和水面倒影。岸线参考公开底图，植被配置为估放。","yaw":0,"pitch":1,"fov":62,"walk":"2-1-0","lens":[0.002617990887417994,0.9999965730559848,0.9208854430167291,0.013662612893883826],"w":4096,"h":2048,"photo":{"id":"p12","src":"resources/photos/p12.js","w":4096,"h":2048,"bytes":2161778},"hi":{"id":"c15","src":"resources/photos/c15.js","w":3840,"h":2160,"bytes":2697929},"other":14}]
+const el=id=>document.getElementById(id),canvas=el('picture'),clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
+const vv=window.visualViewport
+function align(){
+ const zoom=vv&&vv.scale>1.0001
+ document.body.style.transform=zoom?'translate('+vv.offsetLeft+'px,'+vv.offsetTop+'px) scale('+(1/vv.scale)+')':''
+ // Native modal dialogs live in the top layer. Align independently before autofocus can pan the page.
+ el('refs').style.transform=zoom?'translate('+(vv.offsetLeft+(vv.width-innerWidth)*.5)+'px,'+(vv.offsetTop+(vv.height-innerHeight)*.5)+'px) scale('+(1/vv.scale)+')':''
+}
+vv?.addEventListener('resize',align);vv?.addEventListener('scroll',align)
+addEventListener('pageshow',align);align()
+const capture={passive:false,capture:true}
+addEventListener('wheel',e=>{if((e.ctrlKey||e.metaKey)&&e.cancelable)e.preventDefault()},capture)
+for(const k of ['gesturestart','gesturechange','gestureend'])addEventListener(k,e=>{if(e.cancelable)e.preventDefault()},capture)
+</script>
+<section id="assetPanel" aria-label="下载与浏览" hidden><div id="assetHeader">下载原图<button id="assetClose" aria-label="关闭下载菜单"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="assetFiles"></div><div id="assetLinks"></div></section>
+<script>
+const photoHub=(function createPhotoHub(kind,pages){
+ 'use strict'
+ const isPan=kind==='p',cache=new Map(),loading=new Map(),button=el('assetOpen'),menu=el('assetPanel')
+ let shown=-1,menuSeq=0,hoverTimer=0
+ // Retain compressed originals, never a second set of full-size GPU textures.
+ function hot(id){
+  const r=cache.get(id)
+  if(r){cache.delete(id);cache.set(id,r)}
+  return r
+ }
+ function trim(){
+  let bytes=0
+  for(const r of cache.values())bytes+=r.blob.size
+  for(const [k,r] of cache){
+   if(cache.size<=6&&bytes<19*1024*1024)break
+   if(cache.size<=2)break
+   const a=items[shown]
+   if(a&&(a.photo?.id===k||a.hi?.id===k||a.after?.id===k||a.before?.id===k))continue
+   cache.delete(k);bytes-=r.blob.size
+   if(r.url)URL.revokeObjectURL(r.url)
+  }
+ }
+ function bytes(s){
+  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s)
+  const raw=atob(s),out=new Uint8Array(raw.length)
+  for(let j=0;j<raw.length;j++)out[j]=raw.charCodeAt(j)
+  return out
+ }
+ window.__hitJPEG=(id,text)=>{
+  const job=loading.get(id)
+  if(!job)return
+  try{
+   const a=bytes(text)
+   if(a.length!==job.size||a[0]!==255||a[1]!==216)throw Error('JPEG 数据长度异常 '+id)
+   const blob=new Blob([a],{type:'image/jpeg'})
+   cache.set(id,{blob,url:null})
+   trim()
+   job.done(blob)
+  }catch(e){job.fail(e)}
+ }
+ function blob(a){
+  const entry=hot(a.id)
+  if(entry)return Promise.resolve(entry.blob)
+  if(loading.has(a.id))return loading.get(a.id).wait
+  let resolve,reject
+  const wait=new Promise((res,rej)=>{resolve=res;reject=rej})
+  const script=document.createElement('script')
+  const clear=()=>{loading.delete(a.id);script.onload=script.onerror=null;script.remove()}
+  const done=b=>{clear();resolve(b)}
+  const fail=e=>{clear();reject(e)}
+  loading.set(a.id,{done,fail,size:a.bytes,wait})
+  script.async=true;script.src=a.src
+  script.onerror=script.onload=()=>fail(Error('资源不可用 '+a.src))
+  document.head.append(script)
+  return wait
+ }
+ async function url(a){
+  const data=await blob(a)
+  const entry=hot(a.id)
+  if(entry)return entry.url||(entry.url=URL.createObjectURL(data))
+  const once=URL.createObjectURL(data)
+  setTimeout(()=>URL.revokeObjectURL(once),30000)
+  return once
+ }
+ // Start exactly the requested scene; the other scenes remain untouched until navigation.
+ const initial=Number(location.hash.slice(1))-1
+ const s0=items[Number.isInteger(initial)&&items[initial]?initial:0]
+ blob(isPan?s0.photo:s0.after).catch(()=>{})
+ function close(){
+  if(menu.hidden)return
+  menuSeq++;menu.hidden=true;button.setAttribute('aria-expanded','false')
+ }
+ function locate(){
+  if(menu.hidden)return
+  const b=button.getBoundingClientRect(),base=document.body.getBoundingClientRect()
+  const scale=innerWidth/base.width,x=(b.right-base.left)*scale,y=(b.bottom-base.top)*scale+8
+  const left=clamp(x-menu.offsetWidth,12,Math.max(12,innerWidth-menu.offsetWidth-12))
+  const top=y+menu.offsetHeight<=innerHeight-12?y:Math.max(12,(b.top-base.top)*scale-8-menu.offsetHeight)
+  menu.style.left=left+'px';menu.style.top=top+'px'
+ }
+ function external(label,href){
+  const a=document.createElement('a')
+  a.textContent=label;a.href=href
+  el('assetLinks').append(a)
+ }
+ function file(label,asset,seq){
+  const s=items[shown],a=document.createElement('a'),t=document.createElement('span')
+  a.className='download';a.dataset.jpeg=asset.id
+  a.textContent=label
+  a.download=[s.area,s.name,label].join('-').replace(/[\\/:*?"<>|]/g,'-')+'.jpg'
+  a.setAttribute('aria-disabled','true')
+  t.textContent=asset.w+' × '+asset.h+'　'+(asset.bytes/1024/1024).toFixed(1)+' MB'
+  a.append(t);el('assetFiles').append(a)
+  url(asset).then(href=>{
+   if(seq!==menuSeq)return
+   a.href=href;a.removeAttribute('aria-disabled')
+  },()=>{if(seq===menuSeq)t.textContent='文件不可用'})
+ }
+ function show(){
+  if(shown<0)return
+  if(!menu.hidden){close();return}
+  if(!el('panel').hidden)el('close').click()
+  const i=++menuSeq,scene=items[shown]
+  el('assetFiles').replaceChildren();el('assetLinks').replaceChildren()
+  if(isPan){
+   file('360° 球面',scene.photo,i)
+   file('光线追踪',scene.hi,i)
+   external('对照这个机位',pages.c+'#'+(scene.other+1))
+   external('打开三维漫游',pages.live+'#walk-'+scene.walk)
+  }else{
+   file('实时漫游',scene.before,i)
+   file('光线追踪',scene.after,i)
+   external(scene.other>=0?'从这里看全景':'浏览光追全景',pages.p+(scene.other>=0?'#'+(scene.other+1):''))
+   external(scene.walk?'从这里步行':'打开三维漫游',pages.live+(scene.walk?'#walk-'+scene.walk:''))
+  }
+  button.setAttribute('aria-expanded','true')
+  menu.hidden=false;menu.scrollTop=0;locate()
+  el('assetClose').focus({preventScroll:true})
+ }
+ function current(id){shown=id;button.disabled=false;close()}
+ function connect(){
+  button.onclick=show
+  el('assetClose').onclick=()=>{close();button.focus({preventScroll:true})}
+  addEventListener('resize',locate)
+  addEventListener('pointerdown',e=>{if(!menu.contains(e.target)&&!button.contains(e.target))close()},true)
+  addEventListener('focusin',e=>{if(!menu.contains(e.target)&&!button.contains(e.target))close()},true)
+  addEventListener('keydown',e=>{
+   if(menu.hidden||e.key!=='Escape')return
+   e.preventDefault();e.stopImmediatePropagation();el('assetClose').click()
+  },true)
+  // A deliberate hover starts reading compressed bytes only. Touch navigation loads on demand.
+  function plan(getIndex){
+   clearTimeout(hoverTimer)
+   hoverTimer=setTimeout(()=>{
+    if(document.hidden||shown<0)return
+    const s=items[(getIndex()+items.length)%items.length]
+    if(isPan){blob(s.photo).catch(()=>{});if(gl)blob(s.hi).catch(()=>{})}
+    else{
+     blob(s.after).catch(()=>{})
+     blob(s.before).catch(()=>{})
+    }
+   },160)
+  }
+  function watch(node,getIndex){
+   node.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')plan(getIndex)})
+   node.addEventListener('pointerleave',()=>clearTimeout(hoverTimer))
+   node.addEventListener('pointerdown',()=>clearTimeout(hoverTimer))
+  }
+  watch(el('prev'),()=>shown-1);watch(el('next'),()=>shown+1)
+  el('list').querySelectorAll('button').forEach((node,i)=>watch(node,()=>i))
+ }
+ return {blob,url,close,current,connect,open:()=>!menu.hidden}
+}
+)("p",{"p":"光线追踪全景漫游.html","c":"同机位光影对照.html","live":"哈工大本部三维全景.html"})
+</script>
+<script>
+const recordList=[{"text": "两侧灯列、白色斜撑和窗下暖气可从影像辨认。展架数量和画面内容按场景需要布置。", "links": [["校方视频 · 彩虹暖廊内部", "2026 年 10 月 1 日发布，约第 9 秒看格栅、灯列和彩幅。", "https://tv.hit.edu.cn/2026/1001/c31a2186/page.htm"], ["学生视角 · 走过画架和导视牌", "2026 年 11 月 16 日发布，约第 6 秒看木画架和吊牌。", "https://tv.hit.edu.cn/2026/1116/c31a2254/page.htm"], ["初雪航拍 · 跨法院街", "约第 25 秒看街道上方的彩幅与转折。", "https://tv.hit.edu.cn/2026/1103/c32a2239/page.htm"]]}, {"text": "照片可见圆弧窗、琴罩和导向牌。琴体外轮廓按画面比例推估，摆放位置可能变化。", "links": [["新华社 · 哈工大空中暖廊", "组图中的钢琴、窗下散热器和弧形琴台。", "https://www.news.cn/photo/20241126/60267c5995b544e4901d8c901a094a96/c.html"], ["校方航拍 · 体育场旁的暖廊", "2026 年 11 月 3 日发布，约第 11 秒看暖廊与操场。", "https://tv.hit.edu.cn/2026/1103/c32a2239/page.htm"], ["哔哩哔哩 · 从 A13 走往正心楼", "公开片段用于比对扶手与斜撑。", "https://www.bilibili.com/video/BV1au4y1H7cf/"]]}, {"text": "两端楼层有校方导视依据。走廊内的高差、踏步级数、灯具、画框和扶手按外观与空间关系估放。", "links": [["哈工大总务处 · 连廊开放通行通知", "材料学院楼三层接电机楼二层。", "https://hqjt.hit.edu.cn/2024/1027/c7764a357677/page.htm"], ["校方照片 · 广场斜俯视", "2026 年 6 月 7 日发布，可比对折面外墙和支柱。", "https://news.hit.edu.cn/2026/0607/c1510a242543/page.htm"], ["哈工大总务处 · 施工范围图", "比对两端入口、侧路和邻近楼体的位置。", "https://hqjt.hit.edu.cn/2024/0915/c7764a352728/page.htm"]]}, {"text": "入口木门和上方扇形窗有正面影像。踏步尺寸、雕花深度和门扇开启方式未经实测。", "links": [["校方视频 · 电机楼的日夜", "2026 年 11 月 27 日发布，约第 18 秒看三樘木门与拱窗。", "https://tv.hit.edu.cn/2026/1127/c32a2274/page.htm"], ["校园实景 · 电机楼旗台", "从旗台回看两翼、中央立面和门前台阶。", "https://map.hit.edu.cn/qj/Y39/index.html"]]}, {"text": "校名笔画来自校方字样。金字的厚度、间距、反光与花带均为模拟。", "links": [["哈尔滨工业大学 · 官网标识", "用于核对校名的七个中文字形。", "https://www.hit.edu.cn/_upload/site/00/ee/238/logo.png"], ["校方视频 · 夜幕下的哈工大", "约第 4 至 7 秒可见金字、深色石面和花池。", "https://tv.hit.edu.cn/2025/0718/c32a1462/page.htm"], ["个人游记 · 哈工大与航天馆", "2025 年 9 月行程，核对校门与道路关系。", "https://www.meipian.cn/5gtv6s7v"]]}, {"text": "轮廓灯参考冬季航拍，树木保留绿季外观。天空、曝光、灯光功率和亮窗分布均为模拟。", "links": [["校方雪夜航拍 · 主楼亮化", "2026 年 11 月 28 日发布，约第 34 和 41 秒看塔尖、拱窗与侧翼。", "https://tv.hit.edu.cn/2026/1128/c32a2279/page.htm"], ["檐下仰拍 · 校名投灯", "约第 6 秒辨认四盏门额投灯与题字。", "https://tv.hit.edu.cn/2025/1203/c32a1691/page.htm"], ["校方视频 · 主楼前场", "2026 年 12 月 10 日发布，开头看前场停车排和屋面。", "https://tv.hit.edu.cn/2026/1210/c32a2312/page.htm"]]}, {"text": "参考正面和斜向近景区分柱廊、玻璃转角和两翼。绿化为近似布置，未固定临时展陈。", "links": [["校园相册 · 主楼正立面", "比较顶部蓝色玻璃带与两端圆形挑盖。", "https://map.hit.edu.cn/upload/photos/202306051431431613683995.jpg"], ["校园相册 · 主楼斜视", "比对门廊柱列、横向线脚和花坛。", "https://map.hit.edu.cn/upload/photos/202306051431421444591500.jpg"], ["建筑与设计学院 · 阳光大厅", "可辨内层柱列和面向花园的玻璃。", "https://arch.hit.edu.cn/2024/0703/c11952a348177/page.htm"]]}, {"text": "按校园实景和通行照片还原主要结构。分格、灯距、花盆位置和地面光泽为推估。", "links": [["校园实景 · H02 西配楼至图书馆", "可查看两端门框、扶手和蓝橙导视牌。", "https://map.hit.edu.cn/qj/h02nlb/index.html"], ["中国青年报 · 暖廊通行照片", "参考斜撑、格栅、窗框与导视牌样式。", "https://www.peopleapp.com/column/30035415859-500000467997"], ["校园地图 · H02 B 段", "核对西配楼、图书馆和 B02 的相对位置。", "https://map.hit.edu.cn/tab2?id=10733&ischild=0"]]}, {"text": "斜面双门和多边形露台可由航拍辨认。门宽、开向和桌椅位置未经实测。", "links": [["初雪航拍 · 图书馆西侧", "约第 20 至 21 秒看三角厅双门、方伞、桌椅和折梯。", "https://tv.hit.edu.cn/2026/1103/c32a2239/page.htm"], ["校方视频 · 透过暖廊看校园", "约第 12 至 15 秒看外侧斜撑和开启扇。", "https://tv.hit.edu.cn/2025/0526/c32a1323/page.htm"], ["校园实景 · H02 连廊", "对照图书馆一端的窗带、标识和双扇门。", "https://map.hit.edu.cn/qj/h02nlb/index.html"]]}, {"text": "结合校方雪景和游客近景重建弧形挑檐与百叶。入口细部和玻璃材质含推估。", "links": [["游客近照 · 旅者tin", "2026 年 10 月发布，可见馆名、圆形标志、百叶和窄窗。", "https://dimg04.c-ctrip.com/images/1mh5p424x9ax6uklb22C6_W_640_10000.jpg?proc=autoorient"], ["游客街角照片 · 彪标", "2026 年 3 月发布，核对弯折金属檐和转角玻璃。", "https://dimg04.c-ctrip.com/images/1mh2q12000rpcsebj49F2_W_640_10000.jpg?proc=autoorient"], ["校方雪景 · 航天馆入口", "比对入口偏移、门窗数量与台阶。", "https://www.peopleapp.com/column/30035524712-500000574914"]]}, {"text": "学生镜头可见航天馆侧的转角钢架和施工围挡。跨河段的梁架、标高和桥墩是推估，画面不能证明实际开放情况。", "links": [["学生走拍 · 科学园暖廊工地", "2026 年 12 月 2 日发布，1 分 13 秒至 1 分 22 秒可见钢架和成对支柱。", "https://tv.hit.edu.cn/2026/1202/c31a2290/page.htm"], ["哈工大总务处 · 长征路四号桥施工区域", "2026 年 8 月附图可对照河岸、折点和 A20 一端。", "https://hqjt.hit.edu.cn/2026/0825/c7764a400047/page.htm"], ["哈工大总务处 · 航天馆与科创大厦路段", "附图用于核对 2H 栋一侧的作业区。", "https://hqjt.hit.edu.cn/2026/0710/c7764a396814/page.htm"]]}, {"text": "水系参考公开地图。近处桥栏、沿岸草木和水波是模拟布置。远处楼体使用简化外立面。", "links": [["哈工大校园地图 · 科学园", "核对园区道路、河岸及主要建筑布局。", "https://map.hit.edu.cn/"], ["校方航拍 · 科学园林带", "约第 18 至 24 秒可见 A20 和原 2G 地块周边林带（旧影像）。", "https://tv.hit.edu.cn/2025/1019/c32a1631/page.htm"], ["哈工大总务处 · 河岸区位图", "用于核对长征路四号桥附近的河岸位置。", "https://hqjt.hit.edu.cn/2026/0825/c7764a400047/page.htm"]]}]
+const records=el('refs')
+el('refOpen').onclick=()=>{
+ if(index<0||!recordList[index])return
+ togglePanel(false)
+ const dossier=recordList[index]
+ el('refTitle').textContent=items[index].name
+ el('refNotes').textContent=dossier.text
+ const list=el('refList');list.replaceChildren()
+ for(let [name,note,url] of dossier.links){
+  const a=document.createElement('a'),t=document.createElement('span'),n=document.createElement('small')
+  a.href=url;a.target='_blank';a.rel='noopener noreferrer'
+  t.textContent=name;n.textContent=note;a.append(t,n);list.append(a)
+ }
+ records.showModal();records.scrollTop=0
+}
+el('refClose').onclick=()=>records.close()
+records.addEventListener('click',e=>{
+ if(e.target!==records)return
+ const r=records.getBoundingClientRect()
+ if(e.clientX<r.x||e.clientX>r.right||e.clientY<r.y||e.clientY>r.bottom)records.close()
+})
+const rad=Math.PI/180
+let yaw=0,pitch=0,fov=68,autoFov=true,index=-1,target=0,pending=false,frame=0,held=new Map(),pinch=0
+let gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'low-power'})
+const ctx=gl?null:canvas.getContext('2d',{alpha:false})
+let view,texture,buffer,detailTex,lensLocation,usingDetail=false
+function init(){
+ const prog=gl.createProgram()
+ function shader(kind,src){
+  const s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s)
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+  gl.attachShader(prog,s);gl.deleteShader(s)
+ }
+ shader(gl.VERTEX_SHADER,`#version 300 es
+ out vec2 plane;
+ void main(){
+  plane=vec2(gl_VertexID==1?3.0:-1.0,gl_VertexID==2?3.0:-1.0);
+  gl_Position=vec4(plane,0.,1.);
+ }`)
+ shader(gl.FRAGMENT_SHADER,`#version 300 es
+ precision highp float;
+ uniform vec4 view;
+ uniform sampler2D image,zoomImage;
+ uniform vec4 lens;
+ in vec2 plane;
+ out vec4 color;
+ vec2 seam(vec2 t){t.x-=floor(t.x+.5);return t;}
+ void main(){
+  vec2 q=plane*view.zw;
+  float s=sin(view.y),c=cos(view.y);
+  vec3 d=normalize(vec3(q.x,s+c*q.y,c-s*q.y));
+  vec2 uv=vec2(.5+(atan(d.x,d.z)+view.x)*.159154943091895,.5-asin(clamp(d.y,-1.,1.))*.31830988618379);
+  color=textureGrad(image,uv,seam(dFdx(uv)),seam(dFdy(uv)));
+  // Project the same ray onto the shifted film plane of the matching rectilinear Cycles camera.
+  if(lens.z>0.){
+   float cy=cos(view.x),sy=sin(view.x);
+   float x=d.x*cy+d.z*sy;
+   float z=d.z*cy-d.x*sy;
+   float y=d.y*lens.y-z*lens.x;
+   float depth=z*lens.y+d.y*lens.x;
+   vec2 px=vec2(.5,.5+lens.w)+vec2(x*.5625,-y)*(lens.z/max(depth,.0001));
+   vec2 e=min(px,1.-px);
+   float ramp=smoothstep(.001,.045,min(e.x,e.y))*step(.001,depth);
+   vec4 hi=texture(zoomImage,px);
+   color=mix(color,hi,ramp);
+  }
+ }`)
+ gl.linkProgram(prog)
+ if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog))
+ gl.useProgram(prog);view=gl.getUniformLocation(prog,'view')
+ lensLocation=gl.getUniformLocation(prog,'lens')
+ gl.uniform1i(gl.getUniformLocation(prog,'image'),0)
+ gl.uniform1i(gl.getUniformLocation(prog,'zoomImage'),1)
+ detailTex=gl.createTexture()
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,detailTex)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]))
+ gl.activeTexture(gl.TEXTURE0)
+ usingDetail=false
+}
+function upload(img,detail){
+ if(gl){
+  gl.activeTexture(gl.TEXTURE0);if(texture)gl.deleteTexture(texture)
+  texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
+  gl.generateMipmap(gl.TEXTURE_2D)
+  if(gl.getError()!==gl.NO_ERROR)throw Error('显存不足，请关闭其他占用显存的页面后重试')
+  usingDetail=false
+  gl.activeTexture(gl.TEXTURE1)
+  try{
+   if(detail){
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,detail)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    usingDetail=gl.getError()===gl.NO_ERROR
+   }
+  }finally{
+   if(!usingDetail)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]))
+   gl.activeTexture(gl.TEXTURE0)
+  }
+ }else{
+  const aux=document.createElement('canvas')
+  aux.width=Math.min(4096,img.width);aux.height=aux.width>>1
+  const g=aux.getContext('2d');g.drawImage(img,0,0,aux.width,aux.height)
+  buffer=g.getImageData(0,0,aux.width,aux.height)
+ }
+}
+function flat(t){
+ const w=canvas.width,h=canvas.height,im=ctx.createImageData(w,h),src=buffer.data,W=buffer.width,H=buffer.height
+ const out=new Uint32Array(im.data.buffer),in32=new Uint32Array(src.buffer)
+ const c=Math.cos(pitch*rad),s=Math.sin(pitch*rad),u=.5+yaw/360
+ for(let j=0;j<h;j++){
+  const y=(1-(2*j+1)/h)*t,z=c-y*s,b=y*c+s
+  for(let i=0;i<w;i++){
+   const x=(2*i+1-w)*t/h
+   const k=(u+Math.atan2(x,z)/(2*Math.PI))*W
+   let row=Math.min(H-1,Math.floor((.5-Math.atan2(b,Math.sqrt(x*x+z*z))/Math.PI)*H))
+   out[j*w+i]=in32[row*W+Math.floor(k-W*Math.floor(k/W))]
+  }
+ }
+ ctx.putImageData(im,0,0)
+}
+function draw(){
+ frame=0
+ if(index<0||gl?.isContextLost())return
+ const t=Math.tan(fov*rad/2),w=canvas.width,h=canvas.height
+ if(gl){
+  gl.uniform4fv(lensLocation,usingDetail?items[index].lens:[0,0,0,0])
+  gl.viewport(0,0,w,h);gl.uniform4f(view,yaw*rad,pitch*rad,t*w/h,t)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+ }else flat(t)
+}
+function mark(){
+ yaw=((yaw%360)+540)%360-180;pitch=clamp(pitch,-90,90);fov=clamp(fov,24,106)
+ if(!frame)frame=requestAnimationFrame(draw)
+}
+function defaultFov(){return innerHeight>innerWidth?85:68}
+function resize(){
+ if(autoFov)fov=openingFov(items[index])
+ const r=Math.min(devicePixelRatio||1,(gl?5120:1320)/Math.max(innerWidth,innerHeight))
+ canvas.width=Math.round(innerWidth*r);canvas.height=Math.round(innerHeight*r)
+ mark()
+}
+function openingFov(item){return item?.fov==null?defaultFov():(innerWidth<innerHeight?Math.min(99,item.fov+20):item.fov)}
+function reset(){
+ if(index<0)return
+ let item=items[index];yaw=item.yaw;pitch=item.pitch;autoFov=true;fov=openingFov(item)
+ mark()
+}
+function message(s,err=false){el('loading').hidden=!s;el('loading').textContent=s;el('loading').classList.toggle('error',err)}
+function num(i){return String(i+1).padStart(2,'0')}
+function caption(){
+ const s=items[index]
+ for(const key of ['name','note','area'])el(key).textContent=s[key]
+ const a=el('walk')
+ a.hidden=!s.walk
+ if(s.walk)a.href='哈工大本部三维全景.html#walk-'+s.walk
+ el('count').textContent=num(index)+' / '+num(items.length-1)
+ document.title=s.name+' · 哈尔滨工业大学光线追踪全景'
+ el('note').scrollTop=0
+ placeButtons.forEach((btn,i)=>btn.setAttribute('aria-current',i===index?'true':'false'))
+ try{history.replaceState(null,'','#'+(index+1))}catch{}
+}
+async function decode(i,hi=false){
+ const blob=await photoHub.blob(hi?items[i].hi:items[i].photo)
+ let limit=gl?Math.min(16384,gl.getParameter(gl.MAX_TEXTURE_SIZE)):4096
+ const scale=Math.min(limit,items[i].w)
+ if(window.createImageBitmap){
+  const opts=!hi&&scale<items[i].w?{resizeWidth:scale,resizeHeight:scale>>1,resizeQuality:'high'}:{}
+  try{return await createImageBitmap(blob,opts)}catch{}
+ }
+ const url=URL.createObjectURL(blob)
+ try{const img=new Image();img.src=url;await img.decode();return img}finally{URL.revokeObjectURL(url)}
+}
+async function select(i){
+ target=(i%items.length+items.length)%items.length
+ togglePanel(false);photoHub.close()
+ if(pending)return
+ if(index===target){message('');reset();return}
+ pending=true
+ const first=index<0
+ try{
+  while(target!==index){
+   let id=target
+   message('正在载入 '+items[id].name)
+   const detailed=gl&&items[id].lens&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=3840
+   let [main,extra]=await Promise.allSettled([decode(id),detailed?decode(id,true):null])
+   try{
+    if(id!==target)continue
+    if(main.status!=='fulfilled')throw main.reason
+    upload(main.value,extra.value)
+   }finally{main.value?.close?.();extra.value?.close?.()}
+   index=id;caption();reset();photoHub.current(id)
+  }
+  message('')
+  if(first&&!document.body.classList.contains('hide')){
+   el('hint').textContent=matchMedia('(pointer:coarse)').matches?'拖动环视　·　双指缩放':'拖动环视　·　滚轮缩放'
+   el('hint').hidden=false
+  }
+ }catch(e){console.error(e);message('请检查同目录下的 resources/photos 文件夹是否完整',true)}
+ finally{pending=false}
+}
+const placeButtons=[],groups=new Map()
+items.forEach(({name,area},i)=>{
+ let group=groups.get(area)
+ if(!group){
+  group=document.createElement('div');groups.set(area,group)
+  const title=document.createElement('h3');title.textContent=area;group.append(title);el('list').append(group)
+ }
+ let b=document.createElement('button'),n=document.createElement('small')
+ n.textContent=num(i);b.append(n,document.createTextNode(name));group.append(b);placeButtons.push(b)
+ b.onclick=()=>{select(i);el('places').focus({preventScroll:true})}
+})
+el('count').hidden=el('jump').hidden=items.length===1
+function togglePanel(show){
+ el('panel').hidden=!show;el('places').setAttribute('aria-expanded',String(show));document.body.classList.toggle('open',show)
+ if(show){
+  let btn=placeButtons[Math.max(0,index)];btn.scrollIntoView({block:'nearest'});btn.focus({preventScroll:true})
+ }
+}
+function hide(){
+ togglePanel(false);el('restore').hidden=!document.body.classList.toggle('hide')
+ el('hint').hidden=true;photoHub.close()
+ canvas.focus({preventScroll:true})
+}
+async function fullscreen(){
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}
+}
+el('full').hidden=!document.fullscreenEnabled
+document.addEventListener('fullscreenchange',()=>{
+ let s=document.fullscreenElement?'退出全屏':'全屏'
+ el('full').setAttribute('aria-label',s);el('full').title=s+' · F'
+ el('full').querySelector('path').setAttribute('d',document.fullscreenElement?'M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4':'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5')
+})
+el('full').onclick=fullscreen;el('hide').onclick=el('restore').onclick=hide
+el('places').onclick=()=>togglePanel(el('panel').hidden)
+el('close').onclick=()=>{togglePanel(false);el('places').focus({preventScroll:true})}
+el('prev').onclick=()=>select(target-1);el('next').onclick=()=>select(target+1)
+el('reset').onclick=()=>{togglePanel(false);reset()}
+function zoom(f){autoFov=false;fov*=f;mark();el('hint').hidden=true}
+const dist=(a,b)=>Math.max(2,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))
+addEventListener('pointerdown',()=>el('hint').hidden=true,true)
+canvas.onpointerdown=e=>{
+ if(e.pointerType==='mouse'&&e.button!==0)return
+ togglePanel(false);canvas.setPointerCapture(e.pointerId);held.set(e.pointerId,e)
+ canvas.classList.add('drag')
+}
+canvas.onpointermove=e=>{
+ const last=held.get(e.pointerId)
+ if(!last)return
+ held.set(e.pointerId,e)
+ if(held.size>1){
+  if(held.size===2){
+   let other=[...held.values()].find(p=>p.pointerId!==e.pointerId)
+   zoom(dist(last,other)/dist(e,other))
+  }
+  return
+ }
+ const speed=fov/canvas.getBoundingClientRect().height
+ yaw-=(e.clientX-last.clientX)*speed;pitch+=(e.clientY-last.clientY)*speed;mark()
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+ held.delete(e.pointerId);if(!held.size)canvas.classList.remove('drag')
+}
+canvas.oncontextmenu=e=>e.preventDefault()
+canvas.addEventListener('wheel',e=>{
+ if(e.cancelable)e.preventDefault()
+ if(e.deltaY)zoom(Math.exp(clamp(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1)*((e.ctrlKey||e.metaKey) ? .008 : .0015),-.41,.41)))
+},{passive:false})
+canvas.addEventListener('gesturestart',e=>pinch=e.scale||1)
+canvas.addEventListener('gesturechange',e=>{
+ if(pinch>0&&e.scale>0&&held.size<2)zoom(clamp(pinch/e.scale,.55,1.8))
+ pinch=e.scale
+})
+addEventListener('gestureend',()=>pinch=0)
+addEventListener('blur',()=>{held.clear();pinch=0;canvas.classList.remove('drag')})
+addEventListener('keydown',e=>{
+ if(photoHub.open()||records.open||e.metaKey||e.ctrlKey||e.altKey)return
+ el('hint').hidden=true
+ if(e.key==='Escape'){
+  if(!el('panel').hidden){el('close').click();return}
+  if(!el('restore').hidden)hide()
+  return
+ }
+ if(!el('panel').hidden&&['ArrowUp','ArrowDown'].includes(e.key)){
+  let i=placeButtons.indexOf(document.activeElement)
+  placeButtons[clamp(i+(e.key==='ArrowUp'?-1:1),0,items.length-1)].focus()
+  e.preventDefault();return
+ }
+ let d=(e.shiftKey?10:4)*fov/68
+ switch(e.key.toLowerCase()){
+  case 'arrowleft':yaw-=d;break
+  case 'arrowright':yaw+=d;break
+  case 'arrowup':pitch+=d;break
+  case 'arrowdown':pitch-=d;break
+  case '+':case '=':zoom(.88);break
+  case '-':zoom(1/.88);break
+  case 'home':case 'r':reset();break
+  case 'h':if(!e.repeat)hide();break
+  case 'f':if(!e.repeat&&document.fullscreenEnabled)fullscreen();break
+  case 'pagedown':if(!e.repeat)select(target+1);break
+  case 'pageup':if(!e.repeat)select(target-1);break
+  default:return
+ }
+ e.preventDefault();mark()
+})
+addEventListener('resize',resize)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)mark()})
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();message('正在恢复画面')})
+canvas.addEventListener('webglcontextrestored',()=>{init();index=-1;texture=null;select(target)})
+try{
+ if(gl)init()
+ resize()
+ const fromHash=Number(location.hash.slice(1))-1
+ select(Number.isInteger(fromHash)&&fromHash>=0&&fromHash<items.length?fromHash:0)
+}catch(e){console.error(e);message('全景加载失败，请重新打开页面',true)}
+</script>
+<script>photoHub.connect()</script>
+</body>
+</html>
