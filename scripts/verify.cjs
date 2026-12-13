@@ -138,3 +138,58 @@ assert(lift.liftHeight(315.4,-443)>23)
 assert.equal(lift.liftLevel(313.2,-446),null)
 const steps=[6.8,6.5,6.2,5.9,5.55,5.2,4.9].map(d=>lift.liftLevel(313.2,-437.727-d))
 assert(steps.every((h,j)=>h>(steps[j-1]||101)&&h-(steps[j-1]||101)<=9))
+// Check survey registration and walk/flight agreement without a browser.
+const esbuild = require('esbuild')
+const checks = {}
+const compiled = esbuild.buildSync({
+ stdin:{contents:`export * from './src/relief.js';export * from './src/gate42.js'
+ export * from './src/shops42.js';export * from './src/arena42.js'`,resolveDir:process.cwd()},
+ platform:'node',format:'cjs',external:['three'],bundle:true,write:false
+})
+require('node:vm').runInNewContext(compiled.outputFiles[0].text, {module:checks,require})
+const terrain = checks.exports
+assert(terrain.relief(0,0,0)-terrain.relief(0,699,-682)>9)
+for(const [x,z] of [[0,0],[65,41],[-350,217],[375,-334]]){
+ assert.equal(terrain.relief(2,x,z),terrain.relief(0,x+1350,z-1070))
+}
+for(const [x,z,y] of [[151,78,109],[174,79,101],[205,56,101],[151,71,0]]){
+ assert.equal(terrain.gateLevel42(x,z),y)
+}
+assert(terrain.gateAir42(174,79)>4)
+assert.equal(terrain.shopsLevel42(419,-490),0)
+assert.equal(terrain.shopsLevel42(419,-476),108)
+assert(terrain.arenaHeight42(470,-250.8)>9)
+assert.equal(terrain.arenaHeight42(470,-231.875),0)
+const branches=JSON.parse(source.match(/^const levels=(.*)$/m)[1])
+terrain.arenaRoute42(branches,viewsByCampus)
+const x2=branches[0].find(o=>o.name==='正心楼暖廊'&&Math.abs(o.y-5.954)<.002)
+assert(x2.outer.some(([x,z])=>x>479&&z< -249))
+assert.equal(viewsByCampus[0][85][3],-250.8)
+for(let i=161;i<=166;i++){
+ const label=indexByCampus[0][i]
+ assert.equal(locations[0].items.filter(o=>o[0]===label).length,1,label)
+ assert(viewsByCampus[0][i].slice(1).every(Number.isFinite))
+}
+console.log('Verified terrain offsets, new views, gate, parcel hall and X2 branch.')
+const grids=JSON.parse(read('src/data/relief.json'))
+assert.equal(grids.length,2)
+for(const [district,rows] of grids.entries()){
+ const width=district?91:181
+ assert.equal(rows.length,district?91:121)
+ let prev
+ for(const [r,deltas] of rows.entries()){
+  assert.equal(deltas.length,width)
+  let cm=0
+  const heights=deltas.map((delta,c)=>{
+   cm+=delta
+   assert(Number.isInteger(cm) && cm>=-1600 && cm<63936)
+   if(c) assert(Math.abs(delta)<110)
+   if(prev) assert(Math.abs(cm-prev[c])<110)
+   const x=c*20-(district?900:1200),z=r*20-(district?1200:1800)
+   assert(Math.abs(terrain.relief(district,x,z)*100-cm)<1e-6)
+   return cm
+  })
+  prev=heights
+ }
+}
+console.log('Verified the elevation and grade of both terrain grids.')

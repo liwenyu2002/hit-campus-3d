@@ -12,15 +12,17 @@
 
 科学园可看[2A 栋长翼](https://liwenyu2002.github.io/hit-campus-3d/#view-2-12-1)、[玻璃楼梯间和弧形门厅](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-50-0)、[航天馆入口的火箭模型](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-51-0)与[卧震苍穹的两排展品](https://liwenyu2002.github.io/hit-campus-3d/#view-2-11-1)。机位支持手机竖屏和桌面横屏。
 
-本次更新用于实时漫游。照片未覆盖的背面、屋面及展陈间距按已有轮廓估算。下方影片保留 v1.6.0 的画面与配乐。
+从[西大直街校名平台](https://liwenyu2002.github.io/hit-campus-3d/#view-0-10-0)出发，沿[右侧弯道](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-164-0)进校。可直接前往[美食长廊](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-161-0)、[乐收快递中心](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-162-0)、[风雨操场](https://liwenyu2002.github.io/hit-campus-3d/#view-0-11-0)和[正心楼后侧](https://liwenyu2002.github.io/hit-campus-3d/#view-0-12-0)。[正心楼 X2 暖廊](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-85-0)在靠近 A10 的一端分向 A08。
+
+地形由 [Mapzen 高程瓦片](https://registry.opendata.aws/terrain-tiles/)估算。可以从[诚意楼旁](https://liwenyu2002.github.io/hit-campus-3d/#view-0-13-0)沿路向图书馆上坡。主楼、运动场与河道局部做了整平。坡度、平台标高、屋面和部分商铺顺序为近似值，地下场馆内部未建模。
 
 ## [四季工大 · 三维模拟航拍](https://liwenyu2002.github.io/hit-campus-3d/film/)
 
-全片 3 分 35 秒，配乐为 Sémø 的[《Utopia》](https://music.163.com/song?id=2698218482)。从一校区主楼出发，穿过彩虹暖廊追上小巴，再贴着马家沟水面一路飞进科学园。初雪中掠过二校区的红球和冰场，最后回到一校区，拉远看主楼和周围的楼群渐次亮灯。
+全片 3 分 35 秒，3840 × 2160，每秒 60 帧。配乐为 Sémø 的[《Utopia》](https://music.163.com/song?id=2698218482)。从一校区主楼出发，穿过彩虹暖廊追上小巴，再贴着马家沟水面一路飞进科学园。初雪中掠过二校区的红球和冰场，最后回到一校区，拉远看主楼和周围的楼群渐次亮灯。
 
-[追上校车](https://liwenyu2002.github.io/hit-campus-3d/film/#t=32) · [A20 公寓](https://liwenyu2002.github.io/hit-campus-3d/film/#t=74) · [卧震苍穹广场](https://liwenyu2002.github.io/hit-campus-3d/film/#t=84) · [二校区红球](https://liwenyu2002.github.io/hit-campus-3d/film/#t=161) · [主楼亮灯](https://liwenyu2002.github.io/hit-campus-3d/film/#t=196)
+[追上校车](https://liwenyu2002.github.io/hit-campus-3d/film/#t=32) · [A20 公寓](https://liwenyu2002.github.io/hit-campus-3d/film/#t=74) · [航天馆](https://liwenyu2002.github.io/hit-campus-3d/film/#t=79) · [卧震苍穹广场](https://liwenyu2002.github.io/hit-campus-3d/film/#t=86) · [二校区红球](https://liwenyu2002.github.io/hit-campus-3d/film/#t=161) · [主楼亮灯](https://liwenyu2002.github.io/hit-campus-3d/film/#t=197)
 
-影片页可直接跳转到 24 个地点。进入网页漫游时不会下载影片。离线观影可另存[高清 MP4](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.6.0/HIT-Four-Seasons-HD.mp4)。
+影片页可直接跳转到 28 个地点。进入网页漫游时不会下载影片。离线观影可下载 [4K 60 帧原片](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.7.0/HIT-Four-Seasons-4K60.mp4) 或 [1080p 分享版](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.7.0/HIT-Four-Seasons-HD.mp4)。
 
 漫游同步更新了[卧震苍穹广场](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-7-0)的两段式航天展品、题石和护坡。还可以近看[周年雕塑和中央草坪](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-17-1)、主楼拱窗、[A20 公寓](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-6-0)的外墙细节与街区远景。装置反面、部分屋顶和外墙构件为估算。季节、灯光、穿窗飞行及跨校区转场为艺术演绎。
 
@@ -109,7 +111,7 @@ npm test
 
 执行 `npm run build:pages` 会构建并校验单文件版，再把网页和按需加载的资源写入 `dist/site/`。可用 `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/site` 在本机预览，然后访问 [http://127.0.0.1:8000/](http://127.0.0.1:8000/)。
 
-首次构建网页时，脚本会从 v1.6.0 的 Release 下载影片并校验 SHA-256。可预先把同版 `seasons.mp4` 放入 `dist/seasons.mp4` 复用本地缓存。仅构建离线版时无需下载影片。
+首次构建网页时，脚本会从 v1.7.0 的 Release 下载影片并校验 SHA-256。可预先把同版 `seasons.mp4` 放入 `dist/seasons.mp4` 复用本地缓存。仅构建离线版时无需下载影片。
 
 合入 `main` 的页面或资源改动会触发 [GitHub Pages 构建与发布](.github/workflows/pages.yml)。仅部署 `dist/site/`，离线版通过 Releases 单独发布。
 

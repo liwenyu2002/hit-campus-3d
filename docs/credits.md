@@ -6,6 +6,12 @@
 
 建筑位置、轮廓、材质和标识参考学校公开资料、校园影像及地图重建。三维页面的“影像资料”可跳转至来源，另见[参考索引](../src/data/refs.json)与[科学园和先研院资料](../resources/科学园影像出处.txt)。原始图片、视频、校标和题字的相应权利归各自权利人所有。模型中的施工状态、天空、交通和灯光仅用于场景展示。
 
+## 地势
+
+[Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) · [原始数据与署名](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)。模型使用 Terrarium 12/3488/1461 与 12/3489/1461。以街区尺度滤波，按主楼平台、运动场和马家沟河道约束调整。存储的 20 米间距网格属于插值结果，不代表实测精度。
+
+常规构建直接使用已提交的网格。若要重建，安装 Python、NumPy、SciPy 和 Pillow，执行 `python3 scripts/relief.py`。脚本将高程瓦片缓存至 `dist/terrarium/`，并重新写入 `src/data/relief.json`。
+
 ## 环境和植被
 
 以下环境贴图与材质使用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。
