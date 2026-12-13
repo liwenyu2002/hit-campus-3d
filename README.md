@@ -6,6 +6,14 @@
 
 **离线游览**　把 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照均可离线使用，打开实拍出处时需要联网。
 
+## 马家沟河流水面
+
+[站在马家沟栈道看夕阳](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-49-1) · [从一校区看河湾](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-156-0) · [科学园桥上](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-1-1)
+
+一校区、栈道与科学园的水面共用流场。波纹顺着河湾向下游移动，岸边减速，树影和日光随波纹起伏。站在岸边也可以观看。按 L 切换光照，雪后保留冰面。只在近处朝向河道时为静止镜头刷新水面，复用倒影，离开后停止额外刷新。
+
+河道走向参考 [OpenStreetMap 河道中心线](https://www.openstreetmap.org/way/337969539) 和 [一匡桥至文道桥河段资料](https://hlj.cri.cn/2019-03-04/e9f17757-a02d-3134-d408-c3fc187e64f3.html)，流速和浪高为视觉估算。动态效果用于网页及单文件三维漫游。
+
 ## 一校区与科学园同场漫游
 
 [一校区与科学园总览](https://liwenyu2002.github.io/hit-campus-3d/#view-0-8-0) · [马家沟栈道夕照](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-49-1) · [从工大嘉园上小巴](https://liwenyu2002.github.io/hit-campus-3d/#bus-0-7-0)

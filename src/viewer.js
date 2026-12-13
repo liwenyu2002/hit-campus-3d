@@ -1,5 +1,5 @@
 import {wallFinish,skylineTrim,timber} from './riverside.js'
-import {stream,seesRiver} from './river.js'
+import {stream,seesRiver,riverTime,waterUniforms,ripples} from './river.js'
 import {clipOuter} from './clip.js'
 import {dx as east34,dz as south34,joined,basis,orient,positionDistrict,contains,passageFloor,cityHeights,distant} from './world.js'
 import {southCourt,plazaFloor,courtMaterial,hitWing,alignCourtLights} from './forecourts.js'
@@ -1704,6 +1704,7 @@ function detail(mat,i,special=''){
  uniform samplerCube localProbe;
  uniform float shine,twilight,night,frost;
  uniform vec3 sunDir,eyePos;
+ ${ground&&i!==1?ripples:''}
  float lum(vec3 c){return dot(c,vec3(.269,.652,.079));}
  float hashRoom(vec2 p){
   vec3 q=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
@@ -1864,6 +1865,26 @@ function detail(mat,i,special=''){
     diffuseColor.rgb*=vec3(.83,.91,.99)*mix(vec3(1.),tone,.81)*(.83+.17*age);
     roughnessFactor=clamp(micro.b*.93,.66,.91);
   }else if(water){
+    ${i!==1?`
+    vec3 moving35=surface35(place.xz+${i===2?'vec2(1350.,-1070.)':'vec2(0.)'},px30,frost);
+    vec3 N35=normalize(vec3(moving35.x,1.,moving35.y));
+    bump=moving35.xy*vec2(.88,-.88);
+    vec3 R=reflect(Vdir,N35);
+    diffuseColor.rgb=vec3(.022,.081,.089)*(.94+.156*moving35.z);
+    roughnessFactor=.267;
+    float fres35=pow(1.-clamp(dot(-Vdir,N35),0.,1.),4.);
+    reflectAmt=(.314+.572*fres35)*shine;
+    bounced=environment(R,1.72);
+    if(abs(levelY-.007)<.013&&frost<.5){
+     vec4 p35=deckView*vec4(place,1.);
+     vec2 uv35=p35.xy/max(.01,p35.w)*.5+.5;
+     uv35+=moving35.xy*vec2(.208,.423)*clamp(11./max(.51,p35.w),.27,1.);
+     vec2 edge35=min(uv35,1.-uv35);
+     bounced=mix(bounced,textureLod(mirrorMap,uv35,.47).rgb,smoothstep(0.,.052,min(edge35.x,edge35.y)));
+    }
+    bounced*=vec3(.863,.961,.994);
+    bounced+=vec3(1.,.889,.71)*pow(max(0.,dot(R,sunDir)),684.)*(1.-frost)*(1.-night)*1.8;
+    `:`
     vec2 ripples=texture(clay,vec3(place.xz*vec2(.12,.66),0.)).rg-.5;
     bump+=ripples*.6;
     vec3 R=reflect(Vdir,normalize(vec3(bump.x*.45,1.,bump.y*.45)));
@@ -1871,6 +1892,7 @@ function detail(mat,i,special=''){
     roughnessFactor=.187;
     reflectAmt=shine*(.33+.61*vFres);
     bounced=environment(R,1.33);
+    `}
   }else diffuseColor.rgb*=mix(vec3(1.),tone,.41)*(.82+.18*age);
   // Signed distance to the campus boundary. Keep road paint and pale markings intact.
   vec2 uvFit=(place.xz-streetFrame.xy)/streetFrame.zw;
@@ -5145,6 +5167,7 @@ function detail(mat,i,special=''){
   u.lamplight={value:lampTex[i]};let [x,z,r,b]=META[i].walk.bounds
   u.mapExtent={value:new THREE.Vector4(x,z,r-x,b-z)}
   if(ground){
+   if(i!==1)Object.assign(u,waterUniforms())
    if(i!==2)u.bladeCuts22={value:bladeMap22()}
    u.exteriorVisible=neighborhood.urban
    u.streetFrame={value:new THREE.Vector4(...outerPlan[i].origin,...outerPlan[i].bounds)}
@@ -6859,11 +6882,23 @@ function film(next23=null){
 // Mirror camera uses an oblique near plane to reject the floor and the street below it.
 const mirrorView=new THREE.PerspectiveCamera(),mirrorMap={value:null},matrixDeck={value:new THREE.Matrix4()},reflectFloor={value:-1000}
 let bounceRT,riverStamp34=''
+let riverVisible=false,nextRiver=0
+function riverFrame(now){
+ // Keep camera work and the reflection probe independent from ambient motion.
+ // The normal navigation pass already shades the water, even on phones.
+ if(document.hidden||shooting||winter.value||active===1||!model)return false
+ riverTime.value=now*.001
+ if(!riverVisible||dirty||force||perf28.moving||now<nextRiver||cam.view?.enabled||
+    !$('loading').hidden||!$('sheet').hidden||expanded||bus.active())return false
+ const step=isSoft28?150:mob||perf28.shared?50:1000/30
+ nextRiver=now+step-Math.min(step*.45,Math.max(0,now-nextRiver))
+ return true
+}
 function polish(){
  reflectFloor.value=-1000;mirrorMap.value=null
  const foyer19=active===0&&!high&&state[1]>1.819&&state[1]<1.951&&Math.abs(state[0]-215.35)<10.21&&state[2]< -78.608&&state[2]> -89.457
  if(isSoft28||!mode||mob||state[5]>29)return
- const river=!high&&!winter.value&&!shooting&&!perf28.moving&&!bus.active()&&seesRiver(active,cam)
+ const river=riverVisible&&!perf28.moving&&!bus.active()
  if(!river&&!foyer19&&(!high||!lift||lift.d.from))return
  const Y=river?.007:foyer19?.161:lift.h
  const key=river?[active,period.value,neighborhood.show,linked34(),canvas.width,canvas.height,...state].join('/'):''
@@ -7408,6 +7443,7 @@ function draw(input28=false){
  cam.updateMatrixWorld();updateDistrict();shadow()
 
  const level28=perf28.begin(input28)
+ riverVisible=!high&&!winter.value&&!shooting&&!level28&&!perf28.moving&&seesRiver(active,cam,86)
  if(model&&!visibility30.has(model))prepare30(model)
  companion34()
  // Keep reflections consistent over the gesture. Recapture all six directions
@@ -7835,10 +7871,11 @@ function frame(now){
   if(bus.frame(now,!$('loading').hidden||!$('sheet').hidden,dirty||force))dirty=true
   if(bus.eye)state=bus.eye
   corridor34()
+  const current35=riverFrame(now)
   if(trafficFrame32(now,(now-started)*.001))dirty=true
 
   if(dirty||force){draw(true);dirty=false}
-  else if(perf28.needsStill())draw()
+  else if(perf28.needsStill()||current35)draw()
   else if(!perf28.moving)still23(now)
  }
  started=now;requestAnimationFrame(frame)
@@ -8103,7 +8140,7 @@ function panel28(){
  const descriptions={
   auto:'移动时按帧率调整清晰度和远处细节。停下后自动恢复原画。',
   smooth:'优先保持飞行和步行流畅，适合核显和高分屏。停下后恢复原画。',
-  full:'移动时也使用原始分辨率和完整几何，显卡负载较高。'
+  full:'移动时保留原始分辨率，简化远处小于像素的构件，停稳后恢复。'
  }
  const {gpu,software,integratedHint}=perf28.stat()
  const captionRaw=gpu.replace(/^ANGLE \([^,]+,\s*/,'').replace(/(\s+Direct3D\d+|,\s+(D3D|Unspecified Version|OpenGL|Vulkan)|\s+vs_\d).*/i,'').replace(/^ANGLE Metal Renderer:\s*/,'')
