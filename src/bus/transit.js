@@ -1,3 +1,4 @@
+import {dx,dz} from '../world.js'
 import * as T from 'three'
 import {passengerCabin} from './cabin.js'
 import {fleet} from './vehicle.js'
@@ -24,15 +25,14 @@ function slope(p){
  p.pitch=atan2(front-back,3)
  return p
 }
-export function traffic({sky,probe,period,weather,beam,cam,mobile,change,begin,drop,refresh,fail}){
+export function traffic({sky,probe,period,weather,beam,cam,mobile,change,begin,drop,refresh,fail,cross,linked}){
  let vehicles,interior,ride=null,area=-1,prev=0,painted=0,checked=0,freeze=false,trip=0
  let clock=runs.stops[1].t+1
  const points=[],ndc=new T.Vector3()
  const menu=$('stop31'),view=$('seat31'),pause=$('pause31')
  const lastLabel={name:'',time:0}
  const active=()=>Boolean(ride)
- // Only the active campus holds a visible fleet. The geometry and atlas are
- // shared across districts; mobile eviction therefore cannot strip the bus.
+ // A common clock drives both campuses. Positions are offset only for drawing.
  function use(i){
   area=i
   $('bus31').hidden=i===1
@@ -135,9 +135,9 @@ export function traffic({sky,probe,period,weather,beam,cam,mobile,change,begin,d
   const serial=++trip
   if(next!==area){
    const notice=$('transfer31')
-   notice.hidden=false
+   notice.hidden=crossing
    notice.textContent=(crossing?'跨区转场 · ':'前往')+(next===2?'科学园':'一校区')
-   try{await change(next)}finally{if(serial===trip)notice.hidden=true}
+   try{await change(next,null,crossing?{join34:true}:null)}finally{if(serial===trip)notice.hidden=true}
    if(serial!==trip||area!==next)return
   }
   resume()
@@ -168,8 +168,11 @@ export function traffic({sky,probe,period,weather,beam,cam,mobile,change,begin,d
    points[j]=p
    if(!j&&ride){
     if(p.area!==area){
-     start(clock,ride.inside,true).catch(fail)
-     return false
+     if(!cross(p.area)){
+      start(clock,ride.inside,true).catch(fail)
+      return false
+     }
+     area=p.area
     }
     const eye=show(p,now)
     ride.eye=eye
@@ -177,7 +180,11 @@ export function traffic({sky,probe,period,weather,beam,cam,mobile,change,begin,d
     continue
    }
    v.root.children[0].visible=true
-   if(p.area!==area){v.root.visible=false;continue}
+   if(p.area!==area&&!linked()){v.root.visible=false;continue}
+   slope(p)
+   if(p.area!==area){
+    p.x+=dx(p.area,area);p.z+=dz(p.area,area)
+   }
    const range=hypot(p.x-cam.position.x,p.z-cam.position.z,cam.position.y)
    const close=range<(mobile?84:142)
    v.root.visible=range<(mobile?285:435)
@@ -187,7 +194,7 @@ export function traffic({sky,probe,period,weather,beam,cam,mobile,change,begin,d
     const extra=1+5/Math.max(1,range)
     if(ndc.z>0&&ndc.z<=1&&Math.abs(ndc.x)<extra&&Math.abs(ndc.y)<extra)draw=true
    }
-   v.update(slope(p))
+   v.update(p)
   }
   return draw
  }
@@ -206,7 +213,8 @@ export function traffic({sky,probe,period,weather,beam,cam,mobile,change,begin,d
   if(ride){
    q.strokeStyle='#11619f';q.lineWidth=2.6;q.lineJoin='round'
    for(const r of runs.runs){
-    if(r.area!==area)continue
+    if(r.area!==area&&!linked())continue
+    q.save();q.translate(dx(r.area,area)*unit,dz(r.area,area)*unit)
     q.beginPath()
     for(let s=0;s<=r.metres;s+=Math.max(3,6/unit)){
      const t=r.pose(s);q.lineTo(ox+unit*t.x,oz+unit*t.z)
@@ -216,10 +224,11 @@ export function traffic({sky,probe,period,weather,beam,cam,mobile,change,begin,d
      q.beginPath();q.arc(ox+unit*t.x,oz+unit*t.z,3.5,0,PI*2)
      q.fillStyle='white';q.fill();q.lineWidth=1.66;q.stroke()
     }
+    q.restore()
    }
   }
   points.forEach((p,i)=>{
-   if(!p||p.area!==area||(ride&&!i))return
+   if(!p||p.area!==area&&!linked()||(ride&&!i))return
    const x=ox+p.x*unit,z=oz+p.z*unit
    q.fillStyle='#0e579a';q.strokeStyle='white';q.lineWidth=1.5
    q.beginPath();q.arc(x,z,4.35,0,PI*2);q.fill();q.stroke()

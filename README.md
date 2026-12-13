@@ -1,10 +1,19 @@
 # 哈尔滨工业大学本部三维校园漫游
 
-**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件漫游 · 约 225 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/latest/download/HIT-Campus-3D.html)　[版本记录与校验文件](https://github.com/liwenyu2002/hit-campus-3d/releases)　[详细操作指南](docs/如何游览.txt)
+**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件漫游 · 约 228 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/latest/download/HIT-Campus-3D.html)　[版本记录与校验文件](https://github.com/liwenyu2002/hit-campus-3d/releases)　[详细操作指南](docs/如何游览.txt)
 
-**在线游览**　在手机或电脑浏览器中打开网页版即可，无需登录。首页约 2.3 MB，首次进入三维场景时按片区下载，手机约 29–43 MB，电脑约 42–56 MB。可直接前往[主楼上空](https://liwenyu2002.github.io/hit-campus-3d/#view-0-0-0)、[二校区](https://liwenyu2002.github.io/hit-campus-3d/#view-1-0)、[和兴路校门](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-43-0)或[光追全景](https://liwenyu2002.github.io/hit-campus-3d/#pano-1)。
+**在线游览**　在手机或电脑浏览器中打开网页版即可，无需登录。先载入所选校区，再在后台接入相邻校园。可直接前往[主楼上空](https://liwenyu2002.github.io/hit-campus-3d/#view-0-0-0)、[二校区](https://liwenyu2002.github.io/hit-campus-3d/#view-1-0)、[和兴路校门](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-43-0)或[光追全景](https://liwenyu2002.github.io/hit-campus-3d/#pano-1)。
 
 **离线游览**　把 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照均可离线使用，打开实拍出处时需要联网。
+
+## 一校区与科学园同场漫游
+
+[一校区与科学园总览](https://liwenyu2002.github.io/hit-campus-3d/#view-0-8-0) · [马家沟栈道夕照](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-49-1) · [从工大嘉园上小巴](https://liwenyu2002.github.io/hit-campus-3d/#bus-0-7-0)
+
+- 一校区和科学园在同一场景渲染。补全沿河道路、栈道、桥梁和护岸，支持连续步行、飞行和乘车。小地图同时显示两区。
+- 按[11 月校方航拍约 00:24](https://tv.hit.edu.cn/2026/1103/c32a2239/page.htm)与[12 月近景](https://tv.hit.edu.cn/2026/1203/c31a2291/page.htm)重建[图书馆门前弧形下沉广场](https://liwenyu2002.github.io/hit-campus-3d/#view-0-9-0)，按[校方照片](https://med.hit.edu.cn/2021/0928/c13849a260301/page.htm)补齐[和兴路校门的 HIT 字柱](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-47-0)。
+- 原画保留分辨率及桌面 4 倍抗锯齿。减少画外、遮挡物体的提交，飞行时分帧更新环境反射，移动时按投影大小简化远处亚像素细节。停稳后恢复。手机使用较轻的反射和纹理。
+- [小巴站序](https://www.hit.edu.cn/xybc/list.htm)按校方线路设置。行驶轨迹、桥梁标高、灯位、台阶级数和街区细节为估算。二校区仍为独立场景。更新适用于实时漫游，静态 GLB 与光追图沿用原版。
 
 ## 三片区地面与校园小巴
 
@@ -14,7 +23,7 @@
 
 在一校区或科学园点“小巴”上车。拖动环视，点站名选站。乘车时按 C 切换内外视角，F 回正，空格暂停或继续，Esc 下车。手机可使用底部按钮。
 
-站序参考[校方班车表](https://www.hit.edu.cn/xybc/list.htm)和[科学园站点调整通知](https://hqjt.hit.edu.cn/2026/1130/c7764a408536/page.htm)。往返共 20 次停靠，涉及 13 个站名。车辆外观参考星空涂装实车照片，座椅、仪表和行驶轨迹为推定。两片区的模型边界会自动切换，二校区没有接入这条线路。实时漫游更新不会改变预渲染全景。
+站序参考[校方班车表](https://www.hit.edu.cn/xybc/list.htm)和[科学园站点调整通知](https://hqjt.hit.edu.cn/2026/1130/c7764a408536/page.htm)。往返共 20 次停靠，涉及 13 个站名。车辆外观参考星空涂装实车照片，座椅、仪表和行驶轨迹为推定。一校区与科学园共用场景，二校区独立。实时漫游更新不会改变预渲染全景。
 
 ![从空中俯瞰哈工大校园，第一人称飞行画面](docs/flight.jpg)
 
