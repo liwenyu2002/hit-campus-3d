@@ -6,6 +6,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "node scripts/build.cjs && node scripts/standalone.cjs",
+    "build:pages": "npm run build && npm test && node scripts/pages.cjs",
     "test": "node scripts/verify.cjs"
   },
   "devDependencies": {

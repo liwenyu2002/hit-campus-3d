@@ -1,0 +1,117 @@
+// Runs inside the portable viewer's host. Only the network transport changes.
+let transfer
+function resetNetwork() {
+  transfer?.controller.abort()
+  if (get('backOnline')) get('backOnline').hidden = true
+  transfer = { controller: new AbortController(), bytes: 0, total: 0, waiting: 0 }
+}
+
+function updateMeter(job) {
+  if (job !== transfer || page !== 1) return
+  const panel = frame?.contentDocument?.getElementById('loading')
+  if (!panel || panel.classList.contains('problem28')) return
+  const title = panel.querySelector('b')
+  const bar = panel.querySelector('i')
+  if (!title || !bar) return
+  const mb = n => (n / 1e6).toFixed(1)
+  title.textContent = job.waiting ? '下载中　' + mb(job.bytes) + ' / ' + mb(job.total) + ' MB' : '正在构建校园场景'
+  bar.style.animation = job.waiting ? 'none' : ''
+  bar.style.width = job.waiting ? (100 * job.bytes / job.total) + '%' : ''
+  if (!panel.querySelector('[data-return]')) {
+    const back = panel.ownerDocument.createElement('a')
+    back.dataset.return = 'home'
+    back.href = '打开校园漫游.html'
+    back.textContent = '返回首页'
+    back.style.cssText = 'display:inline-block;font-size:13px;color:inherit;padding:10px'
+    title.parentElement.appendChild(back)
+  }
+}
+
+function recoverNetwork(job) {
+  if (job !== transfer || page !== 1) return
+  job.controller.abort()
+  if (frame) { frame.remove(); frame = null }
+  get('hostLabel').textContent = '模型下载中断，请重试，或返回首页选择光追全景。'
+  get('hostRetry').hidden = false
+  let home = get('backOnline')
+  if (!home) {
+    home = document.createElement('button')
+    home.id = 'backOnline'
+    home.textContent = '返回首页'
+    home.onclick = () => go(0, '')
+    get('hostRetry').after(home)
+  }
+  home.hidden = false
+}
+
+async function downloadPiece([name, size], job) {
+  const signal = job.controller.signal
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (signal.aborted) throw new DOMException('Cancelled', 'AbortError')
+    try {
+      const response = await fetch('./a/' + name, {
+        credentials: 'omit', referrerPolicy: 'no-referrer', signal,
+        cache: attempt ? 'reload' : 'default'
+      })
+      if (!response.ok) throw Error('HTTP ' + response.status)
+      const data = await response.blob()
+      if (data.size !== size) throw Error('下载不完整')
+      return data
+    } catch (error) {
+      if (signal.aborted || attempt === 2) throw error
+      await new Promise(done => setTimeout(done, 450 * (attempt + 1)))
+    }
+  }
+}
+
+function base64Text(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(',') + 1))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
+}
+
+async function raw(id) {
+  if (id === 'html0') return homeHTML
+  if (!Object.hasOwn(catalog, id)) throw Error('未知资源')
+  const job = transfer
+  const entry = catalog[id]
+  const tracked = page === 1 && (id === 'textures' || id.startsWith('district'))
+  if (tracked) {
+    if (!job.waiting) job.bytes = job.total = 0
+    job.total += entry.size
+    job.waiting++
+    updateMeter(job)
+  }
+  const pieces = []
+  let next = 0
+  async function read() {
+    while (next < entry.parts.length) {
+      const part = next++
+      const data = await downloadPiece(entry.parts[part], job)
+      pieces[part] = data
+      if (tracked) {
+        job.bytes += data.size
+        updateMeter(job)
+      }
+    }
+  }
+  try {
+    // At most two requests for each model, plus two for shared materials.
+    await Promise.all([read(), read()])
+    const result = new Blob(pieces)
+    if (entry.binary) return await base64Text(result)
+    const text = result.stream().pipeThrough(new DecompressionStream('gzip'))
+    return await new Response(text).text()
+  } catch (error) {
+    if (tracked && !job.controller.signal.aborted) recoverNetwork(job)
+    throw error
+  } finally {
+    if (tracked) {
+      job.waiting--
+      updateMeter(job)
+    }
+  }
+}
