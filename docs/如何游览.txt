@@ -24,11 +24,23 @@
 按 L 切换光照。晴日和夕照显示秋季视频中的灯笼与活动矮栏，暮蓝和雪后收起。
 同机位对照　https://liwenyu2002.github.io/hit-campus-3d/updates/
 
+一校区近景
+诚意楼主入口　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-89-0
+诚意楼北端窗列　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-160-0
+网信办 22 号楼　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-159-0
+
+科学园近景
+2A 栋长翼　https://liwenyu2002.github.io/hit-campus-3d/#view-2-12-1
+2A 栋玻璃楼梯间　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-50-0
+航天馆入口全景　https://liwenyu2002.github.io/hit-campus-3d/#view-2-13-1
+航天馆玻璃展柜　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-51-0
+卧震苍穹两排展品　https://liwenyu2002.github.io/hit-campus-3d/#view-2-11-1
+
 科学园沿河展区
 搜索“大火箭”可到四号桥靠和兴路一侧的卧震苍穹广场。搜索“快舟”可到航天馆一侧的小展区。网页版可以直接打开下列机位。
 卧震苍穹广场　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-7-0
 快舟科普展区　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-46-0
-本次更新针对实时漫游和 GLB 基础模型，路面着色、光照和季节变化需在漫游里查看。光追全景和光影对照仍使用此前的渲染图。
+新增建筑细节在实时漫游中显示。影片、光追全景和光影对照仍使用此前的画面。
 
 手机和触屏
 左手推摇杆移动，推远可加速。右手滑动画面环视。右侧的上下箭头控制升降，松开后在空中悬停。双指调整视野，更多工具在省略号里。走近可通行的暖廊后，使用换层按钮。手机会按需重载片区，限制部分材质分辨率和特效。内存紧张时可直接选“光追全景”。

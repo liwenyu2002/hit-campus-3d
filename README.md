@@ -6,6 +6,14 @@
 
 **离线游览**　把 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照均可离线使用，打开实拍出处时需要联网。
 
+## 校园近景
+
+一校区可从[诚意楼主入口](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-89-0)绕到[北端窗列](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-160-0)，再去繁荣街看[网信办 22 号楼](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-159-0)。搜索“网信办”和“综合楼”会分别定位到两栋楼。
+
+科学园可看[2A 栋长翼](https://liwenyu2002.github.io/hit-campus-3d/#view-2-12-1)、[玻璃楼梯间和弧形门厅](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-50-0)、[航天馆入口的火箭模型](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-51-0)与[卧震苍穹的两排展品](https://liwenyu2002.github.io/hit-campus-3d/#view-2-11-1)。机位支持手机竖屏和桌面横屏。
+
+本次更新用于实时漫游。照片未覆盖的背面、屋面及展陈间距按已有轮廓估算。下方影片保留 v1.6.0 的画面与配乐。
+
 ## [四季工大 · 三维模拟航拍](https://liwenyu2002.github.io/hit-campus-3d/film/)
 
 全片 3 分 35 秒，配乐为 Sémø 的[《Utopia》](https://music.163.com/song?id=2698218482)。从一校区主楼出发，穿过彩虹暖廊追上小巴，再贴着马家沟水面一路飞进科学园。初雪中掠过二校区的红球和冰场，最后回到一校区，拉远看主楼和周围的楼群渐次亮灯。

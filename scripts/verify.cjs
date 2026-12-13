@@ -73,6 +73,21 @@ for (const [name, id] of [['卧震苍穹广场', 7], ['快舟科普展区', 46]]
   assert(Math.hypot(x - cx, z - cz) < 32, name)
 }
 assert(Math.hypot(cameras[7][1] - cameras[46][1], cameras[7][3] - cameras[46][3]) > 70)
+// Existing shared links must keep opening the intended campus and subject.
+const locations = JSON.parse(read('src/data/meta.json'))
+const viewsByCampus = JSON.parse(source.match(/^const close=(.*)$/m)[1])
+const indexByCampus = JSON.parse(source.match(/^ const locator=(.*)$/m)[1])
+for (const [area, id, name] of [
+  [0, 89, '诚意楼'], [0, 159, '网信办 · 22 号楼'], [0, 160, '诚意楼'],
+  [2, 50, '2A 栋'], [2, 51, '航天馆'], [2, 52, '卧震苍穹广场']
+]) {
+  assert.equal(indexByCampus[area][id], name)
+  assert.equal(locations[area].items.filter(item => item[0] === name).length, 1)
+  const pose = viewsByCampus[area][id]
+  assert.equal(pose.length, 7)
+  assert(pose.slice(1).every(Number.isFinite))
+}
+assert.equal(locations[0].items.filter(item => item[0] === '综合楼').length, 1)
 const items = page => JSON.parse(read(page).match(/const items=(\[[^\n]+\])/)[1])
 const panoramas = items('光线追踪全景漫游.html')
 const pairs = items('同机位光影对照.html')
