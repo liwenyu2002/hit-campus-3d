@@ -8,13 +8,13 @@
 
 ## [四季工大 · 三维模拟航拍](https://liwenyu2002.github.io/hit-campus-3d/film/)
 
-全片 3 分 14 秒，从一校区主楼出发，穿过彩虹暖廊，跟上沿校园线路行驶的小巴，沿马家沟进入科学园。初雪中的二校区是最后一站，片尾飞回主楼上空看灯光次第亮起。
+全片 3 分 35 秒，配乐为 Sémø 的[《Utopia》](https://music.163.com/song?id=2698218482)。从一校区主楼出发，穿过彩虹暖廊追上小巴，再贴着马家沟水面一路飞进科学园。初雪中掠过二校区的红球和冰场，最后回到一校区，拉远看主楼和周围的楼群渐次亮灯。
 
-[追上校车](https://liwenyu2002.github.io/hit-campus-3d/film/#t=32) · [A20 公寓](https://liwenyu2002.github.io/hit-campus-3d/film/#t=74) · [卧震苍穹广场](https://liwenyu2002.github.io/hit-campus-3d/film/#t=82) · [二校区红球](https://liwenyu2002.github.io/hit-campus-3d/film/#t=168) · [主楼亮灯](https://liwenyu2002.github.io/hit-campus-3d/film/#t=175)
+[追上校车](https://liwenyu2002.github.io/hit-campus-3d/film/#t=32) · [A20 公寓](https://liwenyu2002.github.io/hit-campus-3d/film/#t=74) · [卧震苍穹广场](https://liwenyu2002.github.io/hit-campus-3d/film/#t=84) · [二校区红球](https://liwenyu2002.github.io/hit-campus-3d/film/#t=161) · [主楼亮灯](https://liwenyu2002.github.io/hit-campus-3d/film/#t=196)
 
-影片页支持按章节播放。进入网页漫游时不会下载影片。离线观影可另存[高清 MP4](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.5.0/HIT-Four-Seasons-HD.mp4)。
+影片页可直接跳转到 24 个地点。进入网页漫游时不会下载影片。离线观影可另存[高清 MP4](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.6.0/HIT-Four-Seasons-HD.mp4)。
 
-漫游同步更新了[周年雕塑和中央草坪](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-17-1)、主楼拱窗、[A20 公寓](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-6-0)的外墙细节与街区远景。装置反面、部分屋顶和外墙构件为估算。季节、灯光、穿窗飞行及跨校区转场为艺术演绎。
+漫游同步更新了[卧震苍穹广场](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-7-0)的两段式航天展品、题石和护坡。还可以近看[周年雕塑和中央草坪](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-17-1)、主楼拱窗、[A20 公寓](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-6-0)的外墙细节与街区远景。装置反面、部分屋顶和外墙构件为估算。季节、灯光、穿窗飞行及跨校区转场为艺术演绎。
 
 ## 马家沟河流水面
 
@@ -101,7 +101,7 @@ npm test
 
 执行 `npm run build:pages` 会构建并校验单文件版，再把网页和按需加载的资源写入 `dist/site/`。可用 `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/site` 在本机预览，然后访问 [http://127.0.0.1:8000/](http://127.0.0.1:8000/)。
 
-首次构建网页时，脚本会从 v1.5.0 的 Release 下载影片并校验 SHA-256。可预先把同版 `seasons.mp4` 放入 `dist/seasons.mp4` 复用本地缓存。仅构建离线版时无需下载影片。
+首次构建网页时，脚本会从 v1.6.0 的 Release 下载影片并校验 SHA-256。可预先把同版 `seasons.mp4` 放入 `dist/seasons.mp4` 复用本地缓存。仅构建离线版时无需下载影片。
 
 合入 `main` 的页面或资源改动会触发 [GitHub Pages 构建与发布](.github/workflows/pages.yml)。仅部署 `dist/site/`，离线版通过 Releases 单独发布。
 

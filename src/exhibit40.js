@@ -1,0 +1,104 @@
+// Two panels of the outdoor exhibit. Colours and lettering follow campus photographs.
+export function exhibit40(T,root){
+ const name='卧震苍穹 · 展陈'
+ if(root.getObjectByName(name))return
+ const q=root.children.find(o=>o.userData?.label==='卧震苍穹广场'||o.name==='卧震苍穹广场')
+ if(!q)return
+ const c=Math.cos(.94),s=Math.sin(.94),pi=Math.PI
+ let removed=0
+ q.traverse(o=>{
+  if(!o.isMesh||o.isInstancedMesh)return
+  const g=o.geometry,p=g.attributes.position,idx=g.index?.array||Uint32Array.from({length:p.count},(_,j)=>j)
+  const hit=new Uint8Array(p.count)
+  for(let j=0;j<p.count;j++){
+   const X=p.getX(j)-328,Z=p.getZ(j)+221
+   if(Math.abs(X*c-Z*s)<17.9&&Math.abs(X*s+Z*c)<1.95&&p.getY(j)>2.12)hit[j]=1
+  }
+  let n=0
+  for(let j=0;j<idx.length;j+=3){
+   const a=idx[j],b=idx[j+1],d=idx[j+2]
+   if(hit[a]&&hit[b]&&hit[d]&&p.getY(a)+p.getY(b)+p.getY(d)>6.55)continue
+   idx[n++]=a;idx[n++]=b;idx[n++]=d
+  }
+  if(n===idx.length)return
+  removed+=(idx.length-n)/3
+  g.setIndex(new T.BufferAttribute(idx.slice(0,n),1))
+  if(!n)o.visible=false
+ })
+ if(!removed)return
+ const group=new T.Group()
+ group.name=name;group.userData.removed40=removed;group.position.set(328,0,-221);group.rotation.y=.94;root.add(group)
+ const add=(g,m,x=0,y=4.14,z=0)=>{
+  const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;group.add(o);return o
+ }
+ const W=4096,H=1024,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H
+ const b=canvas.getContext('2d'),u=x=>(x+18)*W/36
+ let seed=192007
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const tint=b.createLinearGradient(0,0,0,H)
+ ;['#e0ded6','#fffef7','#ebeae6','#b5b1a7','#e0ded6'].forEach((color,i)=>tint.addColorStop(i/4,color))
+ b.fillStyle=tint;b.fillRect(0,0,W,H)
+ const rect=(x,w,col,y=0,h=H)=>{b.fillStyle=col;b.fillRect(u(x),y,w*W/36,h)}
+ for(const x of [-16.33,-14.81,-10.54,-8.4,-7.3,-5.22,-3.68,-1.75,1.88,4.38,5.1,7.05,9.96,12.49,13.26,14.74,16.23]){
+  rect(x-.07,.14,'#65625c17');rect(x,.013,'#686866ac');rect(x+.013,.019,'#ffffffad')
+  b.fillStyle='#4c494772'
+  for(let y=2;y<H;y+=9)for(const dx of [-5,6])b.fillRect(u(x)+dx,y,1.55,1.55)
+ }
+ for(const x of [-10.82,-3.41,-2.43,5.02,13.35])rect(x,.295,'#1b1d30')
+ for(let j=0;j<2;j++){
+  b.save()
+  if(j){b.translate(W,0);b.rotate(pi)}
+  const X=x=>j?W-u(x):u(x)
+  b.fillStyle='#191b2a';b.beginPath();b.roundRect(Math.min(X(5.82),X(13.4)),479,Math.abs(X(13.4)-X(5.82)),49,19);b.fill()
+  b.fillStyle='#bf1822';b.fillRect(X(-13)-64,436,128,127)
+  b.fillStyle='#ffda69'
+  for(const [cx,cy,r] of [[-37,465,14],[-17,446,5],[-8,455,5],[-7,468,5],[-16,480,5]]){
+   b.beginPath();for(let i=0;i<10;i++){const a=pi*(i*.2-.5),z=i%2?r*.39:r;b.lineTo(X(-13)+cx+z*Math.cos(a),cy+z*Math.sin(a))}b.fill()
+  }
+  b.fillStyle='#151a25';b.textAlign='center';b.textBaseline='middle'
+  const lettering=(x,str,font)=>{
+   b.save();b.translate(X(x),504);b.rotate(-pi/2);b.font=font;b.fillText(str,0,0);b.restore()
+  }
+  Array.from('中国航天').forEach((ch,i)=>lettering(-.88+i*.91,ch,'bold 76px "Songti SC","SimSun",serif'))
+  lettering(3.66,'C Z - 1','64px Arial,sans-serif')
+  b.strokeStyle='#1c3151';b.lineWidth=5;b.beginPath();b.arc(X(-4.96),510,32,0,2*pi);b.stroke()
+  b.beginPath();b.moveTo(X(-4.96)-19,487);b.lineTo(X(-4.96)+15,510);b.lineTo(X(-4.96)-19,533);b.lineTo(X(-4.96)-6,510);b.fill()
+  b.restore()
+ }
+ for(let j=0;j<6200;j++){
+  b.fillStyle='rgba(90,74,49,'+(.012+random()*.035)+')'
+  b.fillRect(random()*W,random()*H,.7+random()*4,2+70*random())
+ }
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ const mat=color=>new T.MeshStandardMaterial({color,roughness:.64})
+ const enamel=new T.MeshStandardMaterial({map,roughness:.53}),ink=mat(0x191c2c),silver=mat(0xbbbdbe),cement=mat(0x86847b)
+ function panel(profile,material){
+  const p=[],uv=[],index=[],n=64
+  for(let j=0;j<profile.length;j++)for(let k=0;k<=n;k++){
+   const [x,r]=profile[j],a=pi*(2*k/n-1),i=p.length/3
+   p.push(x,Math.sin(a)*r,Math.cos(a)*r);uv.push((x+18)/36,k/n)
+   if(j&&k)index.push(i-n-2,i-1,i,i-n-2,i,i-n-1)
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index)
+  g.computeVertexNormals();add(g,material)
+ }
+ panel([[-17.37,0],[-17.36,.24],[-17.22,.44],[-16.97,.55],[-14.9,1.31],[-14.51,1.4],[-13.15,1.45],[-10.76,1.54],[-10.65,1.56],[-3.36,1.56],[-3.32,1.51],[-3.32,0]],enamel)
+ panel([[-2.44,0],[-2.44,1.5],[-2.39,1.56],[13.27,1.56],[13.37,1.54],[16.55,1.46],[16.64,1.4],[16.65,0]],enamel)
+ panel([[-3.34,1.17],[-3.01,1.15],[-2.46,1.16],[-2.42,1.16]],mat(0x421922))
+ for(const x of [-14.51,-10.83,-3.43,-2.27,4.99,13.32,16.47])panel([[x-.03,1.39],[x,Math.abs(x)>14?1.466:1.59],[x+.047,Math.abs(x)>14?1.466:1.59],[x+.067,1.39]],silver)
+ const braces=new T.InstancedMesh(new T.CylinderGeometry(.046,.046,1,7),silver,18),o=new T.Object3D()
+ for(let i=0;i<18;i++){
+  const point=k=>new T.Vector3(k%2?-3.37:-2.37,4.14+1.48*Math.sin(k*pi/9),1.48*Math.cos(k*pi/9))
+  const a=point(i),d=point(i+1)
+  o.position.lerpVectors(a,d,.5);o.scale.y=a.distanceTo(d);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.sub(a).normalize());o.updateMatrix();braces.setMatrixAt(i,o.matrix)
+ }
+ group.add(braces);braces.castShadow=braces.receiveShadow=true
+ const shape=new T.Shape();shape.moveTo(13.79,1.36);shape.lineTo(15.18,1.99);shape.lineTo(16.98,1.99);shape.lineTo(16.56,1.35);shape.closePath()
+ const silhouette=new T.ExtrudeGeometry(shape,{depth:.1,bevelEnabled:false})
+ for(const a of [0,pi])add(silhouette,ink).rotation.x=a
+ for(const x of [-11,8.96]){
+  add(new T.BoxGeometry(1.36,.79,2.33),cement,x,2.53)
+  add(new T.BoxGeometry(1.59,.13,2.53),silver,x,2.22)
+ }
+}

@@ -45,7 +45,7 @@ video{display:block;width:100%;height:auto;aspect-ratio:1920/804;object-fit:cont
 .row{padding:22px 0 13px}
 h2{font-size:15px;letter-spacing:.14em;font-weight:550}
 #clock{font:13px var(--mono);color:var(--gold);letter-spacing:.07em}
-#chapters{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px}
+#chapters{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
 #chapters button{position:relative;display:grid;gap:4px;justify-items:start;text-align:left;white-space:nowrap;min-height:61px;padding:12px 0 5px;font-size:clamp(13px,1.04vw,16px);color:#dde5e7}
 #chapters button::before{content:'';position:absolute;inset:0 0 auto;height:2px;background:var(--rule)}
 #chapters time{font:12px var(--mono);letter-spacing:.04em;color:var(--muted)}
@@ -53,7 +53,8 @@ h2{font-size:15px;letter-spacing:.14em;font-weight:550}
 #chapters button[aria-current]::before{background:var(--gold)}
 #chapters button:hover::before{background:#ecc690a6}
 .credits{margin-top:26px;padding-top:16px;border-top:1px solid var(--rule);font-size:12px;line-height:1.8;color:var(--muted);gap:4px 18px;flex-wrap:wrap}
-@media(max-width:1120px){#chapters{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 16px}}
+@media(max-width:1120px){#chapters{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 16px}}
+@media(max-width:800px){#chapters{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:690px){
  main{width:calc(100% - 36px)}
  .mast{height:53px;font-size:12px}
@@ -91,19 +92,19 @@ video:fullscreen{height:100%;max-height:none}
   <header class="title">
     <h1>四季工大</h1>
     <div class="note">
-      <p class="score"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true"><path d="M2 6v4M5 3v10M8 1v14m3-11v8m3-6v4"/></svg>音乐《哈工大之歌》</p>
-      三维模拟航拍　·　03:14
+      <p class="score"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true"><path d="M2 6v4M5 3v10M8 1v14m3-11v8m3-6v4"/></svg>Sémø · Utopia</p>
+      三维模拟航拍　·　03:35
     </div>
   </header>
   <div class="screen">
-    <video id="film" playsinline controls preload="none" poster="poster.jpg" src="seasons.mp4" width="1920" height="804" aria-label="四季工大，哈尔滨工业大学三维校园短片">
-      <a href="seasons.mp4">打开《四季工大》视频</a>
+    <video id="film" playsinline controls preload="none" poster="poster.jpg?v=160" src="seasons.mp4?v=160" width="1920" height="804" aria-label="四季工大，哈尔滨工业大学三维校园短片">
+      <a href="seasons.mp4?v=160">打开《四季工大》视频</a>
     </video>
     <button id="play" hidden class="start" type="button" aria-label="播放《四季工大》">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3a1 1 0 0 1 1.5-.9l16 9a1 1 0 0 1 0 1.8l-16 9A1 1 0 0 1 4 21Z"/></svg>
     </button>
   </div>
-  <p id="message" hidden role="status">播放遇到问题，请尝试<a href="seasons.mp4">直接打开影片</a>。</p>
+  <p id="message" hidden role="status">播放遇到问题，请尝试<a href="seasons.mp4?v=160">直接打开影片</a>。</p>
   <section id="route" hidden aria-labelledby="chapterTitle">
     <div class="row">
       <h2 id="chapterTitle">影片章节</h2>
@@ -112,8 +113,8 @@ video:fullscreen{height:100%;max-height:none}
     <div id="chapters"></div>
   </section>
   <footer class="credits">
-    <a class="hd" href="https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.5.0/HIT-Four-Seasons-HD.mp4">下载高清版 ↓</a>
-    <p id="musicCredit"><a href="https://www.hit.edu.cn/12255/list.htm" target="_blank" rel="noopener noreferrer">《哈工大之歌》</a>　刘忠德词　刘锡津曲　·　航拍混音</p>
+    <a class="hd" href="https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.6.0/HIT-Four-Seasons-HD.mp4">下载高清版 ↓</a>
+    <p id="musicCredit"><a href="https://music.163.com/song?id=2698218482" target="_blank" rel="noopener noreferrer">《Utopia》</a>　Sémø</p>
     <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">地图数据 © OpenStreetMap 贡献者</a>
   </footer>
 </main>
@@ -121,11 +122,12 @@ video:fullscreen{height:100%;max-height:none}
 (() => {
   // Chapter offsets in seconds, measured from the encoded film's first frame.
   const chapters = [
-    [0, '一校区主楼'], [8, '106 周年雕塑'], [14, '图书馆'], [21, '彩虹暖廊'],
-    [27, '明德楼'], [32, '追上校车'], [40, '正心楼'], [54, '一校区体育场'],
-    [67, '马家沟'], [74, 'A20 公寓'], [82, '卧震苍穹 · 火箭'], [92, '和兴路校门'],
-    [99, '科创大厦'], [116, '中心公园'], [126, 'A17 公寓'], [132, '二校区初雪'],
-    [142, '冰场'], [159, '二校区主楼'], [168, '红球花园'], [175, '主楼亮灯']
+    [0, '一校区主楼'], [8, '106 周年雕塑'], [13, '图书馆'], [19, '彩虹暖廊'],
+    [25, '明德楼'], [32, '追上校车'], [37, '正心楼'], [43, '风雨操场'],
+    [51, '一校区体育场'], [62, '马家沟'], [74, 'A20 公寓'], [84, '卧震苍穹'],
+    [93, '先研院'], [101, '和兴路校门'], [108, '科创大厦'], [118, '智谷'],
+    [128, '科学园初雪'], [142, 'A17 公寓'], [153, '二校区主楼'], [161, '红球花园'],
+    [165, '二校区图书馆'], [174, '冰场与体育场'], [185, '穹顶楼'], [196, '主楼亮灯']
   ]
   const film = document.getElementById('film')
   const start = document.getElementById('play')
@@ -133,14 +135,14 @@ video:fullscreen{height:100%;max-height:none}
   const list = document.getElementById('chapters')
   const message = document.getElementById('message')
   const cue = Number(location.hash.match(/^#t=(\d+)$/)?.[1])
-  let pending = Number.isInteger(cue) && cue >= 0 && cue < 194 ? cue : null
+  let pending = Number.isInteger(cue) && cue >= 0 && cue < 215 ? cue : null
   let active = -1
   const pad = value => String(Math.floor(value)).padStart(2, '0')
   const stamp = seconds => pad(seconds / 60) + ':' + pad(seconds % 60)
 
   function sync() {
     const current = pending ?? film.currentTime
-    const duration = Number.isFinite(film.duration) ? ' / ' + stamp(Math.round(film.duration)) : ' / 03:14'
+    const duration = Number.isFinite(film.duration) ? ' / ' + stamp(Math.round(film.duration)) : ' / 03:35'
     const text = stamp(current) + duration
     if (clock.textContent !== text) clock.textContent = text
     let index = 0

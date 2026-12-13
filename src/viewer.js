@@ -1,3 +1,5 @@
+import {exhibit40} from './exhibit40.js'
+import {stone40} from './stone40.js'
 import {dressA20} from './a20_39.js'
 import {anniversary} from './anniversary.js'
 import {groves37} from './groves.js'
@@ -6522,6 +6524,10 @@ async function load26(i){
  if(i===0){addPortico(root);firstTrack(root);mainReveal39(root)}
  if(i===2)hexingLeaves27(root)
  if(i===2)dressA20(THREE,root)
+ if(i===2){
+  stone40(THREE,root)
+  exhibit40(THREE,root)
+ }
  const field=grassField(i);if(field)root.add(field)
  root.add(await district(i,root),lights)
  lights.visible=period.value===2
