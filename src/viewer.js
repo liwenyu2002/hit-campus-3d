@@ -5199,6 +5199,48 @@ function batch(g,root){
 // 和兴路四幅路。u 沿街指向科创大厦，v 垂直朝园内。交通为固定瞬间示意。
 
 const poolCars27=new WeakMap()
+let carTime32=0,trafficTick32=0
+function addTraffic32(root,i){
+ const rows=[]
+ const lane=(x,z,dx,dz,n,speed)=>{
+  const L=Math.hypot(dx,dz)
+  for(let j=0;j<n;j++){
+   const m=new THREE.Matrix4().makeRotationY(Math.atan2(-dz,dx))
+   rows.push({m,k:(j+rows.length%3)%4,move32(m,t){
+    const u=(t*speed/L+(j+.37)/n)%1
+    const a=x+dx*u
+    const N=a< -139.3?98.3+.006*(a+139.3):a< -78.1?98.3+.02451*(a+139.3):a<59.5?96.7+.02253*(59.5-a):96.7+.01184*Math.max(0,a-131.6)
+    const S=a< -154.5?111.9+.00214*(a+154.5):a<131.2?111.9+.01505*(a+154.5):a<202.9?116.2-.00976*(a-131.2):115.5+.01759*(a-202.9)
+    m.setPosition(a,.001,i===0?(dx>0?S:N)+z:z+dz*u)
+   }})
+  }
+ }
+ if(i===0){
+  for(let k=0;k<2;k++){
+   lane(-220,-2+4*k,610,0,8+k,9.4-k)
+   lane(390,2-4*k,-610,0,9+k,9.2-k)
+  }
+ }else if(i===1){
+  lane(-.47,-272,0,-106,2,4.25)
+  lane(-4.16,-378,0,106,2,4.79)
+ }
+ joinCars27(root,root,rows)
+}
+function trafficFrame32(now,dt){
+ if(document.hidden||!model||shooting||bus.active()&&bus.status().paused)return false
+ carTime32+=Math.min(dt,.12)
+ if(now-trafficTick32<(mob?49:30))return false
+ const [x,y,z]=state
+ let close=active===0?Math.abs(z-103)<162&&x> -372&&x<653:
+  active===1?Math.abs(x)<111&&Math.abs(z+325)<164:
+  neighborhood.show&&Math.hypot(x-425,z+356)<219
+ if(!close||y>216)return false
+ const dz=active===0?103-z:active===1?-325-z:-358-z
+ if(active===0&&Math.abs(dz)>12&&Math.sign(dz)*cam.matrixWorld.elements[10]>.89&&y<24)return false
+ trafficTick32=now
+ perf28.nudge()
+ return true
+}
 let cachedCars27
 function fleetAssets27(){
  if(cachedCars27)return cachedCars27
@@ -5288,10 +5330,34 @@ function joinCars27(root,parent,rows){
  marks.computeBoundingSphere();shade.computeBoundingSphere()
  // Keep index grouping stable between updates. All four batches share a single program.
  let last=new THREE.Vector3(Infinity,0,0)
+ const vehicleView=new THREE.Frustum(),vehicleVP=new THREE.Matrix4(),sphere32=new THREE.Sphere(new THREE.Vector3(),3.9)
+ const rolling=!!rows[0].move32
+ const badges=[-1,1].map(sign=>new THREE.Matrix4().makeRotationY(sign*Math.PI*.5).scale(new THREE.Vector3(.421,.12,1)).setPosition(sign*2.307,.446,0))
+ const temp=new THREE.Matrix4()
+ if(rolling)for(const q of [...bodies,marks,shade]){
+  q.castShadow=false;q.userData.mobileCar=true
+  q.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+ }
  const update=eye=>{
-  if(last.distanceToSquared(eye)<.64)return
+  if(!rolling&&last.distanceToSquared(eye)<.64)return
   last.copy(eye)
-  let change=false
+  let change=rolling
+  if(rolling){
+   let k=0
+   vehicleView.setFromProjectionMatrix(vehicleVP.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+   for(const r of rows){
+    r.move32(r.m,carTime32)
+    r.p.setFromMatrixPosition(r.m).applyMatrix4(world)
+    sphere32.center.copy(r.p)
+    r.skip=!vehicleView.intersectsSphere(sphere32)
+    if(r.skip)continue
+    shade.setMatrixAt(k,temp.multiplyMatrices(r.m,base))
+    for(let j=0;j<2;j++)marks.setMatrixAt(2*k+j,temp.multiplyMatrices(r.m,badges[j]))
+    k++
+   }
+   shade.count=k;marks.count=k*2
+   for(const q of [shade,marks]){q.instanceMatrix.needsUpdate=true;q.computeBoundingSphere()}
+  }
   for(const r of rows){
    let threshold=road?46:(mob?17:23)
    if(r.lod>1)threshold+=3.5
@@ -5302,6 +5368,7 @@ function joinCars27(root,parent,rows){
   if(!change)return
   for(const q of bodies)q.count=0
   for(const r of rows){
+   if(r.skip)continue
    const q=bodies[r.lod]
    q.setMatrixAt(q.count,r.m);q.setColorAt(q.count++,r.color)
   }
@@ -5383,9 +5450,11 @@ function sceneStreet27(root,i){
   const dir=road> -38?1:-1,L=[1,1.02,.989,1.04][k],size=1+.026*Math.sin(u*2.4)
   const angle=(dir<0?Math.PI:0)+.008*Math.sin(u)
   const car=mx(u,-.0003,v,angle,size,size,size)
-  obstructions.push([u,v,2.34*size*L+.19,1.05*size+.17])
+  // Moving cars must not leave invisible fixed obstacles behind.
   const focus=(u===-5||u===-137)?0:(u===4||u===15||u===-118)?1:(u===-33||u===26)?2:-1
-  traffic27.push({m:car,k,focus})
+  traffic27.push({m:car,k,focus,move32(m,t){
+   m.elements[12]=THREE.MathUtils.euclideanModulo(u+189+dir*t*(8.6+lane*.75),258)-189
+  }})
  }
  street.updateMatrix()
  joinCars27(root,street,traffic27)
@@ -5652,6 +5721,19 @@ function grassField(i){
  const g=new THREE.InstancedBufferGeometry()
  g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3))
  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.instanceCount=204*204
+ const tiles=new THREE.InstancedBufferAttribute(new Float32Array(144*2),2,false,289)
+ tiles.setUsage(THREE.DynamicDrawUsage);g.setAttribute('tile32',tiles)
+ const fr=new THREE.Frustum(),vp=new THREE.Matrix4(),cell=new THREE.Sphere(new THREE.Vector3(),2.36)
+ const pack=()=>{
+  fr.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+  const x=Math.floor(cam.position.x/.152),z=Math.floor(cam.position.z/.152)
+  let n=0
+  for(let a=-102;a<102;a+=17)for(let b=-102;b<102;b+=17){
+   cell.center.set((x+a+8.5)*.152,.13,(z+b+8.5)*.152)
+   if(fr.intersectsSphere(cell))tiles.setXY(n++,a,b)
+  }
+  tiles.needsUpdate=true;g.instanceCount=n*289
+ }
  // One draw, no per-frame CPU generation. Taper to the terrain colour in the distance.
  const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})
  const [x,z,X,Z]=META[i].walk.bounds
@@ -5663,8 +5745,8 @@ function grassField(i){
   `)
   s.uniforms.cover={value:scanned['index'+i]}
   s.uniforms.region={value:new THREE.Vector4(x,z,X-x,Z-z)}
-  s.vertexShader='uniform sampler2D cover;uniform vec4 region;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-   vec2 ix=vec2(gl_InstanceID%204,gl_InstanceID/204)-102.;
+  s.vertexShader='attribute vec2 tile32;uniform sampler2D cover;uniform vec4 region;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+   vec2 ix=tile32+vec2(gl_InstanceID%17,(gl_InstanceID/17)%17);
    vec2 code=ix+floor(cameraPosition.xz/.152);
    vec3 gen=fract(code.xyx*vec3(.1031,.1199,.0973));gen+=dot(gen,gen.yzx+33.33);
    vec3 jit=fract((gen.xxy+gen.yzz)*gen.zyx);
@@ -5704,13 +5786,13 @@ function grassField(i){
    vColor.rgb=mix(vColor.rgb,vColor.rgb*vec3(1.13,.968,.87),.5+.5*sin(dot(site,vec2(1.066,.571))));
   `)
  }
- const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.receiveShadow=true;o.visible=false;o.userData.clusters=true;o.name='草叶';return o
+ const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.receiveShadow=true;o.visible=false;o.userData.clusters=true;o.userData.pack=pack;o.name='草叶';return o
 }
 
 function streetMode(){
  mist.visible=true;street.visible=true;mist.position.copy(cam.position)
  for(let n of model.children){
-  if(n.userData.clusters)n.visible=!!mode&&state[1]<6&&period.value!==3
+  if(n.userData.clusters){n.visible=!!mode&&state[1]<6&&period.value!==3;if(n.visible)n.userData.pack()}
   if(n.userData.city){
    n.visible=neighborhood.show
    for(let t of n.children)if(t.userData.roadTrees){
@@ -6016,6 +6098,7 @@ async function load26(i){
 {
 if(i===2)sceneStreet27(root,i)
 originalFleet27(root)
+addTraffic32(root,i)
 
 }
 
@@ -6352,7 +6435,7 @@ const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
    shade*=1.-smoothstep(490.,1550.,dist);
   }
   vec3 tone=max(c.rgb,vec3(0.));
-  tone*=1.-vec3(.71,.675,.62)*min(.86,shade*.269);
+  tone*=1.-vec3(.71,.675,.62)*min(.88,shade*.324);
   // Only short segments in view space contribute. Vary the sample phase
   // across the eight static exposures. Missing and off-screen intersections
   // fade to the existing baked sky term.
@@ -6410,7 +6493,7 @@ const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
   // Keep specular highlights until the final display transform.
   vec3 sharpen=c.rgb-edge*.25;
   float edgeWeight=1.-smoothstep(.042,.31,max(max(abs(sharpen.r),abs(sharpen.g)),abs(sharpen.b)));
-  tone+=clamp(sharpen*edgeWeight*mix(.188,.12,smoothstep(7.,105.,dist)),vec3(-.012),vec3(.012));
+  tone+=clamp(sharpen*edgeWeight*mix(.323,.214,smoothstep(7.,105.,dist)),vec3(-.012),vec3(.012));
   tone+=bloom*(1.-min(tone,vec3(1.)))*(.036+.297*after+.096*warmth);
   vec2 vpos=2.*coord-1.;
   float day27=(1.-after)*(1.-warmth)*(1.-iced);
@@ -6428,10 +6511,10 @@ const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
   vec3 toe27=soft27*(.774+.226*smoothstep(.0,.247,luma));  toe27+=vec3(.0025,.0028,.0035)*day27*(1.-smoothstep(.012,.164,luma));
   tone=mix(toe27,soft27,.46*iced+.57*after);
   luma=dot(tone,vec3(.233,.694,.073));
-  tone=mix(vec3(luma),tone,1.012-.037*iced);
+  tone=mix(vec3(luma),tone,1.051-.069*iced);
   // Tiny monochromatic signal dither to protect gradients on 8-bit displays.
   float dp27=hash(gl_FragCoord.xy+vec2(86.,.5))+hash(gl_FragCoord.yx+vec2(-42.,.7))-1.;
-  tone+=vec3(.0011,.00146,.0019)+dp27*min(.010,.0108*sqrt(max(.003,luma)));
+  tone+=vec3(.0011,.00146,.0019)+dp27*min(.005,.0061*sqrt(max(.003,luma)));
   
 
   gl_FragColor=vec4(max(tone,vec3(0.)),s23>.5?1./s23:c.a);
@@ -6823,13 +6906,14 @@ function lod28(model,cam,active,mode,quality){
    return
   }
   if(!o.isInstancedMesh){
+   if(name.startsWith('道路 · 铸铁')&&eye.y>42){lod28Restore.push({o,geometry:g});o.visible=false;return}
    const b=cover?.fixed.get(o)
    if(b&&behind30(cover,b.x,b.y,b.z,b.w,b.h,b.d)){
     lod28Restore.push({o,geometry:g});o.visible=false
    }
    return
   }
-  if(!o.count||!g.index||g.index.count*o.count<600||
+  if(tag.mobileCar||!o.count||!g.index||g.index.count*o.count<600||
      o.frustumCulled&&!lod28View.intersectsObject(o))return
   const tree=tag.roadTrees||tag.treeStyle!==undefined
   const leaf=o.material.name.startsWith('枝叶')
@@ -6865,8 +6949,8 @@ function lod28(model,cam,active,mode,quality){
   }
   let tier=tag.roadTrees?Math.max(2,quality):quality
   // Never remove hull or windscreen polygons in street views.
-  if(car&&mode)return
-  if(!mode&&d>405)tier=Math.min(3,tier+1)
+  if(car&&mode&&d<78)return
+  if(d>145)tier=Math.max(tier,2);if(d>305)tier=3
   if(type==='hedge'||g.index.count>=48)o.geometry=lod28Index(g,type,tier)
  })
  merge30(rec30)
@@ -6991,7 +7075,7 @@ const quick28=new THREE.Scene()
 const quickMat28=new THREE.ShaderMaterial({
  depthWrite:false,depthTest:false,
  uniforms:{colr:{value:null},pix:{value:new THREE.Vector2()},after:blueHour,warmth:amber,iced:winter},
- vertexShader:composition.vertexShader,fragmentShader:'varying vec2 coord;\nuniform sampler2D colr;\nuniform vec2 pix;\nuniform float after,warmth,iced;\nfloat hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}\nvoid main(){\n vec4 c=texture2D(colr,coord);\n vec3 l=texture2D(colr,coord-vec2(.66*pix.x,0.)).rgb;\n vec3 r=texture2D(colr,coord+vec2(.66*pix.x,0.)).rgb;\n vec3 t=texture2D(colr,coord-vec2(0.,.66*pix.y)).rgb;\n vec3 b=texture2D(colr,coord+vec2(0.,.66*pix.y)).rgb;\n vec3 edge=.25*(l+r+t+b);\n vec3 span=max(max(l,r),max(t,b))-min(min(l,r),min(t,b));\n float k=smoothstep(.093,.37,dot(span,vec3(.21,.72,.07)));\n vec3 tone=c.rgb+clamp((c.rgb-edge)*mix(.21,-.19,k),vec3(-.042),vec3(.042));\n tone*=vec3(.992,.993,.994);\n   vec2 vpos=2.*coord-1.;\n  float day27=(1.-after)*(1.-warmth)*(1.-iced);\n  float r27=dot(vpos,vpos);\n  tone*=1.035-(.049+.014*day27)*r27;\n  tone=max(tone,vec3(0.));\n  float luma=dot(tone,vec3(.233,.694,.073));\n  vec3 warm27=vec3(1.033,1.007,.963);\n  vec3 shade27=vec3(.951,.993,1.047);\n  tone*=mix(vec3(1.),mix(shade27,warm27,smoothstep(.042,.345,luma)),.596*day27);\n  // Gentle toe, linear middle and a smooth highlight roll-off. Protect bright saturated channels.\n  float pivot27=mix(.568,.615,after);\n  vec3 top27=max(tone-pivot27,0.);\n  vec3 soft27=min(tone,vec3(pivot27))+top27/(1.+top27/(1.016-pivot27));\n  vec3 toe27=soft27*(.774+.226*smoothstep(.0,.247,luma));  toe27+=vec3(.0025,.0028,.0035)*day27*(1.-smoothstep(.012,.164,luma));\n  tone=mix(toe27,soft27,.46*iced+.57*after);\n  luma=dot(tone,vec3(.233,.694,.073));\n  tone=mix(vec3(luma),tone,1.012-.037*iced);\n  // Tiny monochromatic signal dither to protect gradients on 8-bit displays.\n  float dp27=hash(gl_FragCoord.xy+vec2(86.,.5))+hash(gl_FragCoord.yx+vec2(-42.,.7))-1.;\n  tone+=vec3(.0011,.00146,.0019)+dp27*min(.010,.0108*sqrt(max(.003,luma)));\n  \n\n\n gl_FragColor=vec4(max(tone,vec3(0.)),c.a);\n #include <colorspace_fragment>\n}\n'
+ vertexShader:composition.vertexShader,fragmentShader:'varying vec2 coord;\nuniform sampler2D colr;\nuniform vec2 pix;\nuniform float after,warmth,iced;\nfloat hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}\nvoid main(){\n vec4 c=texture2D(colr,coord);\n vec3 l=texture2D(colr,coord-vec2(.66*pix.x,0.)).rgb;\n vec3 r=texture2D(colr,coord+vec2(.66*pix.x,0.)).rgb;\n vec3 t=texture2D(colr,coord-vec2(0.,.66*pix.y)).rgb;\n vec3 b=texture2D(colr,coord+vec2(0.,.66*pix.y)).rgb;\n vec3 edge=.25*(l+r+t+b);\n vec3 span=max(max(l,r),max(t,b))-min(min(l,r),min(t,b));\n float k=smoothstep(.093,.37,dot(span,vec3(.21,.72,.07)));\n vec3 weight32=vec3(.21,.72,.07);\n vec2 grad32=vec2(dot(r-l,weight32),dot(b-t,weight32));\n vec3 along32=mix(.5*(l+r),.5*(t+b),smoothstep(-.14,.14,abs(grad32.x)-abs(grad32.y)));\n vec3 tone=mix(c.rgb,along32,.51*k)+clamp((c.rgb-edge)*mix(.38,-.176,k),vec3(-.034),vec3(.034));\n tone*=vec3(.992,.993,.994);\n   vec2 vpos=2.*coord-1.;\n  float day27=(1.-after)*(1.-warmth)*(1.-iced);\n  float r27=dot(vpos,vpos);\n  tone*=1.035-(.049+.014*day27)*r27;\n  tone=max(tone,vec3(0.));\n  float luma=dot(tone,vec3(.233,.694,.073));\n  vec3 warm27=vec3(1.033,1.007,.963);\n  vec3 shade27=vec3(.951,.993,1.047);\n  tone*=mix(vec3(1.),mix(shade27,warm27,smoothstep(.042,.345,luma)),.596*day27);\n  // Gentle toe, linear middle and a smooth highlight roll-off. Protect bright saturated channels.\n  float pivot27=mix(.568,.615,after);\n  vec3 top27=max(tone-pivot27,0.);\n  vec3 soft27=min(tone,vec3(pivot27))+top27/(1.+top27/(1.016-pivot27));\n  vec3 toe27=soft27*(.774+.226*smoothstep(.0,.247,luma));  toe27+=vec3(.0025,.0028,.0035)*day27*(1.-smoothstep(.012,.164,luma));\n  tone=mix(toe27,soft27,.46*iced+.57*after);\n  luma=dot(tone,vec3(.233,.694,.073));\n  tone=mix(vec3(luma),tone,1.051-.069*iced);\n  // Tiny monochromatic signal dither to protect gradients on 8-bit displays.\n  float dp27=hash(gl_FragCoord.xy+vec2(86.,.5))+hash(gl_FragCoord.yx+vec2(-42.,.7))-1.;\n  tone+=vec3(.0011,.00146,.0019)+dp27*min(.005,.0061*sqrt(max(.003,luma)));\n  \n\n\n gl_FragColor=vec4(max(tone,vec3(0.)),c.a);\n #include <colorspace_fragment>\n}\n'
 })
 quick28.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),quickMat28))
 
@@ -7352,6 +7436,7 @@ function frame(now){
   if(!bus.active())motion(Math.min(.087,(now-started)/1000),now)
   if(bus.frame(now,!$('loading').hidden||!$('sheet').hidden,dirty||force))dirty=true
   if(bus.eye)state=bus.eye
+  if(trafficFrame32(now,(now-started)*.001))dirty=true
 
   if(dirty||force){draw(true);dirty=false}
   else if(perf28.needsStill())draw()

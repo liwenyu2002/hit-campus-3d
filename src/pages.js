@@ -51,7 +51,7 @@ async function downloadPiece([name, size], job) {
     try {
       const response = await fetch('./a/' + name, {
         credentials: 'omit', referrerPolicy: 'no-referrer', signal,
-        cache: attempt ? 'reload' : 'default'
+        cache: attempt ? 'reload' : 'force-cache'
       })
       if (!response.ok) throw Error('HTTP ' + response.status)
       const data = await response.blob()
@@ -88,6 +88,10 @@ async function raw(id) {
     job.waiting++
     updateMeter(job)
   }
+  if(page===0&&/^c(16|17|18|19)$/.test(id)&&!frame?.contentDocument?.querySelector('dialog[open]')){
+    const cover=await fetch('./cover-'+id+'.webp',{signal:job.controller.signal}).catch(()=>null)
+    if(cover?.ok)return await base64Text(await cover.blob())
+  }
   const pieces = []
   let next = 0
   async function read() {
@@ -102,8 +106,8 @@ async function raw(id) {
     }
   }
   try {
-    // At most two requests for each model, plus two for shared materials.
-    await Promise.all([read(), read()])
+    // Keep mobile concurrency low. Hashed parts can be reused on return visits.
+    await Promise.all(Array.from({length:Math.min(handheld?2:4,entry.parts.length)},read))
     const result = new Blob(pieces)
     if (entry.binary) return await base64Text(result)
     const text = result.stream().pipeThrough(new DecompressionStream('gzip'))

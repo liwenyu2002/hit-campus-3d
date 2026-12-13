@@ -72,6 +72,9 @@ async function publish() {
   }
   assert.equal(Object.keys(manifest).length, 65)
   assert(home && manifest.c19 && manifest.html1 && manifest.textures)
+  for(const id of ['c16','c17','c18','c19']){
+    await require('sharp')(base+'/a/'+manifest[id].parts[0][0]).resize({width:1920,withoutEnlargement:true}).webp({quality:87}).toFile(base+'/cover-'+id+'.webp')
+  }
   let shell = bundle.toString('utf8', 0, bundle.indexOf(prefix))
   const start = shell.indexOf(' const online=')
   const end = shell.indexOf(' function decode64(')
