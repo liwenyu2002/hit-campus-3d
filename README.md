@@ -8,7 +8,7 @@
 
 ## 校园近景
 
-一校区可从[诚意楼主入口](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-89-0)绕到[北端窗列](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-160-0)，再去繁荣街看[网信办 22 号楼](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-159-0)。搜索“网信办”和“综合楼”会分别定位到两栋楼。
+一校区可从[诚意楼主入口](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-89-0)绕到[北端玻璃外挂电梯](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-160-0)，再去繁荣街看[网信办 22 号楼](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-159-0)。搜索“网信办”和“综合楼”会分别定位到两栋楼。
 
 科学园可看[2A 栋长翼](https://liwenyu2002.github.io/hit-campus-3d/#view-2-12-1)、[玻璃楼梯间和弧形门厅](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-50-0)、[航天馆入口的火箭模型](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-51-0)与[卧震苍穹的两排展品](https://liwenyu2002.github.io/hit-campus-3d/#view-2-11-1)。机位支持手机竖屏和桌面横屏。
 

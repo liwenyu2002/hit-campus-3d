@@ -129,3 +129,12 @@ for(let t=0;t<route.period;t+=.18){
 }
 assert.equal(route.at(route.period+.3).dwell.id,0)
 console.log('Verified campus shuttle stops, district transitions and wraparound.')
+assert.match(viewsByCampus[0][160][0], /玻璃外挂电梯/)
+const lift = require('node:vm').runInNewContext(
+  read('src/chenyiLift.js').replaceAll('export function ', 'function ')+'\n;({liftLevel,liftHeight})'
+)
+assert.equal(lift.liftLevel(315.4,-443),0)
+assert(lift.liftHeight(315.4,-443)>23)
+assert.equal(lift.liftLevel(313.2,-446),null)
+const steps=[6.8,6.5,6.2,5.9,5.55,5.2,4.9].map(d=>lift.liftLevel(313.2,-437.727-d))
+assert(steps.every((h,j)=>h>(steps[j-1]||101)&&h-(steps[j-1]||101)<=9))

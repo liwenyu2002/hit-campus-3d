@@ -1,8 +1,9 @@
+import {chenyiLift} from './chenyiLift.js'
 // 诚意楼. HIT campus photo archive 202005260911031905351392 (north),
 // 202005140933071356883617 (west), 202005140933062069178833 (return),
 // panoramas Y47 / Y49. Offsets and obscured details estimated, metres.
 // Keep the original footprint, arcade, green roof and three bridge sockets.
-export function honesty41(T,root,i){
+export function honesty41(T,root,i,winter){
  if(i!==0||root.getObjectByName('诚意楼 · 建筑复核'))return
  const b=root.children.find(q=>q.userData?.label==='诚意楼'||q.name==='诚意楼')
  const face=b?.children.find(q=>q.isMesh&&q.material?.name==='建筑与景观')
@@ -24,6 +25,7 @@ export function honesty41(T,root,i){
     a.decompose(V,Q,S)
     let side=0
     if(near(z,-437.753)&&x>303.5&&x<325.5){
+     if(near(x,314.5375)){dirty=true;continue}
      V.x=314.5375+north[Math.round((x-304.04)/3.50)]
      S.x=1.775;side=2;count.north++
     }else if(near(x,303.384)&&Math.abs(z+413.085)<15.13){
@@ -63,6 +65,15 @@ export function honesty41(T,root,i){
   }
  }
  if(!glass.length)return
+ // Move both parts of the tree out of the new stair footprint.
+ for(const o of root.children)if(o.isInstancedMesh&&o.name==='乔木5'){
+  for(let k=0;k<o.count;k++){
+   o.getMatrixAt(k,a)
+   if(!near(a.elements[12],312.279)||!near(a.elements[14],-444.731))continue
+   a.elements[12]=307.62;o.setMatrixAt(k,a)
+   o.instanceMatrix.needsUpdate=true;o.boundingBox=null;o.computeBoundingSphere()
+  }
+ }
  // Retain the original A/C units, registering the north units to the jambs.
  for(const o of root.children)if(o.isInstancedMesh&&o.name==='哈工大外机'){
   let changed=false
@@ -82,6 +93,7 @@ export function honesty41(T,root,i){
  const cut=new Uint8Array(p.count)
  for(let j=0;j<p.count;j++){
   const x=p.getX(j),y=p.getY(j),z=p.getZ(j)
+  if(Math.abs(x-314.5375)<1.94&&z< -437.69&&z> -440.67&&y<3.86)cut[j]=1
   if(y>1.144&&y<3.615){
    if(z< -437.896&&z> -437.998&&x>302.76&&x<326.26)cut[j]=1
    if(x>303.12&&x<303.242&&Math.abs(z+413.085)>3.68&&Math.abs(z+413.085)<16.36)cut[j]=1
@@ -172,4 +184,6 @@ export function honesty41(T,root,i){
  o.name='诚意楼 · 建筑复核';o.userData={counts41:count,removed41:(idx.length-n)/3}
  o.receiveShadow=o.castShadow=true
  b.add(o)
+ const pane=b.children.find(m=>m.material?.name==='暖廊透光玻璃')
+ chenyiLift(T,b,face.material,pane.material,winter)
 }
