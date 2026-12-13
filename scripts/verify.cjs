@@ -41,7 +41,16 @@ for (const name of fs.readdirSync('resources/model').filter(n => n.endsWith('.js
   assert(src.startsWith(prefix) && src.endsWith(');'), key)
   const payload = JSON.parse(assets.get(key).toString())
   assert.deepEqual(payload, JSON.parse(src.slice(prefix.length, -2)), key)
+  if (key.startsWith('district')) {
+    assert.match(payload.terrain30, /^data:image\/png;base64,/)
+    const field = Buffer.from(payload.terrain30.split(',')[1], 'base64')
+    assert.equal(field.readUInt32BE(0), 0x89504e47)
+    assert(field.readUInt32BE(16) >= 1500 && field.readUInt32BE(20) >= 1500, key)
+    assert.equal(field[24], 8)
+    assert.equal(field[25], 2) // lossless RGB, one ID and two distance fields
+  }
   if (key.startsWith('head')) {
+    assert(read('index.html').includes(JSON.stringify({fname: payload.fname, size: payload.size, hash: payload.hash})), key + ' export metadata')
     const header = zlib.gunzipSync(Buffer.from(payload.header, 'base64'))
     assert.equal(header.toString('ascii', 0, 4), 'glTF')
     assert.equal(header.readUInt32LE(8), payload.size)
@@ -51,6 +60,19 @@ for (const name of fs.readdirSync('resources/model').filter(n => n.endsWith('.js
     assert.match(zlib.gunzipSync(Buffer.from(payload.zip, 'base64')).toString(), /<!doctype html>/i)
   }
 }
+// Permanent links and model labels must refer to the same two distinct plazas.
+const campus = JSON.parse(read('src/data/meta.json'))[2]
+const source = read('src/viewer.js')
+const cameras = JSON.parse(source.match(/^const close=(.*)$/m)[1])[2]
+for (const [name, id] of [['卧震苍穹广场', 7], ['快舟科普展区', 46]]) {
+  const landmarks = campus.items.filter(a => a[0] === name)
+  assert.equal(landmarks.length, 1)
+  assert.equal(cameras[id][0], name)
+  const [, x, z] = landmarks[0]
+  const [, cx, , cz] = cameras[id]
+  assert(Math.hypot(x - cx, z - cz) < 32, name)
+}
+assert(Math.hypot(cameras[7][1] - cameras[46][1], cameras[7][3] - cameras[46][3]) > 70)
 const items = page => JSON.parse(read(page).match(/const items=(\[[^\n]+\])/)[1])
 const panoramas = items('光线追踪全景漫游.html')
 const pairs = items('同机位光影对照.html')

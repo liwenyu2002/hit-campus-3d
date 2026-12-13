@@ -14,7 +14,7 @@ assert(source.includes(assetImport), 'Missing flight height data import')
 // Keep the grid data next to the rest of the scene without any asynchronous imports.
 const viewer = source.replace(assetImport, () => 'const charts29=' + data('air'))
 const compiled = esbuild.buildSync({
-  stdin: { contents: viewer, resolveDir: process.cwd() },
+  stdin: { contents: viewer, resolveDir: path.resolve('src') },
   target: 'es2020',
   bundle: true,
   minify: true,

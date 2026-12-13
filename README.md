@@ -1,8 +1,8 @@
 # 哈尔滨工业大学本部三维校园漫游
 
-**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件漫游 · 约 223 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/latest/download/HIT-Campus-3D.html)　[版本记录与校验文件](https://github.com/liwenyu2002/hit-campus-3d/releases)　[详细操作指南](docs/如何游览.txt)
+**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件漫游 · 约 225 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/latest/download/HIT-Campus-3D.html)　[版本记录与校验文件](https://github.com/liwenyu2002/hit-campus-3d/releases)　[详细操作指南](docs/如何游览.txt)
 
-**在线游览**　在手机或电脑浏览器中打开网页版即可，无需登录。首页约 2.3 MB，首次进入三维场景会按所选片区加载约 43–57 MB 的模型和贴图。可直接前往[主楼上空](https://liwenyu2002.github.io/hit-campus-3d/#view-0-0-0)、[二校区](https://liwenyu2002.github.io/hit-campus-3d/#view-1-0)、[和兴路校门](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-43-0)或[光追全景](https://liwenyu2002.github.io/hit-campus-3d/#pano-1)。
+**在线游览**　在手机或电脑浏览器中打开网页版即可，无需登录。首页约 2.3 MB，首次进入三维场景时按片区下载，手机约 29–43 MB，电脑约 42–56 MB。可直接前往[主楼上空](https://liwenyu2002.github.io/hit-campus-3d/#view-0-0-0)、[二校区](https://liwenyu2002.github.io/hit-campus-3d/#view-1-0)、[和兴路校门](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-43-0)或[光追全景](https://liwenyu2002.github.io/hit-campus-3d/#pano-1)。
 
 **离线游览**　把 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照均可离线使用，打开实拍出处时需要联网。
 
@@ -13,6 +13,16 @@
 - **三维漫游**　支持自由飞行、落地步行、暖廊换层和光照切换。左上角显示当前机位。
 - **光追全景**　用鼠标或触屏环顾 12 个 Blender Cycles 预渲染机位。在 19 组同机位对照图上拖动分隔线，比较实时画面和光追静帧。
 - **离线导出**　从首页导出三个片区的带贴图 GLB、合并模型或独立网页。GLB 保留基础模型和贴图，网页里的动态光影需在漫游中查看。
+
+## 主楼、道路与科学园更新
+
+[查看 8 组同机位对照](https://liwenyu2002.github.io/hit-campus-3d/updates/)　[走到主楼正门](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-65-0)　[西侧坡道](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-150-0)　[进入柱廊](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-151-0)
+
+主楼台阶前改为灰色沥青。两侧的弧形坡道通到柱下，月牙形花带贴着石缘折回。门廊按[校方高位照片](https://map.hit.edu.cn/upload/photos/20230605094912557072233.jpg)与[近照](https://map.hit.edu.cn/upload/photos/202306050949101778818408.jpg)校正了柱形、踏面与停车位置。晴日和夕照参照[秋季视频](https://tv.hit.edu.cn/2026/1012/c32a2196/page.htm)显示灯笼和活动矮栏。暮蓝和雪后则按[夜景](https://tv.hit.edu.cn/2026/1128/c32a2279/page.htm)与[雪景](https://tv.hit.edu.cn/2026/1210/c32a2312/page.htm)收起临时陈设。
+
+在[卧震苍穹广场](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-7-0)看大火箭，沿河过四号桥，在航天馆旁找到[快舟科普展区](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-46-0)。定位依据为[校园地图](https://map.hit.edu.cn/)、[四号桥示意图](https://hqjt.hit.edu.cn/2026/0825/c7764a400047/page.htm)和[游园实拍](https://www.meipian.cn/5gtv6s7v)，主展台位置估计仍有 8–12 米误差。
+
+西大直街路口的斑马线与车道重新对齐。科创大厦前的两条重叠车道合并成一条弯道。三片区的路面现在分开处理沥青、铺装、草地边缘与标线。实时场景与导出模型已更新，预渲染全景和光影对照沿用原图。[查看实测与适用范围](docs/performance.md)
 
 ## 怎么飞
 

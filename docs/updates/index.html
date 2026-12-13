@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101d26">
+<title>哈工大校园漫游 · 主楼、道路与科学园更新对照</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;background:#101d26;color:#f6f4ee;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif}
+body{margin:0}main{width:min(1120px,94vw,calc((100svh - 198px)*1.7143));min-width:min(94vw,720px);margin:auto;padding:22px 0 18px}
+header,.bar,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:clamp(21px,2.2vw,29px);line-height:1.24;font-weight:600;margin:5px 0 10px;letter-spacing:.02em}
+small{color:#dbc49a;letter-spacing:.155em;font-size:11px}a{color:#e8cfa1;text-decoration:none}
+a:hover{text-decoration:underline}button{font:inherit;white-space:nowrap;background:transparent;color:inherit;border:0;cursor:pointer;font-size:14px;padding:9px 12px;border-radius:7px}
+button:hover{background:#293b47}button[aria-pressed=true]{color:#122432;background:#f1e5cf;font-weight:600}
+nav{display:flex;gap:4px;overflow:auto;scrollbar-width:none;padding:3px 0 13px}
+#visit{font-size:15px;border:1px solid #887c68;padding:10px 17px;border-radius:9px;white-space:nowrap}
+figure{position:relative;aspect-ratio:12/7;background:#253746;overflow:hidden;border-radius:13px;margin:0;--x:35%;user-select:none;isolation:isolate}
+figure img{display:block;width:100%;height:100%;object-fit:cover;position:absolute;inset:0;pointer-events:none}
+#old{clip-path:inset(0 calc(100% - var(--x)) 0 0)}figure label{position:absolute;background:#102431df;top:13px;font-size:12px;padding:6px 10px;border-radius:6px;pointer-events:none}
+#left{left:14px}#right{right:14px}figure input{width:100%;height:100%;position:absolute;inset:0;z-index:3;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y;-webkit-appearance:none;appearance:none}
+figure input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:1px;height:100%}
+figure:focus-within{outline:2px solid #dec697;outline-offset:3px}
+i{position:absolute;left:var(--x);height:100%;width:2px;background:white;box-shadow:0 0 6px #0007;pointer-events:none}
+i:after{content:"‹  ›";font:22px/1 system-ui;display:grid;place-items:center;color:#102431;width:38px;height:38px;border-radius:50%;background:white;box-shadow:0 1px 11px #152b3744;position:absolute;top:50%;transform:translate(-49%,-50%)}
+.bar{padding:9px 0 4px;color:#bdc8cf;font-size:13px}
+.bar button{border:1px solid #4a5b66;padding:5px 11px;font-size:13px}#caption{margin:6px 0 10px;color:#eef0ed;font-size:15px;line-height:1.7}
+footer{font-size:12px;color:#98aab6;flex-wrap:wrap}
+.arr{font-size:17px;width:42px;height:38px;background:#213642}
+@media(max-width:620px){main{width:94vw;padding:17px 0}small{font-size:10px}#visit{padding:8px 10px;font-size:13px}nav{gap:3px;flex-wrap:wrap}nav button{font-size:13px;padding:7px 9px}figure{border-radius:8px}figure label{top:8px;font-size:11px;padding:4px 6px}#right{right:9px}#left{left:9px}#caption{font-size:14px}i:after{width:30px;height:30px;font-size:19px}.bar button{font-size:12px;padding:6px 8px}.bar{font-size:12px}h1{font-size:20px}}
+</style>
+<main>
+<header><div><small>哈尔滨工业大学　/　校园漫游</small><h1 id="name">主楼正门</h1></div><a id="visit" href="https://liwenyu2002.github.io/hit-campus-3d/#walk-0-65-0">进入漫游 ↗</a></header>
+<nav aria-label="对照位置"></nav>
+<figure>
+<img id="now" alt="更新后"><img id="old" alt="更新前">
+<label id="left" for="scrub">更新前</label><label id="right" for="scrub">更新后</label>
+<i></i><input type="range" id="scrub" min="0" max="100" value="35" aria-label="左右拖动比较同机位画面">
+</figure>
+<div class="bar"><div><button id="prev" aria-label="上一个机位">←</button> <span id="count"></span> <button id="next" aria-label="下一个机位">→</button></div><span>拖动分隔线</span><div><button id="past">只看旧版</button> <button id="latest">只看新版</button></div></div>
+<p id="caption"></p>
+<footer><span>同机位实时渲染　·　位置与尺寸根据影像估算</span><a id="source" target="_blank" rel="noopener noreferrer">核对实拍 ↗</a></footer>
+</main>
+<script>
+const groups = [["主楼正门 · 七级石阶","正门","walk-0-65-0","台阶下改为连续的灰色沥青。按秋季实拍还原了门廊灯笼和白色活动栏杆，切到暮蓝或雪后可看无临时陈设的入口。","https://tv.hit.edu.cn/2026/1012/c32a2196/page.htm","01-before.jpg","01-after.jpg"],["主楼前场 · 双侧坡道","前场俯视","walk-0-65-0","两条弧形坡道通到柱廊下方，内侧是月牙形花带。台阶外侧为横向车道、两排相邻车位和靠树的另一排车位。","https://map.hit.edu.cn/upload/photos/20230605094912557072233.jpg","02-before.jpg","02-after.jpg"],["主楼西侧 · 弧形花带","西侧坡道","walk-0-150-0","从路边沿坡道走上门廊。浅色石边随坡度抬升，花带沿弧线折回，移走了车道中间的长椅和花盆。","https://map.hit.edu.cn/upload/photos/20230605094912557072233.jpg","03-before.jpg","03-after.jpg"],["主楼门廊 · 八角柱","门廊","walk-0-151-0","校名沿用原有书法轮廓，重新调整了字面宽度。柱身改为八角截面，补齐柱帽、门框和檐下灯具。","https://map.hit.edu.cn/upload/photos/202306050949101778818408.jpg","04-before.jpg","04-after.jpg"],["西大直街 · 校门路口","校门路口","walk-0-1-0","重新衔接校门前的斑马线、外侧车道和转弯支路。外围街区的车道数量、标线和宽度仍为近似。",null,"05-before.jpg","05-after.jpg"],["科学园 · 四号桥两侧","科学园","walk-2-7-0","沿河看，右上是靠和兴路一侧的卧震苍穹广场，左下是航天馆旁的快舟科普展区。旧版把大展台放在了靠近航天馆的位置。","https://hqjt.hit.edu.cn/2026/0825/c7764a400047/page.htm","06-before.jpg","06-after.jpg"],["科创大厦 · 沿河车道","沿河车道","walk-2-7-0","将楼前重叠的道路合成一条连续弯道。展台入口留出通道，去掉了横穿广场的旧路沿。科学园晴日的日照角度也已调整。","https://hqjt.hit.edu.cn/2026/0710/c7764a396814/page.htm","07-before.jpg","07-after.jpg"],["科学园 · 2A 站前","2A 站","walk-2-17-0","把车道边界和地砖接缝分开计算。看站台下和树影里的铺装，旧版底图造成的斑块和锯齿已减少。",null,"08-before.jpg","08-after.jpg"]]
+const $=n=>document.getElementById(n)
+const buttons = [], nav=document.querySelector('nav')
+let selected=0
+function divide(value){
+ $('scrub').value=value
+ const x=Number(value)
+ document.querySelector('figure').style.setProperty('--x',x+'%')
+ $('scrub').setAttribute('aria-valuetext','左侧旧版占 '+x+'%，右侧新版占 '+(100-x)+'%')
+ $('left').hidden=x<17
+ $('right').hidden=x>83
+ document.querySelector('figure i').hidden=x===0||x===100
+}
+function select(index){
+ selected=(index+groups.length)%groups.length
+ const [title,short,link,text,source,old,now]=groups[selected]
+ $('name').textContent=title
+ $('visit').href='https://liwenyu2002.github.io/hit-campus-3d/#'+link
+ $('caption').textContent=text
+ $('source').hidden=!source
+ $('source').textContent=source&&source.includes('hqjt')?'查看校方示意图 ↗':'核对实拍 ↗'
+ $('source').href=source||'#'
+ $('count').textContent=(selected+1)+' / '+groups.length
+ for(const [id,url,t] of [['old',old,'更新前'],['now',now,'更新后']]){
+   $(id).src=url
+   $(id).alt=title+' · '+t
+ }
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===selected)))
+ const b=buttons[selected]
+ if(b.offsetLeft+b.offsetWidth>nav.scrollLeft+nav.offsetWidth||b.offsetLeft<nav.scrollLeft)nav.scrollLeft=b.offsetLeft-nav.offsetLeft
+ divide(35)
+}
+groups.forEach((g,i)=>{
+ const b=document.createElement('button')
+ b.textContent=g[1];b.onclick=()=>select(i);nav.appendChild(b);buttons.push(b)
+})
+$('scrub').oninput=e=>divide(e.target.value)
+$('prev').onclick=()=>select(selected-1)
+$('next').onclick=()=>select(selected+1)
+$('past').onclick=()=>divide(100)
+$('latest').onclick=()=>divide(0)
+select(0)
+</script></html>

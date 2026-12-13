@@ -77,7 +77,10 @@ async function raw(id) {
   if (id === 'html0') return homeHTML
   if (!Object.hasOwn(catalog, id)) throw Error('未知资源')
   const job = transfer
-  const entry = catalog[id]
+  // The portal must always receive the full texture pool for local exports.
+  const handheld = navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 0 && navigator.platform === 'MacIntel')
+  const entry = page === 1 && id === 'textures' && handheld ? catalog.mips : catalog[id]
   const tracked = page === 1 && (id === 'textures' || id.startsWith('district'))
   if (tracked) {
     if (!job.waiting) job.bytes = job.total = 0
