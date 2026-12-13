@@ -291,6 +291,30 @@ body:has(#world.view) #labels{display:none}
 @media (hover:hover) and (pointer:fine) and (min-width:1025px){body:not(.touch28) #pad{display:none}}
 #walkNote{max-width:95vw;overflow-wrap:break-word}
 @media (max-width:720px){#walkNote{white-space:normal!important;width:max-content;text-align:center}}
+</style><style>
+#bus31{color:#124f7e;background:#e5eff7;gap:5px;flex:none}
+#bus31 svg{width:18px}
+#ride31{display:none;width:max-content;max-width:calc(100vw - 16px)}
+#stop31{min-width:0;max-width:202px;border:0;border-radius:8px;height:39px;background:#e3eff6;color:#134971;padding:0 9px;font-size:13px;font-weight:600}
+#leave31{color:white;background:#982e37}
+#seat31{color:#15527b;background:#e8eff4}
+#pause31[aria-pressed=true]{color:#12524b;background:#d6eee8}
+.riding31 #ride31{display:flex}
+.riding31 #normal31,.riding31 #help,.riding31 #floor28,.riding31 #pad,.riding31 #elevator29,.riding31 #spin,.riding31 #flat,.riding31 #pano{display:none!important}
+.riding31 #compass{pointer-events:none}
+.riding31 #status svg{color:#105786}
+.riding31 #ruler{background:#1e709d}
+#transfer31{position:fixed;z-index:9999;pointer-events:none;left:50%;transform:translateX(-50%);top:28%;font-weight:600;font-size:14px;color:#fff;background:#163449ef;border-radius:9px;padding:10px 17px}
+@media(max-width:675px){
+ #bus31{padding:0 9px}
+ #ride31{width:100%;font-size:12px;justify-content:center;gap:2px}
+ #ride31 button{flex:none;padding:0 clamp(7px,2.3vw,11px);letter-spacing:0}
+ #stop31{flex:1;max-width:178px;padding:0 4px;font-size:12px}
+}
+@media(max-width:370px){
+ #bus31 span{display:none}
+ #ride31 button{padding:0 6px;font-size:12px}
+}
 </style></head>
 <body>
 <style>
@@ -368,7 +392,16 @@ body{position:fixed;inset:0;transform-origin:0 0}
 <div class="tool"><button id="plus" title="放大" aria-label="放大"><i data-i="Plus"></i></button><button id="minus" title="缩小" aria-label="缩小"><i data-i="Minus"></i></button><button id="home" title="回到空中起点" aria-label="回到空中起点"><i data-i="Scan"></i></button></div>
 <div class="tool"><button id="light" title="光照" aria-label="切换光照"></button><button id="blocks" aria-label="隐藏外围街区" title="隐藏外围街区 · 仅保留校园（B）" aria-pressed="true"><i data-i="Building2"></i><span>街区</span></button><button id="labels" aria-label="显示地名" title="显示地名" aria-pressed="true"><i data-i="Tags"></i></button><button id="flat" aria-label="向下看或恢复平视" title="向下看或恢复平视"><i data-i="Map"></i></button><button id="spin" title="恢复平视" aria-label="恢复平视"><i data-i="Rotate3d"></i></button><button id="pano" hidden title="导出 360° 球形全景图" aria-label="导出 360° 球形全景图"><i data-i="ScanEye"></i></button><button id="snap" title="保存当前画面" aria-label="保存当前画面"><i data-i="Camera"></i></button><button id="full" title="全屏" aria-label="全屏"><i data-i="Maximize"></i></button></div>
 </div>
-<div id="bottom"><div id="help"></div><div class="dock"><button id="mode"></button><button id="tour" title="自动导览" aria-label="自动导览"><i data-i="Play"></i><span>自动导览</span></button><i class="rule"></i><div id="views"></div></div></div>
+<div id="transfer31" role="status" hidden></div>
+<div id="bottom">
+<div id="ride31" class="dock" role="group" aria-label="校园小巴">
+<select id="stop31" title="选择上车站点" aria-label="切换站点"></select>
+<button id="next31" title="跳到下一站">下一站</button>
+<button id="pause31" aria-pressed="false">暂停</button>
+<button id="seat31">车外</button>
+<button id="leave31" title="下车步行 · Esc">下车</button>
+</div>
+<div id="help"></div><div id="normal31" class="dock"><button id="mode"></button><button id="tour" title="自动导览" aria-label="自动导览"><i data-i="Play"></i><span>自动导览</span></button><button id="bus31" title="坐校园小巴 · 拖动环视" aria-label="坐校园小巴"><i data-i="BusFront"></i><span>小巴</span></button><i class="rule"></i><div id="views"></div></div></div>
 <button id="hideUI" aria-label="显示或隐藏界面" title="显示或隐藏界面 · H"><i data-i="PanelLeftClose"></i></button><div id="busy" hidden></div><div id="foot">暖廊与光影版 · 模型示意　·　© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 贡献者</a>　·　2026.12</div>
 <div id="hintScale"><div id="number"></div><div id="scale"></div></div>
 <aside id="detail" hidden><button class="x" aria-label="关闭" id="hideDetail"><i data-i="X"></i></button><h2></h2><p></p><div id="proof"></div><button id="enter"><i data-i="Footprints"></i>到附近步行</button></aside>

@@ -93,3 +93,24 @@ for (const item of [...panoramas, ...pairs]) {
 assert.equal(checked.size, 50)
 console.log('Verified all four pages, 11 model blocks and 50 images.')
 console.log('SHA256', crypto.createHash('sha256').update(bytes).digest('hex'), file)
+// Run the actual interpolation used by the browser, including both transfers.
+const lineModule = {exports:{}}
+const routeCode = require('esbuild').buildSync({
+  entryPoints: ['src/bus/line.js'], platform: 'node', bundle: true, write: false
+}).outputFiles[0].text
+new Function('module','exports',routeCode)(lineModule,lineModule.exports)
+const route = lineModule.exports.service()
+const order = '机械楼 电机楼 明德楼 理学楼 A08公寓 A01公寓 A15公寓 工大嘉园 A17公寓 科学园2A栋 航天馆 南苑餐厅 保卫处 工大嘉园 A15公寓 A01公寓 A08公寓 理学楼 明德楼 电机楼'.split(' ')
+assert.deepEqual(route.stops.map(s=>s.name),order)
+for(const stop of route.stops){
+  const p=route.at(stop.t+.3)
+  assert.equal(p.dwell?.id,stop.id)
+  assert.equal(p.next.id,(stop.id+1)%order.length)
+  assert.equal(p.v,0)
+}
+for(let t=0;t<route.period;t+=.18){
+  const {x,z,v,yaw,area}=route.at(t)
+  assert([x,z,v,yaw].every(Number.isFinite)&&v>=0&&(area===0||area===2))
+}
+assert.equal(route.at(route.period+.3).dwell.id,0)
+console.log('Verified campus shuttle stops, district transitions and wraparound.')

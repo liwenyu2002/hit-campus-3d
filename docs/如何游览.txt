@@ -8,6 +8,13 @@
 下载 HIT-Campus-3D.html 后直接用浏览器打开，即可离线使用。
 从源码压缩包运行时，请完整解压后打开“index.html”，保留 resources 文件夹与四个网页的相对位置。模型、纹理、全景和对照图均可离线浏览，原始参考链接需联网。建议在电脑上使用支持 WebGL 2 的新版 Edge 或 Chrome。
 
+三片区地面与校园小巴
+地面对照　https://liwenyu2002.github.io/hit-campus-3d/surfaces/
+前排乘车　https://liwenyu2002.github.io/hit-campus-3d/#bus-0-0-0
+车外跟拍　https://liwenyu2002.github.io/hit-campus-3d/#chase-0-1-0
+在一校区或科学园点“小巴”上车。拖动环视，点站名选站。乘车时按 C 切换内外视角，F 回正，空格暂停或继续，Esc 下车。手机可使用底部按钮。
+路面构造、井盖位置、车辆内饰和行驶轨迹为示意。一校区和科学园之间自动切换场景。
+
 一校区主楼正门
 正门石阶　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-65-0
 西侧坡道　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-150-0

@@ -98,6 +98,7 @@ async function publish() {
   shell += '<script>ready28()</script></body></html>\n'
   fs.writeFileSync(base + '/index.html', shell)
   fs.copyFileSync('docs/flight.jpg', base + '/campus.jpg')
+  fs.cpSync('docs/surfaces', base + '/surfaces', { recursive: true })
   fs.cpSync('docs/updates', base + '/updates', { recursive: true })
   for (const license of ['three', 'ez-tree', 'lucide']) {
     fs.copyFileSync('licenses/' + license + '.txt', base + '/' + license + '-license.txt')

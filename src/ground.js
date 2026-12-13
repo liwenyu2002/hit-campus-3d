@@ -1,5 +1,15 @@
 // Metric surface shaders. Each district compiles only the local streets it uses.
 export const surfaceFunctions30 = `
+// Local road paint is evaluated in world metres, independent of the atlas.
+// path31.x is squared distance to the nearest segment, .y is arc length.
+void segment31(vec2 p, vec2 a, vec2 b, float offset31, inout vec2 path31){
+ vec2 v=b-a;
+ float t=clamp(dot(p-a,v)/dot(v,v),0.,1.);
+ vec2 d=p-(a+t*v);
+ float d2=dot(d,d);
+ if(d2<path31.x)path31=vec2(d2,offset31+t*length(v));
+}
+
 // Material distances are in campus metres. Negative is outside.
 float band30(float d, float halfwidth, float aa){
  return 1.-smoothstep(halfwidth-aa,halfwidth+aa,abs(d));
@@ -73,6 +83,148 @@ export const pavement30 = `
 
 export const localStreet30 = [
 `
+
+  if(!water){
+   vec4 pick31=vec4(0.);
+   float rim31=0.;
+
+  // Mechanical Engineering / Fuhua Street
+  if(place.x>-144.28&&place.x<-122.37&&place.z>-141.33&&place.z<91.33){
+   vec2 wp31=vec2(1e8,0.);
+   segment31(place.xz,vec2(-132.7,-131.),vec2(-133.16,-42.),0.,wp31);
+   segment31(place.xz,vec2(-133.16,-42.),vec2(-133.78,51.),89.0012,wp31);
+   segment31(place.xz,vec2(-133.78,51.),vec2(-133.95,81.),182.0033,wp31);
+   float side31=sqrt(wp31.x),along31=wp31.y,ends31=min(along31,212.0037-along31);
+   if(side31<9.59){
+   float ink31=band30(mod(along31+1.41,6.8)-3.4,1.42,aa30);
+   ink31*=band30(side31,.064,aa30)*min(1.,.066/aa30)*smoothstep(2.2,5.6,ends31);
+   float outer31=band30(side31-7.73,.052,aa30)*min(1.,.052/aa30);
+   outer31*=smoothstep(4.2,8.8,ends31)*(1.-smoothstep(.18,1.21,abs(signed30.x-.57)));
+   float desired31=rd30;
+   float patch31=desired31*smoothstep(.0,6.,along31)*smoothstep(.0,6.,212.0037-along31);
+   patch31*=1.-smoothstep(9.13,9.59,side31);
+   float keep31=smoothstep(4.7,10.1,abs(place.z+109.7))*smoothstep(4.6,9.3,abs(place.z-52.6));
+   ink31*=keep31;outer31*=keep31*smoothstep(10.,16.,abs(place.z+34.1));
+   if(patch31>pick31.w)pick31=vec4(side31,8.31,ink31*0.86,patch31);
+   rim31=max(rim31,outer31*patch31);
+   }
+  }
+
+  // East residences, A08 and A01
+  if(place.x>566.26&&place.x<585.91&&place.z>-579.71&&place.z<-6.09){
+   vec2 wp31=vec2(1e8,0.);
+   segment31(place.xz,vec2(574.17,-14.),vec2(574.17,-156.),0.,wp31);
+   segment31(place.xz,vec2(574.17,-156.),vec2(575.34,-207.),142.,wp31);
+   segment31(place.xz,vec2(575.34,-207.),vec2(576.04,-260.),193.0134,wp31);
+   segment31(place.xz,vec2(576.04,-260.),vec2(576.04,-331.),246.018,wp31);
+   segment31(place.xz,vec2(576.04,-331.),vec2(578.,-354.),317.018,wp31);
+   segment31(place.xz,vec2(578.,-354.),vec2(578.,-571.8),340.1014,wp31);
+   float side31=sqrt(wp31.x),along31=wp31.y,ends31=min(along31,557.9014-along31);
+   if(side31<7.17){
+   float ink31=band30(mod(along31+1.41,6.8)-3.4,1.42,aa30);
+   ink31*=band30(side31,.064,aa30)*min(1.,.066/aa30)*smoothstep(2.2,5.6,ends31);
+   float outer31=0.;
+   float desired31=max(rd30,band30(side31,4.21,aa30));
+   float patch31=desired31*smoothstep(.0,6.,along31)*smoothstep(.0,6.,557.9014-along31);
+   patch31*=1.-smoothstep(6.71,7.17,side31);
+   patch31=max(patch31,band30(place.z+270.,2.36,aa30)*band30(side31,6.42,aa30));
+   ink31*=smoothstep(4.9,9.1,min(abs(place.z+34.3),min(abs(place.z+223.),abs(place.z+353.))));
+   if(patch31>pick31.w)pick31=vec4(side31,4.21,ink31*0.86,patch31);
+   rim31=max(rim31,outer31*patch31);
+   }
+  }
+
+  // Campus track south lane
+  if(place.x>561.48&&place.x<788.58&&place.z>-583.63&&place.z<-565.53){
+   vec2 wp31=vec2(1e8,0.);
+   segment31(place.xz,vec2(570.,-574.05),vec2(612.,-574.44),0.,wp31);
+   segment31(place.xz,vec2(612.,-574.44),vec2(700.,-575.11),42.0018,wp31);
+   segment31(place.xz,vec2(700.,-575.11),vec2(780.06,-574.87),130.0044,wp31);
+   float side31=sqrt(wp31.x),along31=wp31.y,ends31=min(along31,210.0647-along31);
+   if(side31<7.78){
+   float ink31=band30(mod(along31+1.41,6.8)-3.4,1.42,aa30);
+   ink31*=band30(side31,.064,aa30)*min(1.,.066/aa30)*smoothstep(2.2,5.6,ends31);
+   float outer31=0.;
+   float desired31=rd30;
+   float patch31=desired31*smoothstep(.0,6.,along31)*smoothstep(.0,6.,210.0647-along31);
+   patch31*=1.-smoothstep(7.32,7.78,side31);
+   ink31*=smoothstep(5.,10.,abs(place.x-578.));
+   if(patch31>pick31.w)pick31=vec4(side31,5.6,ink31*0.86,patch31);
+   rim31=max(rim31,outer31*patch31);
+   }
+  }
+
+  // Aquatics centre, stadium and south approach to Jiayuan
+  if(place.x>752.27&&place.x<804.61&&place.z>-820.42&&place.z<-563.08){
+   vec2 wp31=vec2(1e8,0.);
+   segment31(place.xz,vec2(779.62,-569.1),vec2(779.91,-621.5),0.,wp31);
+   segment31(place.xz,vec2(779.91,-621.5),vec2(782.96,-651.32),52.4008,wp31);
+   segment31(place.xz,vec2(782.96,-651.32),vec2(787.82,-674.55),82.3764,wp31);
+   segment31(place.xz,vec2(787.82,-674.55),vec2(798.52,-704.73),106.1093,wp31);
+   segment31(place.xz,vec2(798.52,-704.73),vec2(798.59,-712.1),138.13,wp31);
+   segment31(place.xz,vec2(798.59,-712.1),vec2(794.38,-729.27),145.5003,wp31);
+   segment31(place.xz,vec2(794.38,-729.27),vec2(788.34,-741.99),163.1789,wp31);
+   segment31(place.xz,vec2(788.34,-741.99),vec2(781.59,-751.52),177.2601,wp31);
+   segment31(place.xz,vec2(781.59,-751.52),vec2(763.48,-772.55),188.9384,wp31);
+   segment31(place.xz,vec2(763.48,-772.55),vec2(758.29,-791.4),216.6915,wp31);
+   segment31(place.xz,vec2(758.29,-791.4),vec2(758.71,-802.51),236.2429,wp31);
+   segment31(place.xz,vec2(758.71,-802.51),vec2(765.5,-814.4),247.3609,wp31);
+   float side31=sqrt(wp31.x),along31=wp31.y,ends31=min(along31,261.0531-along31);
+   if(side31<5.28){
+   float ink31=band30(mod(along31+1.41,6.8)-3.4,1.42,aa30);
+   ink31*=band30(side31,.064,aa30)*min(1.,.066/aa30)*smoothstep(2.2,5.6,ends31);
+   float outer31=0.;
+   float desired31=rd30;
+   float patch31=desired31*smoothstep(.0,6.,along31)*smoothstep(.0,6.,261.0531-along31);
+   patch31*=1.-smoothstep(4.82,5.28,side31);
+   ink31*=smoothstep(3.,6.3,abs(place.z+771.8));
+   if(patch31>pick31.w)pick31=vec4(side31,3.91,ink31*0.86,patch31);
+   rim31=max(rim31,outer31*patch31);
+   }
+  }
+
+  // Jiayuan crossing and the railway viaduct
+  if(place.x>594.43&&place.x<846.57&&place.z>-848.57&&place.z<-702.43){
+   vec2 wp31=vec2(1e8,0.);
+   segment31(place.xz,vec2(600.,-708.),vec2(619.28,-711.1),0.,wp31);
+   segment31(place.xz,vec2(619.28,-711.1),vec2(715.2,-782.3),19.5276,wp31);
+   segment31(place.xz,vec2(715.2,-782.3),vec2(720.9,-785.7),138.9851,wp31);
+   segment31(place.xz,vec2(720.9,-785.7),vec2(753.5,-809.2),145.6221,wp31);
+   segment31(place.xz,vec2(753.5,-809.2),vec2(765.5,-814.4),185.8093,wp31);
+   segment31(place.xz,vec2(765.5,-814.4),vec2(807.8,-823.5),198.8875,wp31);
+   segment31(place.xz,vec2(807.8,-823.5),vec2(831.1,-841.9),242.1553,wp31);
+   segment31(place.xz,vec2(831.1,-841.9),vec2(841.,-843.),271.8445,wp31);
+   float side31=sqrt(wp31.x),along31=wp31.y,ends31=min(along31,281.8054-along31);
+   if(side31<4.83){
+   float ink31=band30(mod(along31+1.41,6.8)-3.4,1.42,aa30);
+   ink31*=band30(side31,.064,aa30)*min(1.,.066/aa30)*smoothstep(2.2,5.6,ends31);
+   float outer31=0.;
+   float desired31=rd30;
+   float patch31=desired31*smoothstep(.0,6.,along31)*smoothstep(.0,6.,281.8054-along31);
+   patch31*=1.-smoothstep(4.37,4.83,side31);
+   ink31*=smoothstep(4.,7.,abs(place.x-765.5));
+   if(patch31>pick31.w)pick31=vec4(side31,3.8,ink31*0.86,patch31);
+   rim31=max(rim31,outer31*patch31);
+   }
+  }
+
+   if(pick31.w>.0001){
+   float side31=pick31.x,patch31=pick31.w;
+   float wheel31=band30(abs(side31-pick31.y*.48)-.77,.204,.33);
+   float drain31=1.-smoothstep(.04,.614,abs(pick31.y-side31));
+   float asphalt31=clamp(1.+.74*(anti.r-.47),.432,1.456);
+   vec3 tar31=finished30(vec3(.106,.111,.117)*asphalt31,sharp27,broad27,dust27,drain31*.72,wheel31*.68);
+   float fleck31=clamp(.86+.364*dust27*sharp27+.138*broad27,.28,1.)*(1.-smoothstep(.183,.76,px30));
+   tar31=mix(tar31,vec3(.663,.658,.593),rim31*fleck31*.749);
+   tar31=mix(tar31,vec3(.755,.514,.151),pick31.z*fleck31);
+   diffuseColor.rgb=mix(diffuseColor.rgb,tar31,patch31);
+   roughnessFactor=mix(roughnessFactor,.778-.083*wheel31+.096*broad27,patch31);
+   bump*=1.-.339*patch31;
+   reflectAmt*=1.-.51*patch31;
+   sod30*=1.-patch31;rd30=max(rd30,patch31);
+   }
+  }
+
   // Xidazhi Street: resolve both carriageways and the junction from the
   // same distance function. The zebra stripes no longer cut across islands.
   {
@@ -166,6 +318,156 @@ export const localStreet30 = [
     float reach=clamp(.16*min(min(place.x+137.,60.-place.x),min(place.z-80.,178.-place.z)),0.,1.);
     diffuseColor.rgb=mix(diffuseColor.rgb,path,verge*reach);
   }
+
+  if(!water){
+   vec4 pick31=vec4(0.);
+   float rim31=0.;
+
+  // Science Park western entry, signed centreline to No. 1 bridge
+  if(place.x>-428.55&&place.x<-229.55&&place.z>47.73&&place.z<133.95){
+   vec2 wp31=vec2(1e8,0.);
+   segment31(place.xz,vec2(-423.,128.4),vec2(-418.06,124.94),0.,wp31);
+   segment31(place.xz,vec2(-418.06,124.94),vec2(-379.91,97.81),6.0312,wp31);
+   segment31(place.xz,vec2(-379.91,97.81),vec2(-371.44,89.84),52.8442,wp31);
+   segment31(place.xz,vec2(-371.44,89.84),vec2(-351.7,67.),64.4744,wp31);
+   segment31(place.xz,vec2(-351.7,67.),vec2(-341.99,58.98),94.6627,wp31);
+   segment31(place.xz,vec2(-341.99,58.98),vec2(-331.,54.14),107.2565,wp31);
+   segment31(place.xz,vec2(-331.,54.14),vec2(-317.44,53.28),119.2651,wp31);
+   segment31(place.xz,vec2(-317.44,53.28),vec2(-299.,53.44),132.8524,wp31);
+   segment31(place.xz,vec2(-299.,53.44),vec2(-271.94,59.5),151.2931,wp31);
+   segment31(place.xz,vec2(-271.94,59.5),vec2(-241.,71.4),179.0233,wp31);
+   segment31(place.xz,vec2(-241.,71.4),vec2(-235.1,74.8),212.1729,wp31);
+   float side31=sqrt(wp31.x),along31=wp31.y,ends31=min(along31,218.9824-along31);
+   if(side31<4.81){
+   float ink31=band30(mod(along31+1.41,6.8)-3.4,1.42,aa30);
+   ink31*=band30(side31,.064,aa30)*min(1.,.066/aa30)*smoothstep(2.2,5.6,ends31);
+   float outer31=0.;
+   float desired31=max(rd30,band30(side31,3.75,aa30));
+   float patch31=desired31*smoothstep(.0,6.,along31)*smoothstep(.0,6.,218.9824-along31);
+   patch31*=1.-smoothstep(4.35,4.81,side31);
+   ink31*=smoothstep(-402.,-399.,place.x)*smoothstep(3.5,7.9,abs(place.x+240.));
+   if(patch31>pick31.w)pick31=vec4(side31,3.75,ink31*0.86,patch31);
+   rim31=max(rim31,outer31*patch31);
+   }
+  }
+
+  // First bridge turning apron
+  if(place.x>-244.47&&place.x<-230.79&&place.z>65.5&&place.z<89.96){
+   vec2 wp31=vec2(1e8,0.);
+   segment31(place.xz,vec2(-239.7,70.27),vec2(-235.56,76.8),0.,wp31);
+   segment31(place.xz,vec2(-235.56,76.8),vec2(-237.1,85.19),7.7318,wp31);
+   float side31=sqrt(wp31.x),along31=wp31.y,ends31=min(along31,16.2619-along31);
+   if(side31<4.03){
+   float ink31=0.;
+   float outer31=0.;
+   float desired31=max(rd30,band30(side31,3.57,aa30));
+   float patch31=desired31*smoothstep(.0,4.,along31)*smoothstep(.0,3.,16.2619-along31);
+   patch31*=1.-smoothstep(3.57,4.03,side31);
+   
+   if(patch31>pick31.w)pick31=vec4(side31,3.57,ink31*0.86,patch31);
+   rim31=max(rim31,outer31*patch31);
+   }
+  }
+
+  // Southern streets to A17
+  if(place.x>-247.65&&place.x<-181.61&&place.z>69.47&&place.z<198.25){
+   vec2 wp31=vec2(1e8,0.);
+   segment31(place.xz,vec2(-236.8,74.2),vec2(-242.92,115.9),0.,wp31);
+   segment31(place.xz,vec2(-242.92,115.9),vec2(-209.19,193.52),42.1467,wp31);
+   segment31(place.xz,vec2(-209.19,193.52),vec2(-186.34,185.46),126.7787,wp31);
+   float side31=sqrt(wp31.x),along31=wp31.y,ends31=min(along31,151.0086-along31);
+   if(side31<3.99){
+   float ink31=0.;
+   float outer31=0.;
+   float desired31=max(rd30,band30(side31,3.22,aa30));
+   float patch31=desired31*smoothstep(.0,6.,along31)*smoothstep(.0,6.,151.0086-along31);
+   patch31*=1.-smoothstep(3.53,3.99,side31);
+   
+   if(patch31>pick31.w)pick31=vec4(side31,3.22,ink31*0.86,patch31);
+   rim31=max(rim31,outer31*patch31);
+   }
+  }
+
+  // Boulevard seam, 2A
+  if(place.x>-103.47&&place.x<-50.53&&place.z>128.06&&place.z<157.47){
+   vec2 wp31=vec2(1e8,0.);
+   segment31(place.xz,vec2(-99.,153.),vec2(-84.67,144.01),0.,wp31);
+   segment31(place.xz,vec2(-84.67,144.01),vec2(-75.8,138.),16.9165,wp31);
+   segment31(place.xz,vec2(-75.8,138.),vec2(-55.,132.53),27.6309,wp31);
+   float side31=sqrt(wp31.x),along31=wp31.y,ends31=min(along31,49.1381-along31);
+   if(side31<3.73){
+   float ink31=0.;
+   float outer31=0.;
+   float desired31=max(rd30,band30(side31,3.27,aa30));
+   float patch31=desired31*smoothstep(.0,6.,along31)*smoothstep(.0,6.,49.1381-along31);
+   patch31*=1.-smoothstep(3.27,3.73,side31);
+   
+   if(patch31>pick31.w)pick31=vec4(side31,3.27,ink31*0.86,patch31);
+   rim31=max(rim31,outer31*patch31);
+   }
+  }
+
+  // Road beneath the service building gallery
+  if(place.x>63.21&&place.x<268.66&&place.z>-243.88&&place.z<-181.37){
+   vec2 wp31=vec2(1e8,0.);
+   segment31(place.xz,vec2(264.,-213.71),vec2(258.28,-222.62),0.,wp31);
+   segment31(place.xz,vec2(258.28,-222.62),vec2(250.23,-236.17),10.588,wp31);
+   segment31(place.xz,vec2(250.23,-236.17),vec2(241.5,-239.22),26.3489,wp31);
+   segment31(place.xz,vec2(241.5,-239.22),vec2(225.43,-236.31),35.5964,wp31);
+   segment31(place.xz,vec2(225.43,-236.31),vec2(195.34,-228.2),51.9277,wp31);
+   segment31(place.xz,vec2(195.34,-228.2),vec2(137.34,-214.84),83.0915,wp31);
+   segment31(place.xz,vec2(137.34,-214.84),vec2(72.63,-200.43),142.6103,wp31);
+   segment31(place.xz,vec2(72.63,-200.43),vec2(67.87,-197.41),208.9053,wp31);
+   segment31(place.xz,vec2(67.87,-197.41),vec2(70.22,-186.03),214.5425,wp31);
+   float side31=sqrt(wp31.x),along31=wp31.y,ends31=min(along31,226.1626-along31);
+   if(side31<3.92){
+   float ink31=0.;
+   float outer31=0.;
+   float desired31=max(rd30,band30(side31,3.46,aa30));
+   float patch31=desired31*smoothstep(.0,6.,along31)*smoothstep(.0,6.,226.1626-along31);
+   patch31*=1.-smoothstep(3.46,3.92,side31);
+   
+   if(patch31>pick31.w)pick31=vec4(side31,3.46,ink31*0.86,patch31);
+   rim31=max(rim31,outer31*patch31);
+   }
+  }
+
+  // Eastern bend of the riverside road
+  if(place.x>71.04&&place.x<97.18&&place.z>-149.36&&place.z<-77.){
+   vec2 wp31=vec2(1e8,0.);
+   segment31(place.xz,vec2(79.,-145.),vec2(90.42,-95.2),0.,wp31);
+   segment31(place.xz,vec2(90.42,-95.2),vec2(92.82,-85.51),51.0926,wp31);
+   segment31(place.xz,vec2(92.82,-85.51),vec2(75.4,-81.36),61.0754,wp31);
+   float side31=sqrt(wp31.x),along31=wp31.y,ends31=min(along31,78.9829-along31);
+   if(side31<3.62){
+   float ink31=0.;
+   float outer31=0.;
+   float desired31=max(rd30,band30(side31,3.16,aa30));
+   float patch31=desired31*smoothstep(.0,6.,along31)*smoothstep(.0,6.,78.9829-along31);
+   patch31*=1.-smoothstep(3.16,3.62,side31);
+   
+   if(patch31>pick31.w)pick31=vec4(side31,3.16,ink31*0.86,patch31);
+   rim31=max(rim31,outer31*patch31);
+   }
+  }
+
+   if(pick31.w>.0001){
+   float side31=pick31.x,patch31=pick31.w;
+   float wheel31=band30(abs(side31-pick31.y*.48)-.77,.204,.33);
+   float drain31=1.-smoothstep(.04,.614,abs(pick31.y-side31));
+   float asphalt31=clamp(1.+.74*(anti.r-.47),.432,1.456);
+   vec3 tar31=finished30(vec3(.106,.111,.117)*asphalt31,sharp27,broad27,dust27,drain31*.72,wheel31*.68);
+   float fleck31=clamp(.86+.364*dust27*sharp27+.138*broad27,.28,1.)*(1.-smoothstep(.183,.76,px30));
+   tar31=mix(tar31,vec3(.663,.658,.593),rim31*fleck31*.749);
+   tar31=mix(tar31,vec3(.755,.514,.151),pick31.z*fleck31);
+   diffuseColor.rgb=mix(diffuseColor.rgb,tar31,patch31);
+   roughnessFactor=mix(roughnessFactor,.778-.083*wheel31+.096*broad27,patch31);
+   bump*=1.-.339*patch31;
+   reflectAmt*=1.-.51*patch31;
+   sod30*=1.-patch31;rd30=max(rd30,patch31);
+   }
+  }
+
   // Hexing Road's stone portals already have geometric slab joints.
   // Give the two drives a single asphalt surface over the old map seams.
   if(U27> -32.51&&U27<30.25&&V27> -10.85&&V27< -5.64){

@@ -1,12 +1,17 @@
+import {drainage} from './drainage.js'
+import {campusFinishes} from './paving.js'
+import {traffic,stationSigns} from './bus/transit.js'
+import {clearLane} from './bus/clearance.js'
+import {addBridgeRamps} from './bus/bridge.js'
 import {addPortico,railAt,porticoFinish} from './portico.js'
 import {surfaceFunctions30, pavement30, localStreet30, streetJunction30} from './ground.js'
 import * as THREE from "three"
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import { Building2, GalleryHorizontal, Sun, Sunset, MoonStar, Snowflake, Search, MapPin, Images, Plus, Minus, Scan, Tags, Map as MapI, Rotate3d, Camera, Maximize, X, ArrowUpRight, Mouse, Footprints, ChevronRight, Orbit, Touchpad, ScanEye, PanelLeftClose, PanelLeftOpen, Play, Pause } from 'lucide'
+import { BusFront, Building2, GalleryHorizontal, Sun, Sunset, MoonStar, Snowflake, Search, MapPin, Images, Plus, Minus, Scan, Tags, Map as MapI, Rotate3d, Camera, Maximize, X, ArrowUpRight, Mouse, Footprints, ChevronRight, Orbit, Touchpad, ScanEye, PanelLeftClose, PanelLeftOpen, Play, Pause } from 'lucide'
 for(let shader of ['fog_pars_vertex','fog_pars_fragment'])THREE.ShaderChunk[shader]=THREE.ShaderChunk[shader].replace('float vFogDepth','vec3 vFogVector')
 THREE.ShaderChunk.fog_vertex=THREE.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z','vFogVector = mvPosition.xyz')
 THREE.ShaderChunk.fog_fragment=THREE.ShaderChunk.fog_fragment.replaceAll('vFogDepth','length(vFogVector)')
-const $=id=>document.getElementById(id), icons={Building2,GalleryHorizontal,Sun,Sunset,MoonStar,Snowflake,Search,MapPin,Images,Plus,Minus,Scan,Tags,Map:MapI,Rotate3d,Camera,Maximize,X,ArrowUpRight,Mouse,Footprints,ChevronRight,Orbit,Touchpad,ScanEye,PanelLeftClose,PanelLeftOpen,Play,Pause}
+const $=id=>document.getElementById(id), icons={BusFront,Building2,GalleryHorizontal,Sun,Sunset,MoonStar,Snowflake,Search,MapPin,Images,Plus,Minus,Scan,Tags,Map:MapI,Rotate3d,Camera,Maximize,X,ArrowUpRight,Mouse,Footprints,ChevronRight,Orbit,Touchpad,ScanEye,PanelLeftClose,PanelLeftOpen,Play,Pause}
 const svg=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[n].map(([k,a])=>'<'+k+' '+Object.entries(a).map(([key,val])=>key+'="'+val+'"').join(' ')+'/>').join('')+'</svg>'
 document.querySelectorAll('[data-i]').forEach(n=>n.outerHTML=svg(n.dataset.i))
 const world=$('world'),canvas=document.createElement('canvas')
@@ -472,6 +477,8 @@ function locate(){
  $('local').textContent=flying?('飞行 · '+(k[1]<126?nearby+'附近':META[active].title)):(k[1]<112?nearby+'附近':'自由漫游')
 }
 function beginWalk(x,z,yaw,pitch=5,fov=76,title){
+ bus.detach()
+ $('where').textContent=names[active]
  let pos=nearest(x,z)
  if(!pos)return
  flying=false;airList=false;stop();resetDetail();which=-1;high=false;lift=null;glide=null;mode=1;modeUI()
@@ -679,6 +686,7 @@ function firstPerson29(x,y,z,d,yaw,angle,fov){
  return [X,Y,Z,1,yaw,-Math.atan2(Y-y,Math.max(1,r))/D,THREE.MathUtils.clamp(fov+23,61,80)]
 }
 function airPreset29(i){
+ bus.detach()
  const [name,...params]=views[active][i]
  const start=active===0?[29,125,119,1,4,-32,76]:active===1?[-27,116,108,1,-3,-30,76]:[300,154,-396,1,144,-24,76]
  if(!i&&!surface29(start[0],start[2]).land){
@@ -713,6 +721,7 @@ function renderMini(){
  q.fillStyle='#e7ede9';q.fillRect(0,0,w,h)
  q.drawImage(m.thumb,ox+m.x*unit,oz+m.z*unit,m.w*unit,m.h*unit)
  mapPaths(q,ox,oz,unit)
+ bus.map(q,ox,oz,unit)
  let cx=x*unit+ox,cz=z*unit+oz
  let zones=[]
  q.font='600 '+(mob?10:11)+'px sans-serif';q.textAlign='center';q.textBaseline='middle'
@@ -870,7 +879,7 @@ function daylight(n){
  shadowfocus=[];dirty=true;probeState=null
 }
 $('light').onclick=()=>daylight(period.value+1)
-addEventListener('keydown',e=>{if(e.code==='KeyV'&&!flying&&mode&&(high||returnable15()||stairAt(state[0],state[2]))&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&e.target.tagName!=='INPUT')chooseFloor(state[0],state[2]);if(e.code==='KeyL'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&e.target.tagName!=='INPUT')daylight(period.value+1)})
+addEventListener('keydown',e=>{if(e.code==='KeyV'&&!bus.active()&&!flying&&mode&&(high||returnable15()||stairAt(state[0],state[2]))&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&e.target.tagName!=='INPUT')chooseFloor(state[0],state[2]);if(e.code==='KeyL'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&e.target.tagName!=='INPUT')daylight(period.value+1)})
 const atmosphere=`
  uniform sampler2D summer,skyPhotons27;uniform float loadedSky27;
  uniform vec3 sol;
@@ -946,8 +955,9 @@ function captureProbe(){
   if(o.userData.bays||o.userData.clusters)o.visible=false
  }
  model.traverse(q=>{if(q.material?.transparent&&q.visible){q.visible=false;hidden.push(q)}})
- eye.update(renderer,sky)
- for(let q of hidden)q.visible=true
+ // Never capture the active cab in its own mirrors or cache a passing bus.
+ for(const q of sky.children)if(q.userData.mobility&&q.visible){q.visible=false;hidden.push(q)}
+ try{eye.update(renderer,sky)}finally{for(const q of hidden)q.visible=true}
  sky.fog=fog
  probe.value=capture.texture;intensity.value=1
  probeState={p:next,i:active,n,mode,deck:compartment14}
@@ -2048,6 +2058,7 @@ function detail(mat,i,special=''){
   ${localStreet30[2]}
   `:''}
 
+  ${campusFinishes(i)}
   if(!water)diffuseColor.rgb*=microAO;
   vec3 realN=planeNormal(N,vec3(1.,0.,0.),vec3(0.,0.,-1.),bump,(grass?.88:tile?.78:1.22)*(.2+.8*detailLevel));
   normal=normalize(mat3(viewMatrix)*realN);
@@ -5970,7 +5981,7 @@ function load(i){
 async function load26(i){
  const [res]=await Promise.all([window.hitPart26('district'+i).then(data=>assemble26(i,data)),surfacesReady])
  const root=res.scene
- root.updateMatrixWorld(true);fillInstances26(root);const lights=makeLampField(i,root)
+ root.updateMatrixWorld(true);fillInstances26(root);clearLane(root,i,nav[i]);const lights=makeLampField(i,root)
 
  for(const g of [...root.children]){
   if(!g.userData.reuse)continue
@@ -6008,7 +6019,11 @@ originalFleet27(root)
 
 }
 
- if(i===2)portalMetal27(root)
+ if(i===2){
+  portalMetal27(root);addBridgeRamps(root,nav[2])
+ }
+ root.add(drainage(i))
+ if(i!==1)root.add(stationSigns(i))
  performance.mark('model'+i)
  if(active<0&&typeof renderer.compileAsync==='function'){
  // The first actual draw is the existing reflection probe. Its cube target forces the
@@ -6905,7 +6920,7 @@ const perf28=(()=>{
  function begin(interactive){
   let n=performance.now()
   if(view!==active*2+mode){init();view=active*2+mode;fps=null;activeMotion=false}
-  const live=!!(interactive&&!shooting&&!cam.view?.enabled&&(n<until||pointers.size||move||spin||tour||glide||stick.dx||stick.dz||held.size))
+  const live=!!(interactive&&!shooting&&!cam.view?.enabled&&(n<until||pointers.size||move||spin||tour||bus.moving||glide||stick.dx||stick.dz||held.size))
   if(live){
    if(!activeMotion){stalls30=avg=lastStamp=growth=fast=slow=0}
    guide(n);frames++
@@ -6994,7 +7009,7 @@ function draw(input28=false){
   cam.updateProjectionMatrix()
  if(!cam.view?.enabled&&!shooting){
   const limit27=1.-THREE.MathUtils.smoothstep(Math.abs(e),24*D,62*D)
-  const correct27=.61*(flying?1.-THREE.MathUtils.smoothstep(y,1.71,10):1.)*limit27*THREE.MathUtils.smoothstep(fov,18,49)
+  const correct27=(bus.active()?0:.61)*(flying?1.-THREE.MathUtils.smoothstep(y,1.71,10):1.)*limit27*THREE.MathUtils.smoothstep(fov,18,49)
   const bias27=e*correct27
   cam.rotation.set(e-bias27,a,0,'YXZ')
   cam.projectionMatrix.elements[9]+=Math.tan(bias27)/Math.tan(fov*D*.5)
@@ -7067,6 +7082,7 @@ $('hideUI').onclick=()=>coast||mouseLook?unlockLook():hideUI()
 const routes=[[[0,-.68,81,.55,55.92,-1,1.5,23,17,76],[1,156,102,147,91,8,-8,7,6,68],[2,183,-26,179,-41,82,96,17,17,62],[3,187,-40,191,-44,-26,-14,11,8,61],[6,127,-145,157,-145,-91,-90,1,1,81],[7,270,-341,265,-347,13,0,16,22,68],[10,684,-702,702,-687,-148,-130,4,6,73],[5,-679,112,-666,104,-14,5,21,22,75],[9,148,-51,153,-60,-6,5,9,12,56],[8,213,-25,207,-39,-3,-13,14,19,63],[18,417.209,-90.8,420.074,-99.12,-13,-24,19,22,72],[20,276.501,-205.096,285.299,-204.942,-85,-96,16,19,71],[22,276.501,-48.904,285.299,-49.058,-83,-94,10,13,65],[23,-677.161,-268.783,-673.303,-260.874,-148,-159,8,11,68],[24,650.497,-509.901,646.502,-502.06,69,58,16,19,81],[25,767.044,-557.179,773.374,-563.292,-40,-51,13,16,65],[26,757.8,-464,764.13,-464,-88,-92,9,10,51],[27,-180.503,-132.192,-189.298,-131.885,98,87,10,13,65],[36,588.575,-507.1,588.575,-524.75,-2,2,0,1,76],[38,461.592,-343.171,449.576,-343.171,89,102,-2,-3,76],[39,313.37,-43.2,313.37,-60.85,-2,2,-4,-3,75],[41,378.2,-170.46,395.75,-170.46,-92,-88,1,2,74],[42,273.7,-413.085,290.15,-413.085,-92,-88,-1,1,76],[43,117.225,-107.0,117.225,-114.55,-2,2,-9,-8,79],[45,-99.75,-219.54,-99.75,-231.99,-2,2,0,1,77],[48,219.27,-177.88,236.92,-177.88,-92,-88,0,1,77],[59,208.359,-171.18,208.359,-148.33,180,170,-1,0,74],[60,209.607,-149.7,209.607,-143.63,142,85,-3,-5,79],[61,571.174,-418.507,570.372,-427.33,7,115,-3,-19,73],[62,724.195,-489.08,706.688,-489.08,91,90,0,0,74],[64,253.14,-177.88,234.18,-177.88,90,90,1,0,72],[66,313.37,-66.37,313.37,-49.375,178.5,181,-3,2,74],[67,313.37,-88.514,313.37,-74.16,180,179,12,1,70],[70,-99.75,-232.75,-99.75,-218.97,-163,-187,-7,2,73],[44,274.4,22.278,291.26,22.47,-90,-93,-1,-2,73],[72,309.888,22.632,316.023,23.21,-99,-117,-2.45,-1.3,74],[47,443.597,32.899,443.433,24.719,1.5,50.8,0,-2.9,78],[46,489.763,59.118,499.94,57.138,-77,-78,-2,1,72],[50,317.59,-238.12,317.59,-248.87,0,0,14,-3,76],[79,356.69,-165.541,356.69,-160.361,180,180,-1,-4,73],[41,379.0,-170.46,395.4,-170.46,-90,-92,1,-6,74],[81,458.4,-233.754,458.4,-253.465,0,-2,1,-4,72],[82,487.06,-193.817,487.06,-172.921,-177,-165,9,22,72],[57,480.1,-166.5,497.85,-166.5,-90,-90,1,-2,75],[90,261.447,-474.11,261.447,-461.94,180,180,-2,-1,74],[51,323.49,-339.33,323.49,-353.708,3,7,-5,-11,74],[52,344.89,-375.681,356.664,-375.681,-96,-167,-3,-4,75],[96,213.403,-61.887,213.403,-79.89,0,-6,8,3,78],[97,213.403,-79.89,215.34,-84.919,-7,0,4,11,73],[98,210.038,-85.288,220.715,-85.288,-43,40,10,12,80],[101,215.35,-183.46,215.35,-169.14,181,177,14,5,74],[105,271.318,-217.187,261.682,-217.399,104,116,5,1,74],[102,188.214,-58.776,201.456,-58.776,-134,-218,-4,-7,71],[108,628.638,-460.232,628.638,-421.402,-177,-181,12,3,77],[114,797.241,-432.208,806.533,-432.208,-87,-87,-4,-15,76],[115,714.236,-437.27,724.56,-437.27,-92,-90,-2,0,73],[116,651.442,-410.221,651.442,-425.751,0,-1,-1,-6,75],[117,594.188,-410.989,594.188,-392.646,-176,-137,-0.5,-2,75],[118,593.993,-409.861,571.134,-409.861,90,75,-1,-2,76],[122,590.151,-601.175,603.581,-601.175,-90,-90,-7,-19,73],[123,657.28,-409.376,668.31,-409.376,-92,-85,2,0,74],[124,603.024,-453.644,603.024,-469.16,1,73,0,-1,75],[139,117.225,-127.717,117.225,-109.601,180,180,8,-2,79],[125,119.988,-33.857,106.871,-33.857,90,91,9,12,75],[127,107.159,-39.841,107.159,-27.938,122,46,24,31,87],[132,-119.728,-34.127,-99.712,-34.127,-92,-91,18,11,74],[136,-104.549,-74.221,-104.183,-64.221,-181,-172,2,7,81],[144,14.331,-106.807,14.338,-132.249,-7,7,11,17,80],[148,32.335,-122.339,0.341,-122.339,89,112,4,9,83],[143,40.21,-176.233,83.838,-176.176,-46,43,10,19,81],[138,131.461,-114.281,101.135,-114.281,78,105,18,24,82],[141,130.113,-125.116,120.589,-125.281,102,115,10,18,77],[140,86.448,-118.486,105.239,-118.497,-72,-39,10,16,73],[130,139.218,-34.063,122.426,-34.063,78,93,15,28,73]],[[0,-5,72,4,54,-5,6,11,14,74],[1,-8,-82,-2,-99,-6,6,9,13,73],[4,-3.6,-138,-5,-148,12,-3,12,16,74],[2,122,-336,121,-362,54,73,3,5,67],[3,-9,-489,3,-493,-11,4,10,13,74],[7,71.0,-465.5,71.0,-474.3,6,-5,14,17,67],[8,225.856,-485.62,227.686,-494.228,-6,-17,22,25,72],[9,-164.749,-528.022,-170.751,-521.587,-37,-48,17,20,76],[19,-49.8,-194.0,-67.45,-194.0,88,92,-1,0,82],[20,-112.12,-465.9,-112.12,-448.25,178,182,0,1,81],[21,195.887,-134.34,195.3575,-151.99,0,4,0,1,82],[22,-68.1,-489.1,-68.1,-506.75,-2,2,0,1,81],[23,194.15,-501.5,194.15,-486.25,178,182,0,1,82],[47,-15.692,-349.45,-31.113,-349.417,92,89,1,-3,72],[48,-65.187,-521.92,-39.933,-521.92,-90,-88,2,-1,72],[49,193.96,-458.07,198.448,-458.07,-90,-89,1,-3,72],[50,160.59,-487.134,160.58,-498.492,-5,5,14,24,76],[36,-2.03,-492.758,-2.03,-498.457,4,-2,11,14,76],[43,-102.103,-499.488,-112.97,-499.488,86,92,14,15,74],[75,-84.693,-116.029,-84.693,-111.451,175,182,-3,-14,78],[71,-66.47,-71.216,-66.47,-58.212,181,175,-1,-4,73],[73,80.42,-101.29,99.134,-101.29,-95,-86,-2,0,71],[77,-67.32,-194.146,-47.865,-194.146,-92,-86,-1,-4,74],[78,196.02,-185.16,203.765,-185.16,-93,-87,-2,1,72],[60,-4,-148.241,-4,-170.283,4,-2,18,6,73],[54,-102.303,-333.449,-114.388,-333.449,90,91,12,19,77],[57,-116.113,-277.018,-122.389,-277.018,73,88,-15,-6,79],[62,-39.448,-95.071,-51.681,-95.071,96,87,17,8,78],[65,52.721,-63.743,67.861,-63.743,-97,-89,23,8,76],[68,187.711,-108.574,176.245,-108.574,79,91,17,7,74],[69,222.412,-241.015,222.412,-229.543,172,212,27,9,78],[72,93.155,-107.223,93.155,-88.147,153,53,25,27,75],[70,-82.018,-65.029,-53.415,-65.029,-107,-58,16,23,74]],[[0,214,-90,227,-102,-73,-80,18,21,77],[5,-85,99.5,-61,104.19,-101,-101,2,5,77],[1,-118,80,-111,58,-73,-116,0,2,78],[4,460,-103,450,-109,64,69,26,28,84],[6,115,-189,128,-187,-9,2,30,30,92],[8,-86.882,-214.252,-78.61,-222.421,-11,-2,16,19,78],[34,0.846,-240.389,-0.553,-246.727,12.45,12.45,19,15,72],[9,410.01,-322.078,411.315,-316.17,167.062,156.897,12.322,15.633,68],[11,289.741,-173.102,280.21,-187.928,30.391,34.391,-2,-1,77],[12,317.344,-89.849,313.461,-106.9695,11.0,15.0,-2,-1,77],[13,250.312,-235.567,237.105,-240.4845,67.491,71.491,-2,-1,77],[31,80.859,-232.843,106.89,-238.59,-71,-79,4,1,74],[33,-52.261,-229.064,-60.162,-233.733,63,54,9,8,74],[27,376.69746,-102.33276,370.11,-130.88,13,15,21,12,72],[24,412.63,-313.866,393.214,-309.576,103,101.7,8,0,74],[30,73.262,-249.608,80.21,-258.834,-78,-78,11,4,72],[35,-260.2321,362.4049,-265.7895,354.3938,33,40,21,12,76],[36,-285.7679,325.5951,-280.6744,332.9373,-149,-141,31,13,78],[41,447.75,-441.47,459.72,-444.133,-77.46,-77.46,16,15,67]]]
 let tour=null
 function setTour(j=-1){
+ if(j>=0)bus.detach()
  if(j<0||j>=routes[active].length){
   if(tour){
    tour=null; $('tour').innerHTML=svg('Play')+'<span>自动导览</span>'
@@ -7168,6 +7184,7 @@ function requestView(params,dur=350){
 function resetDetail(){selection=null;$('detail').hidden=true;visiblePins.forEach(p=>p.el.classList.remove('pick'));dirty=true}
 function toggleSpin(v){spin=false}
 function preset(i,immediate=false){
+ bus.detach()
  if(!close[active][i])return
  resetDetail();clear();toggleSpin(false);flying=false;mode=1;airList=false;which=i;fallback15=null
  $('flat').setAttribute('aria-pressed',false)
@@ -7189,6 +7206,7 @@ function switchMode(m,i=0){
 }
 
 function focusSite(it){
+ bus.detach()
  stop();mode=1;high=false;lift=null;flying=true;airList=true;modeUI()
  resetDetail();toggleSpin(false);selection=it;which=-1
  $('flat').setAttribute('aria-pressed',false)
@@ -7242,6 +7260,7 @@ function pick(i,site=null,landing=null){
  return request
 }
 async function enterDistrict28(i,site=null,landing=null){
+ bus.detach()
  let t=++token
  let switched=active!==i;if(!switched)$('loading').hidden=true; if(switched){
   clear();$('loading').hidden=false;let el26=$('loading').querySelector('b');if(el26)el26.textContent='正在载入'+META[i].title
@@ -7253,7 +7272,7 @@ async function enterDistrict28(i,site=null,landing=null){
   const obj=await load(i)
   if(t!==token)return
   if(model)sky.remove(model)
-  model=obj;active=i;sky.add(obj);updateProbe(i);daylight(period.value)
+  model=obj;active=i;sky.add(obj);bus.use(i);updateProbe(i);daylight(period.value)
   for(let n of model.children)if(n.userData.afterHours)n.visible=period.value===2
   shadowfocus=[];mode=0;high=false;setIce23()
   document.querySelectorAll('#tabs button').forEach((b,j)=>{b.classList.toggle('on',j==i);b.setAttribute('aria-pressed',j===i)})
@@ -7330,7 +7349,9 @@ function frame(now){
    dirty=true
   }
   drive(now)
-  motion(Math.min(.087,(now-started)/1000),now)
+  if(!bus.active())motion(Math.min(.087,(now-started)/1000),now)
+  if(bus.frame(now,!$('loading').hidden||!$('sheet').hidden,dirty||force))dirty=true
+  if(bus.eye)state=bus.eye
 
   if(dirty||force){draw(true);dirty=false}
   else if(perf28.needsStill())draw()
@@ -7341,7 +7362,7 @@ function frame(now){
 const pointers=new Map()
 let start,drag=false
 function stop(){setTour();move=null;glide=null;toggleSpin(false);dirty=true}
-function zoom(f){perf28.nudge();stop();state[6]=THREE.MathUtils.clamp(state[6]*Math.sqrt(f),31,103)}
+function zoom(f){if(bus.active()){bus.zoom(f);return}perf28.nudge();stop();state[6]=THREE.MathUtils.clamp(state[6]*Math.sqrt(f),31,103)}
 canvas.oncontextmenu=e=>e.preventDefault()
 let mouseLook=false,coast=false,lockTicket=0,oldMenu=false,lastMouseExit=-1000,noteTimer
 function walkNote(label){
@@ -7419,6 +7440,7 @@ world.onpointermove=e=>{
  }else{
   const sens=state[6]/(e.pointerType==='touch'?Math.min(H,W*1.05):H)
   // Dragging pans the view like a touch surface; locked mouse turns like a first-person game.
+  if(bus.active()){bus.look(dx*sens,dy*sens);return}
   state[4]+=dx*sens
   state[5]=THREE.MathUtils.clamp(state[5]+dy*sens,-89.5,89.5)
   $('flat').setAttribute('aria-pressed','false')
@@ -7428,7 +7450,7 @@ world.onpointermove=e=>{
 function end(e){
  if(!pointers.has(e.pointerId))return
  pointers.delete(e.pointerId)
- if(e.target!==canvas)return // A pin handles its own click.
+ if(bus.active()||e.target!==canvas)return // A pin handles its own click.
  if(!drag&&!pointers.size&&e.type==='pointerup'&&e.button===0){
   if(e.pointerType==='mouse'&&!coast&&performance.now()-lastMouseExit>180)toggleLook()
   else if(e.pointerType!=='mouse')jump(e)
@@ -7554,6 +7576,11 @@ addEventListener('keydown',e=>{
  if(e.key==='Tab'){tabKey29=true;held.clear();return}
  if(e.key==='Escape'&&!$('sheet').hidden){$('sheet').hidden=true;e.target.blur?.();return}
  if(active<0||!$('loading').hidden||shooting||e.isComposing||e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return
+ if(bus.active()&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&$('sheet').hidden){
+  if(e.repeat&&['KeyC','Space','KeyF','Escape'].includes(e.code)){e.preventDefault();return}
+  if(bus.key(e.code)){e.preventDefault();return}
+  if(['ShiftLeft','ShiftRight','KeyQ','KeyE','KeyR'].includes(e.code))return
+ }
  if(e.key==='Escape'&&(mouseLook||coast||performance.now()-lastMouseExit<120)){unlockLook();return}
  if((mouseLook||coast)&&e.key==='/'){unlockLook();return}
  if(e.key==='Escape'){
@@ -7643,8 +7670,28 @@ function panel28(){
 }
 panel28()
 
-window.campus={perf28,hdr27,domeActive27,converged23,neighborhood,setDistrict,advance,chooseFloor,groundAt,stairAt,levels,close,daylight,period,routes,follow,setTour,panorama,beginWalk,nav,nearest,walkBySite,pick,preset,mode:switchMode,paint:params=>{stop();state=params;draw()},draw,sky,cam,renderer,surface29,debug:()=>({active,mode,state,flying,airList,labels,which,model,move,shadowfocus,tour,high}),resetDetail}
+const bus=traffic({sky,probe,period,weather,beam,cam,mobile:handheld28,change:pick,fail,
+ refresh:()=>{dirty=true},
+ begin(){
+  unlockLook();clear();resetDetail();move=null;glide=null;which=-1
+  high=flying=false;lift=null;mode=1;$('sheet').hidden=true
+  $('flat').setAttribute('aria-pressed',false)
+  modeUI();expandMap(false)
+  $('mapTitle').textContent='蓝线 · 小巴'
+ },
+ drop(x,z,yaw,pitch){
+  beginWalk(x,z,yaw,pitch)
+  $('mapTitle').textContent='青线进廊'
+ }
+})
+bus.clearance=(x,y,z)=>nav[active].level(x,z)>0||nav[active].obstacle(x,z)<y-.2
+window.campus={bus,perf28,hdr27,domeActive27,converged23,neighborhood,setDistrict,advance,chooseFloor,groundAt,stairAt,levels,close,daylight,period,routes,follow,setTour,panorama,beginWalk,nav,nearest,walkBySite,pick,preset,mode:switchMode,paint:params=>{stop();state=params;draw()},draw,sky,cam,renderer,surface29,debug:()=>({active,mode,state,flying,airList,labels,which,model,move,shadowfocus,tour,high}),resetDetail}
 async function deepLink(start){
+ const ride=location.hash.match(/^#(bus|chase)-([02])-(\d{1,2})(?:-([0-3]))?$/)
+ if(ride){
+  if(ride[4]!=null)daylight(+ride[4])
+  return bus.play(+ride[2],+ride[3],ride[1]==='bus')
+ }
  const m=location.hash.match(/^#(walk|view|tour)-([012])-(\d{1,3})(?:-([0-3]))?$/)
  if(!m){
   const q=location.hash.match(/^#place-([012])-(\d{1,3})$/)

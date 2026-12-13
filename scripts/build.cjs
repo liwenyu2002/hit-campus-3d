@@ -25,7 +25,7 @@ const compiled = esbuild.buildSync({
 const credits = ['three', 'lucide'].map(name => read('licenses/' + name + '.txt')).join('\n')
 const template = read('src/viewer.html')
 const start = read('src/load.js') + '\n'
-const preload = String.raw`window.hitPart26('textures');window.hitPart26('district'+(location.hash.match(/^#(?:walk|view|place|tour)-([012])-/)?.[1]||0)).catch(()=>{});`
+const preload = String.raw`window.hitPart26('textures');window.hitPart26('district'+(location.hash.match(/^#(?:walk|view|place|tour|bus|chase)-([012])-/)?.[1]||0)).catch(()=>{});`
 function render(embedded) {
   // The export dialog inserts the same immutable chunks at __RES26__ when downloaded.
   const code = start + (embedded ? '__RES26__' : preload) +
