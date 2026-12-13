@@ -6,6 +6,16 @@
 
 **离线游览**　把 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照均可离线使用，打开实拍出处时需要联网。
 
+## [四季工大 · 三维模拟航拍](https://liwenyu2002.github.io/hit-campus-3d/film/)
+
+全片 3 分 14 秒，从一校区主楼出发，穿过彩虹暖廊，跟上沿校园线路行驶的小巴，沿马家沟进入科学园。初雪中的二校区是最后一站，片尾飞回主楼上空看灯光次第亮起。
+
+[追上校车](https://liwenyu2002.github.io/hit-campus-3d/film/#t=32) · [A20 公寓](https://liwenyu2002.github.io/hit-campus-3d/film/#t=74) · [卧震苍穹广场](https://liwenyu2002.github.io/hit-campus-3d/film/#t=82) · [二校区红球](https://liwenyu2002.github.io/hit-campus-3d/film/#t=168) · [主楼亮灯](https://liwenyu2002.github.io/hit-campus-3d/film/#t=175)
+
+影片页支持按章节播放。进入网页漫游时不会下载影片。离线观影可另存[高清 MP4](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.5.0/HIT-Four-Seasons-HD.mp4)。
+
+漫游同步更新了[周年雕塑和中央草坪](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-17-1)、主楼拱窗、[A20 公寓](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-6-0)的外墙细节与街区远景。装置反面、部分屋顶和外墙构件为估算。季节、灯光、穿窗飞行及跨校区转场为艺术演绎。
+
 ## 马家沟河流水面
 
 [站在马家沟栈道看夕阳](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-49-1) · [从一校区看河湾](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-156-0) · [科学园桥上](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-1-1)
@@ -90,6 +100,8 @@ npm test
 ## 网页版构建和发布
 
 执行 `npm run build:pages` 会构建并校验单文件版，再把网页和按需加载的资源写入 `dist/site/`。可用 `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/site` 在本机预览，然后访问 [http://127.0.0.1:8000/](http://127.0.0.1:8000/)。
+
+首次构建网页时，脚本会从 v1.5.0 的 Release 下载影片并校验 SHA-256。可预先把同版 `seasons.mp4` 放入 `dist/seasons.mp4` 复用本地缓存。仅构建离线版时无需下载影片。
 
 合入 `main` 的页面或资源改动会触发 [GitHub Pages 构建与发布](.github/workflows/pages.yml)。仅部署 `dist/site/`，离线版通过 Releases 单独发布。
 

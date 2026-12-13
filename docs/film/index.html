@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09151d">
+<meta name="description" content="《四季工大》是一部哈尔滨工业大学三维校园短片。飞过主楼、暖廊和马家沟，去二校区看红球，再回到灯火亮起的一校区。">
+<meta property="og:title" content="四季工大 · 哈尔滨工业大学三维校园短片">
+<meta property="og:type" content="video.other">
+<meta property="og:image" content="https://liwenyu2002.github.io/hit-campus-3d/film/poster.jpg">
+<meta property="og:url" content="https://liwenyu2002.github.io/hit-campus-3d/film/">
+<link rel="icon" href="data:,">
+<title>四季工大 · 哈尔滨工业大学三维校园短片</title>
+<style>
+:root{color-scheme:dark;--paper:#f7f2e9;--muted:#adbabe;--gold:#ecc690;--rule:#b5cbd339;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 13% -25%,#193441,transparent 60%),#09151d;color:var(--paper);font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}
+main{width:min(92%,1600px);margin:auto;padding:env(safe-area-inset-top) 0 max(22px,env(safe-area-inset-bottom))}
+a,button{font:inherit;color:inherit;text-decoration:none;touch-action:manipulation}
+button{padding:0;border:0;background:none;cursor:pointer}
+a:focus-visible,button:focus-visible,video:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+svg{display:block;flex:none}
+.back,.school,.mast,.title,.score,.credits,.row{display:flex;align-items:center}
+.mast,.title,.credits,.row{justify-content:space-between}
+.mast{height:clamp(52px,7svh,78px);border-bottom:1px solid var(--rule);color:var(--muted);font-size:13px}
+.back,.school{min-height:44px;gap:10px;letter-spacing:.055em}
+.back:hover,.credits a:hover{color:var(--gold)}
+.school{color:var(--gold);letter-spacing:.18em}
+.title{gap:18px;padding:clamp(18px,3svh,34px) 0}
+h1,h2,p{margin:0}
+h1{font:600 clamp(37px,4.15vw,68px)/1.18 "Songti SC",STSong,"Noto Serif CJK SC",SimSun,serif;letter-spacing:.16em}
+.note{text-align:right;color:var(--muted);font-size:13px;letter-spacing:.08em}
+.score{gap:8px;justify-content:end;color:var(--paper);font-size:14px;margin-bottom:2px}
+.score svg{color:var(--gold)}
+.screen{position:relative;background:#000;box-shadow:0 18px 55px #0005}
+video{display:block;width:100%;height:auto;aspect-ratio:1920/804;object-fit:contain;max-height:72svh}
+.start{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:clamp(56px,5.7vw,88px);aspect-ratio:1;border-radius:50%;border:1px solid #fff9e5b8;background:#07141c70;box-shadow:0 3px 32px #0004;backdrop-filter:blur(5px);place-items:center}
+.start:hover{color:#172932;border-color:var(--gold);background:var(--gold)}
+.start svg{width:34%;height:auto;margin-left:6%}
+ .start:not([hidden]){display:grid}
+.start::after{content:"";position:absolute;inset:-20%;border-radius:50%}
+.hd{color:var(--gold);font-size:13px;min-height:36px;display:inline-flex;align-items:center;gap:6px}
+.hd:hover{text-decoration:underline}
+#message{margin-top:12px;color:var(--muted);font-size:14px}#message a{color:var(--gold);text-decoration:underline}
+.row{padding:22px 0 13px}
+h2{font-size:15px;letter-spacing:.14em;font-weight:550}
+#clock{font:13px var(--mono);color:var(--gold);letter-spacing:.07em}
+#chapters{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px}
+#chapters button{position:relative;display:grid;gap:4px;justify-items:start;text-align:left;white-space:nowrap;min-height:61px;padding:12px 0 5px;font-size:clamp(13px,1.04vw,16px);color:#dde5e7}
+#chapters button::before{content:'';position:absolute;inset:0 0 auto;height:2px;background:var(--rule)}
+#chapters time{font:12px var(--mono);letter-spacing:.04em;color:var(--muted)}
+#chapters button[aria-current],#chapters button[aria-current] time,#chapters button:hover,#chapters button:hover time{color:var(--gold)}
+#chapters button[aria-current]::before{background:var(--gold)}
+#chapters button:hover::before{background:#ecc690a6}
+.credits{margin-top:26px;padding-top:16px;border-top:1px solid var(--rule);font-size:12px;line-height:1.8;color:var(--muted);gap:4px 18px;flex-wrap:wrap}
+@media(max-width:1120px){#chapters{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 16px}}
+@media(max-width:690px){
+ main{width:calc(100% - 36px)}
+ .mast{height:53px;font-size:12px}
+ .school,.back{gap:6px;letter-spacing:.03em}
+ .school svg{width:32px}
+ .title{padding:24px 0;gap:12px}
+ h1{font-size:clamp(30px,8vw,41px);letter-spacing:.105em}
+ .score{font-size:12px;gap:4px}
+ .note{font-size:11px;letter-spacing:0}
+ .screen{margin-inline:-18px;box-shadow:0 8px 35px #0004}
+ .row{padding:19px 0 13px}
+ #chapters{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
+ #chapters button{min-height:58px;font-size:14px;padding-top:10px}
+ .credits{margin-top:22px}
+}
+@media(max-width:355px){.score svg,.school svg{display:none}#chapters{gap:8px}#chapters button{font-size:13px}}
+@media(max-height:540px) and (orientation:landscape){
+ .mast{height:44px}.title{padding:10px 0}h1{font-size:30px}
+ video{max-height:calc(100svh - 116px)}
+ .row{padding:15px 0 10px}
+}
+video:fullscreen{height:100%;max-height:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="mast">
+    <a class="back" href="../"><svg width="20" height="16" fill="none" viewBox="0 0 20 16" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m8 2-6 6 6 6M2 8h17"/></svg>返回校园漫游</a>
+    <span class="school">
+      <svg width="44" height="29" viewBox="0 0 48 32" stroke="currentColor" stroke-width="1.15" fill="none" aria-hidden="true">
+        <path d="M1 30h46M3 29V18h14m14 0h14v11M17 30V14h14v16M15 14h18m-13 0V8h8v6m-10-6h12m-8 0V5h4v3m-2-3V0M14 30v-7h20v7M12 23h24M22 17v4m4-4v4m-6 5v4m4-4v4m4-4v4M7 21v6m4-6v6m30-6v6m-4-6v6"/>
+      </svg>哈尔滨工业大学
+    </span>
+  </div>
+  <header class="title">
+    <h1>四季工大</h1>
+    <div class="note">
+      <p class="score"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true"><path d="M2 6v4M5 3v10M8 1v14m3-11v8m3-6v4"/></svg>音乐《哈工大之歌》</p>
+      三维模拟航拍　·　03:14
+    </div>
+  </header>
+  <div class="screen">
+    <video id="film" playsinline controls preload="none" poster="poster.jpg" src="seasons.mp4" width="1920" height="804" aria-label="四季工大，哈尔滨工业大学三维校园短片">
+      <a href="seasons.mp4">打开《四季工大》视频</a>
+    </video>
+    <button id="play" hidden class="start" type="button" aria-label="播放《四季工大》">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3a1 1 0 0 1 1.5-.9l16 9a1 1 0 0 1 0 1.8l-16 9A1 1 0 0 1 4 21Z"/></svg>
+    </button>
+  </div>
+  <p id="message" hidden role="status">播放遇到问题，请尝试<a href="seasons.mp4">直接打开影片</a>。</p>
+  <section id="route" hidden aria-labelledby="chapterTitle">
+    <div class="row">
+      <h2 id="chapterTitle">影片章节</h2>
+      <span id="clock"></span>
+    </div>
+    <div id="chapters"></div>
+  </section>
+  <footer class="credits">
+    <a class="hd" href="https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.5.0/HIT-Four-Seasons-HD.mp4">下载高清版 ↓</a>
+    <p id="musicCredit"><a href="https://www.hit.edu.cn/12255/list.htm" target="_blank" rel="noopener noreferrer">《哈工大之歌》</a>　刘忠德词　刘锡津曲　·　航拍混音</p>
+    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">地图数据 © OpenStreetMap 贡献者</a>
+  </footer>
+</main>
+<script>
+(() => {
+  // Chapter offsets in seconds, measured from the encoded film's first frame.
+  const chapters = [
+    [0, '一校区主楼'], [8, '106 周年雕塑'], [14, '图书馆'], [21, '彩虹暖廊'],
+    [27, '明德楼'], [32, '追上校车'], [40, '正心楼'], [54, '一校区体育场'],
+    [67, '马家沟'], [74, 'A20 公寓'], [82, '卧震苍穹 · 火箭'], [92, '和兴路校门'],
+    [99, '科创大厦'], [116, '中心公园'], [126, 'A17 公寓'], [132, '二校区初雪'],
+    [142, '冰场'], [159, '二校区主楼'], [168, '红球花园'], [175, '主楼亮灯']
+  ]
+  const film = document.getElementById('film')
+  const start = document.getElementById('play')
+  const clock = document.getElementById('clock')
+  const list = document.getElementById('chapters')
+  const message = document.getElementById('message')
+  const cue = Number(location.hash.match(/^#t=(\d+)$/)?.[1])
+  let pending = Number.isInteger(cue) && cue >= 0 && cue < 194 ? cue : null
+  let active = -1
+  const pad = value => String(Math.floor(value)).padStart(2, '0')
+  const stamp = seconds => pad(seconds / 60) + ':' + pad(seconds % 60)
+
+  function sync() {
+    const current = pending ?? film.currentTime
+    const duration = Number.isFinite(film.duration) ? ' / ' + stamp(Math.round(film.duration)) : ' / 03:14'
+    const text = stamp(current) + duration
+    if (clock.textContent !== text) clock.textContent = text
+    let index = 0
+    while (index + 1 < chapters.length && chapters[index + 1][0] <= current) index++
+    if (index === active) return
+    if (active >= 0) list.children[active].removeAttribute('aria-current')
+    list.children[index].setAttribute('aria-current', 'true')
+    active = index
+  }
+
+  function seek() {
+    if (pending === null || !film.readyState) return
+    film.currentTime = pending
+    pending = null
+    sync()
+  }
+
+  function play(from) {
+    pending = from
+    film.controls = true
+    if (film.getBoundingClientRect().top < 0) film.scrollIntoView({block: 'center'})
+    seek()
+    sync()
+    // Use the chapter click itself for playback on touch devices, even before metadata arrives.
+    film.play().catch(error => {
+      if (error.name === 'AbortError') return
+      message.hidden = false
+    })
+  }
+  for (const [seconds, label] of chapters) {
+    const button = document.createElement('button')
+    const time = document.createElement('time')
+    button.type = 'button'
+    time.dateTime = 'PT' + seconds + 'S'
+    time.textContent = stamp(seconds)
+    button.append(time, label)
+    button.addEventListener('click', () => {
+      play(seconds)
+      history.replaceState(null, '', '#t=' + seconds)
+    })
+    list.append(button)
+  }
+  film.addEventListener('loadedmetadata', () => { if (film.controls) seek() })
+  for (const event of ['timeupdate','seeked','durationchange','ended']) film.addEventListener(event, sync)
+  film.addEventListener('play', () => { start.hidden = true; film.controls = true })
+  film.addEventListener('playing', () => { message.hidden = true })
+  film.addEventListener('error', () => { message.hidden = false; start.hidden = true })
+  // Keep the poster and chapters available without a media request on first load.
+  film.controls = false
+  start.addEventListener('click', () => play(pending))
+  film.addEventListener('click', () => { if (!film.controls) play(pending) })
+  start.hidden = false
+  document.getElementById('route').hidden = false
+  sync()
+})()
+</script>
+</body>
+</html>

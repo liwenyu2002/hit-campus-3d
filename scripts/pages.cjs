@@ -24,11 +24,28 @@ function replaceOnce(s, pattern, text) {
   return s.replace(pattern, () => text)
 }
 function onlineHome(data) {
-  const html = zlib.gunzipSync(data).toString()
+  let html = zlib.gunzipSync(data).toString()
     .replaceAll('单文件离线版', '在线漫游')
     .replaceAll('正在读取本地模型', '正在下载模型数据')
     .replace('本文件已包含全部浏览模式。下方可选导出单独页面，跨页跳转需将相关网页放在一起。', '下载完整版可离线游览全部机位。下方也可单独导出模型或网页。')
     .replaceAll('离线导出', '下载与导出')
+  // Keep the streaming film on Pages only. Leave the standalone viewer independent of the network.
+  const play = `<a class="filmLink" target="_top" href="./film/" aria-label="观看《四季工大》"><svg viewBox="0 0 16 16" aria-hidden="true" width="14" height="14"><path fill="currentColor" d="M3 2.9c0-.9.9-1.4 1.7-.95l9 5.1a1.1 1.1 0 0 1 0 1.9l-9 5.1c-.8.45-1.7-.05-1.7-.95z"/></svg>四季工大</a>`
+  html = replaceOnce(html, '</nav>', play + '</nav>')
+  html = replaceOnce(html, '</head>', `<style>
+    nav{grid-template-columns:repeat(3,minmax(0,1fr)) auto}
+    nav a{white-space:nowrap}
+    .filmLink{display:inline-flex;align-items:center;gap:7px;padding:7px 15px 7px 12px;border-radius:30px;background:#f0d3a2;color:#102632;font-size:14px;font-weight:600;letter-spacing:.055em;box-shadow:0 2px 16px #081a271a}
+    .filmLink:hover,.filmLink:focus-visible{background:#ffe6bc;color:#102632}
+    @media(min-width:691px) and (max-width:1080px){header{gap:12px}.name span{display:none}nav{gap:clamp(12px,2vw,20px)}.nav{padding:8px 12px}}
+    @media(max-width:700px){nav{gap:4px}.filmLink{padding:7px 12px 7px 9px;gap:5px;height:36px;align-self:center;font-size:14px}}
+    @media(max-width:485px){nav a:nth-child(2):before{display:none}nav a,.filmLink{font-size:13px}.filmLink{padding-inline:7px;gap:3px;letter-spacing:normal}}
+    @media(max-width:340px){.schoolname{width:120px}#export{padding-inline:7px}nav a,.filmLink{font-size:12px}}
+    @media(max-height:530px) and (max-width:820px) and (orientation:landscape) and (pointer:coarse){
+      nav{gap:clamp(6px,1.6vw,13px)}nav a:nth-child(2):before{display:none}
+      .schoolname{width:clamp(82px,16vw,125px)}.filmLink{height:34px;padding-inline:8px;font-size:13px;gap:3px}
+    }
+  </style></head>`)
   const heading = '<h3>三维模型 · GLB</h3>'
   const link = '<h3>完整漫游 · HTML</h3><a href="' + release + '" target="_blank" rel="noopener noreferrer" class="item" id="downloadAll"><b>下载单文件版</b><span>' + Math.round(bundle.length / 1e6) + ' MB ↓</span></a>'
   return zlib.gzipSync(replaceOnce(html, heading, link + heading)).toString('base64')
@@ -55,6 +72,25 @@ function store(id, raw) {
     total += part.length
   }
   manifest[id] = { size: data.length, binary: photo || compressed, parts }
+}
+
+// The film has its own release asset. Keep it out of Git history and the offline model.
+// Serve from the Pages origin so chapter seeks use byte ranges, including on mobile.
+async function publishFilm() {
+  const filename = 'seasons.mp4'
+  const expected = '7abc78eef0fd0a35f230a4e4b6f4e40d9423de7c8237d424e1c373fbcda5f652'
+  const src = 'https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.5.0/' + filename
+  const cache = path.join('dist', filename)
+  const matches = buffer => crypto.createHash('sha256').update(buffer).digest('hex') === expected
+  if (!fs.existsSync(cache) || !matches(fs.readFileSync(cache))) {
+    const response = await fetch(src, { signal: AbortSignal.timeout(180000) })
+    assert(response.ok, 'Unable to fetch the film (' + response.status + ')')
+    const data = Buffer.from(await response.arrayBuffer())
+    assert(matches(data), 'Invalid release film checksum')
+    fs.writeFileSync(cache, data)
+  }
+  fs.cpSync('docs/film', base + '/film', { recursive: true })
+  fs.copyFileSync(cache, base + '/film/' + filename)
 }
 
 async function publish() {
@@ -103,6 +139,7 @@ async function publish() {
   fs.copyFileSync('docs/flight.jpg', base + '/campus.jpg')
   fs.cpSync('docs/surfaces', base + '/surfaces', { recursive: true })
   fs.cpSync('docs/updates', base + '/updates', { recursive: true })
+  await publishFilm()
   for (const license of ['three', 'ez-tree', 'lucide']) {
     fs.copyFileSync('licenses/' + license + '.txt', base + '/' + license + '-license.txt')
   }
