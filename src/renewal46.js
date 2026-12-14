@@ -1,40 +1,62 @@
 // Bounds in district 0 coordinates, ordered west, east, north, south.
 // Each footprint includes the old entrance apron, not the adjacent street.
 export const renewalSites46 = [
-  { labels: ['逸夫楼'], bounds: [-36,53,-165,-112] },
+  { labels: ['逸夫楼'], height:29.6, bounds: [-36,53,-165,-112] },
   // The former 东力楼 met the south wall of 动力楼 and the north wall of
   // 节能楼. Keep both existing walls, their roof lips and the skywalk intact.
-  { labels: ['东力楼'], bounds: [-111.4,-89.6,-189.62,-153.56], courtyard:true }
+  { labels: ['东力楼'], height:14.6, bounds: [-111.4,-89.6,-189.62,-153.56], courtyard:true }
 ]
 
-export function renewal46(T, root) {
-  if (root.userData.renewed46) return
-  root.userData.renewed46 = true
-  const labels = new Set(renewalSites46.flatMap(s => s.labels))
-  function inside({position:{x,z}}) {
-    for(const site of renewalSites46){
-      const [a,b,c,d]=site.bounds
-      if(x>=a && x<=b && z>=c && z<=d) return true
-    }
-    return false
+// Only the selection persists when a phone frees the GLB. Scene objects
+// belong to their district, so a released campus can be garbage collected.
+const shown=new Set()
+export const restored47=site=>shown.has(site)
+export const siteName47=label=>renewalSites46.find(s=>s.labels[0]+'旧址'===label)
+export function siteAt47(x,z){
+  if(x< -112||x>54||z< -191||z> -111)return null
+  for(const s of renewalSites46){
+    const [a,b,c,d]=s.bounds
+    if(x>=a-.43&&x<=b+.43&&z>=c-.43&&z<=d+.43)return s
   }
-  // Remove old walls, stairs, plaques and sculptures as a unit, then strip
-  // window, AC, car, tree and lamp instances BEFORE the shared batches are built.
-  for (const g of [...root.children]) {
-    if (labels.has(g.userData.label)) root.remove(g)
-    else if (g.transforms26) {
-      const a=g.transforms26
+  return null
+}
+const scenes=new WeakMap()
+export function renewal46(T,root,batch){
+  if(scenes.has(root))return
+  const records=renewalSites46.map(site=>{
+    const house=new T.Group(),works=new T.Group()
+    house.name=site.labels[0]+' · 拆前复原'
+    works.name=site.labels[0]+' · 施工现状'
+    const value=+shown.has(site)
+    return {site,house,works,value,target:value,height:site.height+1}
+  })
+  scenes.set(root,records)
+  // Reuse the original glTF and its textures. Partition the instanced
+  // window/AC rows before batching to avoid leaking pieces into the present.
+  for(const g of [...root.children]){
+    const record=records.find(r=>r.site.labels.includes(g.userData.label))
+    if(record){
+      record.house.add(g)
+      record.shell=g
+    }else if(g.transforms26){
+      const groups=records.map(()=>[]),rows=g.transforms26
       let w=0
-      for (const v of a) if (!inside(v)) a[w++]=v
-      a.length=w
-      if (!w) root.remove(g)
+      for(const row of rows){
+        const {x,z}=row.position
+        const j=records.findIndex(({site:{bounds:[a,b,c,d]}})=>x>=a&&x<=b&&z>=c&&z<=d)
+        if(j<0)rows[w++]=row
+        else groups[j].push(row)
+      }
+      rows.length=w
+      groups.forEach((part,j)=>{if(part.length)batch(g,records[j].house,part)})
+      if(!w)root.remove(g)
     }
   }
   let seed=11129
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   // Low footprint repeating grit, with overlapping patches and track marks.
   // No photo or network fetch is needed. Keep mipmaps for distant flyovers.
-  function finish(positions,colors,uv,name,map) {
+  function finish(parent,positions,colors,uv,name,map) {
     const geo = new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
     geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
@@ -45,7 +67,7 @@ export function renewal46(T, root) {
     const obj=new T.Mesh(geo,mat)
     obj.name=name
     obj.receiveShadow=true
-    root.add(obj)
+    parent.add(obj)
   }
   const soil=[],tints=[],uv=[],panels=[],rgb=[]
   const face=(a,b,c,t)=>{
@@ -99,7 +121,8 @@ export function renewal46(T, root) {
       face(ring[(j+1)%n],ring[j],tip,col.map(v=>v*shade))
     }
   }
-  for (const {bounds:[a,b,c,d],courtyard} of renewalSites46) {
+  const sections=[]
+  for (const {site:{bounds:[a,b,c,d],courtyard}} of records) {
     fence(b,d,b,c);fence(a,c,a,d)
     if (courtyard) {
       // At the corner the existing building stops a few metres short.
@@ -137,6 +160,7 @@ export function renewal46(T, root) {
       const r=.05+rand()**2*.25
       rubble(a+1+rand()*(b-a-2),c+1+rand()*(d-c-2),r,.056+r*.45,[.31,.268,.224])
     }
+    sections.push([soil.splice(0),tints.splice(0),uv.splice(0),panels.splice(0),rgb.splice(0)])
   }
   const side=256,data=new Uint8Array(side*side*4)
   for(let y=0;y<side;y++)for(let x=0;x<side;x++){
@@ -152,6 +176,122 @@ export function renewal46(T, root) {
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter
   map.needsUpdate=true
-  finish(soil,tints,uv,'施工区 · 夯土与车辙',map)
-  finish(panels,rgb,null,'施工区 · 绿色围挡及清运碎石',null)
+  records.forEach((r,i)=>{
+    const [soil,tints,uv,panels,rgb]=sections[i]
+    finish(r.works,soil,tints,uv,'施工区 · 夯土与车辙',map)
+    finish(r.works,panels,rgb,null,'施工区 · 绿色围挡及清运碎石',null)
+    root.add(r.works,r.house)
+    r.house.traverse(o=>{if(o.isMesh)o.userData.archive47=true})
+    r.works.traverse(o=>{if(o.isMesh)o.userData.archive47=true})
+    place47(r)
+  })
+}
+
+// Lift the intact structure through the local ground. The fence sinks first,
+// followed by a sweep of warm light over the facade, then a short settle.
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+function place47(r){
+  const u=r.value,f=smooth((u-.105)/.86),clear=smooth(u/.21)
+  r.works.visible=u<.35
+  // The packed soil stays in place a little longer than the fence, so
+  // underground geometry cannot darken a bare yard before it appears.
+  r.works.children[1].position.y=-clear*2.65
+  r.works.children[0].position.y=-smooth((u-.12)/.23)*.35
+  r.house.visible=f>0
+  r.house.position.y=-(1-f)*r.height
+  if(r.traces){
+    r.traces.visible=u>.105&&u<1
+    r.traceHeight.value=r.height*(-.02+1.11*smooth((u-.28)/.72))
+    r.tracePower.value=smooth((u-.105)/.17)*(1-smooth((u-.85)/.15))
+  }
+}
+
+function makeTraces(T,r){
+  if(r.traces||!r.shell)return
+  // Reuse facade buffers with a transparent overlay. The ground, trees,
+  // foreground buildings and the nearest face still occlude the light.
+  const layer=r.traces=new T.Group()
+  r.tracePower={value:0};r.traceHeight={value:0}
+  layer.name='复原 · 立面扫光'
+  const mat=new T.MeshBasicMaterial({color:0xffda96,transparent:true,side:T.DoubleSide,
+    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,depthWrite:false,
+    blending:T.AdditiveBlending,toneMapped:false})
+  mat.forceSinglePass=true
+  mat.onBeforeCompile=s=>{
+    s.uniforms.revealHeight=r.traceHeight
+    s.uniforms.revealPower=r.tracePower
+    s.vertexShader='varying float facadeY;\n'+s.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nfacadeY=(modelMatrix*vec4(position,1.)).y;')
+    s.fragmentShader='varying float facadeY; uniform float revealPower,revealHeight;\n'+s.fragmentShader
+      .replace('#include <opaque_fragment>',`
+        float dist=abs(facadeY-revealHeight);
+        diffuseColor.a=revealPower*(.61*(1.-smoothstep(.025,.21,dist))+.32*exp(-dist*1.45));
+        #include <opaque_fragment>`)
+  }
+  r.shell.traverse(o=>{
+    if(!o.isMesh||o.isInstancedMesh)return
+    const light=new T.Mesh(o.geometry,mat)
+    light.name=layer.name
+    light.userData.archive47=true
+    light.matrixAutoUpdate=false
+    light.matrix.copy(o.matrix)
+    layer.add(light)
+  })
+  r.house.add(layer)
+}
+export function toggle47(T,root,site,immediate){
+  const r=scenes.get(root)?.find(q=>q.site===site)
+  if(!r?.shell)return false
+  r.target=1-r.target
+  if(r.target)shown.add(site)
+  else shown.delete(site)
+  if(!immediate)makeTraces(T,r)
+  else r.value=r.target
+  place47(r)
+  return true
+}
+export function frame47(root,seconds){
+  const rows=scenes.get(root)
+  if(!rows)return 0
+  let change=0
+  for(const r of rows){
+    if(r.value===r.target)continue
+    const delta=seconds/(r.target?2.45:1.65)
+    r.value=r.target?Math.min(1,r.value+delta):Math.max(0,r.value-delta)
+    place47(r)
+    change=Math.max(change,r.value===r.target?2:1)
+  }
+  return change
+}
+export function progress47(root,site){
+  const r=scenes.get(root)?.find(q=>q.site===site)
+  return r?smooth((r.value-.105)/.86):+restored47(site)
+}
+export function pick47(T,root,ray,offset,obstacle){
+  let best=Infinity,chosen=null
+  // Work in terrain-relative coordinates. A broad phase avoids raycasting
+  // any triangles on ordinary mouse-look clicks elsewhere in the campus.
+  for(const r of scenes.get(root)||[]){
+    const [a,b,c,d]=r.site.bounds
+    const h=offset((a+b)/2,(c+d)/2)
+    const box=new T.Box3(new T.Vector3(a,h-2,c),new T.Vector3(b,h+r.height+2,d))
+    if(!ray.ray.intersectsBox(box))continue
+    const local=new T.Raycaster()
+    local.ray.copy(ray.ray)
+    local.ray.origin.y-=h
+    for(const m of [r.works,r.shell]){
+      if(!m||!m.parent.visible||!m.visible)continue
+      const hit=local.intersectObject(m,true)[0]
+      if(!hit||hit.distance>=best||hit.distance>450||hit.point.y<-.1)continue
+      let visible=true
+      const p=new T.Vector3()
+      for(let t=1;t<hit.distance-1;t+=1.25){
+        ray.ray.at(t,p)
+        if(siteAt47(p.x,p.z)===r.site)break
+        if(p.y<120&&obstacle(p.x,p.z)+offset(p.x,p.z)>p.y+1.2){visible=false;break}
+      }
+      if(visible){chosen=r.site;best=hit.distance}
+    }
+  }
+  return chosen
 }

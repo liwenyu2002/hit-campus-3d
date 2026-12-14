@@ -8,6 +8,11 @@
 下载 HIT-Campus-3D.html 后直接用浏览器打开，即可离线使用。
 从源码压缩包运行时，请完整解压后打开“index.html”，保留 resources 文件夹与四个网页的相对位置。模型、纹理、全景和对照图均可离线浏览，原始参考链接需联网。建议在电脑上使用支持 WebGL 2 的新版 Edge 或 Chrome。
 
+旧址复原　https://liwenyu2002.github.io/hit-campus-3d/#view-0-15-0
+点逸夫楼或东力楼的施工地块，或点「复原」，旧楼会从地面升起。点旧楼或「现状」可切回。
+两栋楼独立切换，也能在建筑索引搜索“旧址”。若正在锁定鼠标环视，先按 Esc。
+拆前外观和楼高按旧影像估算。切换校区保留选择，刷新后回到施工现场。
+
 一校区新机位
 校名平台　https://liwenyu2002.github.io/hit-campus-3d/#view-0-10-0
 校门右转　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-164-0

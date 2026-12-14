@@ -17,7 +17,21 @@ for(let j=0;j<2;j++){
   }
  }
 }
-const surface=new T.DataTexture(atlas,width,height,T.RGFormat)
+// One texel per cell, containing all four elevations. Decode the signed
+// centimetres once and match the shader's original float32 scale exactly.
+// Each survey has an independent final row, so no cell crosses a district.
+const corners=new Float32Array(width*height*4)
+const metres=k=>(atlas[k*2]*256+atlas[k*2+1]-1600)*Math.fround(.01)
+for(const [start,cols,rows] of [[0,180,120],[121,90,90]]){
+ for(let y=start;y<start+rows;y++)for(let x=0;x<cols;x++){
+  const i=y*width+x
+  corners[i*4]=metres(i)
+  corners[i*4+1]=metres(i+1)
+  corners[i*4+2]=metres(i+width)
+  corners[i*4+3]=metres(i+width+1)
+ }
+}
+const surface=new T.DataTexture(corners,width,height,T.RGBAFormat,T.FloatType)
 surface.magFilter=surface.minFilter=T.NearestFilter
 surface.needsUpdate=true
 const sample=k=>(atlas[k*2]*256+atlas[k*2+1]-1600)*.01
@@ -41,21 +55,15 @@ export function terrainView(i,x,z){
 const decl=`
 uniform highp sampler2D reliefGrid;
 uniform vec4 reliefFrame;
-// Decode each height before interpolating. Fixed-point RG filtering
-// across a low-byte rollover can jerk a moving vertex by several cm.
-float height44(ivec2 index44){
- vec2 bytes=floor(texelFetch(reliefGrid,index44,0).rg*255.+.5);
- return (dot(bytes,vec2(256.,1.))-1600.)*.01;
-}
 float terrainY43(vec2 p){
  vec2 limit=mix(vec2(180.,120.),vec2(90.),reliefFrame.z);
  vec2 cell=clamp((p+reliefFrame.xy)*.05,vec2(0.),limit);
  vec2 corner=min(floor(cell),limit-1.);
  vec2 t=cell-corner;
  ivec2 i=ivec2(corner)+ivec2(0,int(121.*reliefFrame.z));
- float a=mix(height44(i),height44(i+ivec2(1,0)),t.x);
- float b=mix(height44(i+ivec2(0,1)),height44(i+ivec2(1,1)),t.x);
- return mix(a,b,t.y);
+ vec4 taps=texelFetch(reliefGrid,i,0);
+ vec2 rows=mix(taps.xz,taps.yw,t.x);
+ return mix(rows.x,rows.y,t.y);
 }
 `
 for(const [key,lib] of Object.entries(T.ShaderLib)){

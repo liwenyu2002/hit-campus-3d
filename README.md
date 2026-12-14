@@ -8,6 +8,14 @@
 
 [一校区体育场](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-10-0)的跑道、排水槽、足球场和[风雨操场](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-11-0)的球线现已贴合地形。新版同步修正了小巴经过坡道时的车身抖动，片尾回到主楼时树冠随积雪消融保持完整。
 
+## v1.9.0 旧址复原与原画飞行
+
+进入[主楼北侧 · 旧址复原](https://liwenyu2002.github.io/hit-campus-3d/#view-0-15-0)，点击围挡内的空地或地名旁的「复原」，看旧楼从地面升起。点楼体或「现状」即可收回。两栋楼可以独立切换，动画中途也能反向播放。开启系统的减少动态效果后直接切换。
+
+也可在建筑索引中搜索[逸夫楼旧址](https://liwenyu2002.github.io/hit-campus-3d/#place-0-50)或[东力楼旧址](https://liwenyu2002.github.io/hit-campus-3d/#place-0-48)，点「复原旧楼」。切换校区会保留选择，刷新网页回到施工状态。拆前版本沿用旧影像建模，外立面和高度为近似值。
+
+原画飞行保持原分辨率和抗锯齿。地形高度在载入时预计算，飞行时只上传变化的实例数据，反射和阴影分帧更新。
+
 ## v1.8.0 更新
 
 - 从[雪景正面](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-17-3)看校庆「106」的圆环、镂空和红白立片。另可查看[哈工大星](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-9-0)、[二校区红球](https://liwenyu2002.github.io/hit-campus-3d/#walk-1-1-0)和[雕塑影像依据](docs/雕塑参考.md)。

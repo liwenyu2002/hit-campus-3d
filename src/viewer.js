@@ -1,5 +1,5 @@
 import {removeTrackPaint,trackFinish,trackHelpers} from './trackFinish.js'
-import {renewal46,renewalSites46} from './renewal46.js'
+import {renewal46,renewalSites46,siteAt47,siteName47,restored47,progress47,toggle47,frame47,pick47} from './renewal46.js'
 import {arena42,arenaHeight42,arenaLevel42,arenaRoute42} from './arena42.js'
 import {gate42,gateLevel42,gateAir42,gatePlan42} from './gate42.js'
 import {shops42,shopsHeight42,shopsLevel42} from './shops42.js'
@@ -127,7 +127,7 @@ const campusViews43=[
  ['正心楼 · 后侧与 X2',[430,9,-239,1,-108,-3,63],[430,9,-239,1,-104,-3,82]],
  ['诚意楼至图书馆 · 上坡',[282,16,-419,1,180,-4,48],[282,13,-419,1,180,-4,68]],
  ['主楼 · 塔冠与窗列',[24,51,59,1,34,-8,47],[23,49,72,1,26,-4,67]],
- ['主楼北侧 · 施工现场',[-31,80,-61,1,0,-42,64],[5,114,-46,1,0,-48,82]],
+ ['主楼北侧 · 旧址复原',[-165,98,-83,1,-54,-36,49],[-166,129,-155,1,-90,-49,76]],
  ['西大直街 · 神舟名邸',[163,27,55,1,-137,8,57],[156,27,51,1,-137,9,78]],
  ['教化广场 · 电子大世界',[195,12,80,1,134,13,63],[195,12,80,1,134,13,78]]
 ]
@@ -353,10 +353,8 @@ function setIce23(){
 }
 
 function works46(x,z){
- if(x< -112||x>54||z< -191||z> -111)return false
- for(const {bounds:[a,b,c,d]} of renewalSites46)
-  if(x>=a-.43&&x<=b+.43&&z>=c-.43&&z<=d+.43)return true
- return false
+ const site=siteAt47(x,z)
+ return site&&(!restored47(site)||progress47(cache[0],site)<1)
 }
 function groundAt(x,z,i=active){
  if(meets23(x,z,i))return null
@@ -461,8 +459,10 @@ async function readNav(i,air46){
  }
  let [x,z,r,b]=w.bounds,nx=raster.width,nz=raster.height
  let map=readRaster(raster)
+ let cleanPlan47
  function chart46(thumb){
  if(i===0){
+  cleanPlan47=thumb
   const board=document.createElement('canvas')
   board.width=thumb.width;board.height=thumb.height
   const ctx=board.getContext('2d'),u=board.width/(r-x),v=board.height/(b-z)
@@ -476,7 +476,9 @@ async function readNav(i,air46){
   ctx.fillRect(144.63,24.68,13.55,1.91)
   gatePlan42(ctx)
   ctx.fillStyle='#bcae96';ctx.strokeStyle='#37765d';ctx.lineWidth=2.1
-  for(const {bounds:[a,b,c,d]} of renewalSites46){
+  for(const site of renewalSites46){
+   if(restored47(site))continue
+   const [a,b,c,d]=site.bounds
    ctx.fillRect(a,c,b-a,d-c);ctx.strokeRect(a,c,b-a,d-c)
   }
   return board
@@ -490,7 +492,7 @@ async function readNav(i,air46){
   let us=d.outer.map(q=>q[0]),vs=d.outer.map(q=>q[1])
   d.x1=Math.min(...us);d.x2=Math.max(...us);d.z1=Math.min(...vs);d.z2=Math.max(...vs)
  }
- nav[i]={thumb:plan39,chart46,x,z,w:r-x,h:b-z,obstacle,level(u,v){
+ nav[i]={thumb:plan39,chart46,redraw47(){this.thumb=chart46(cleanPlan47)},x,z,w:r-x,h:b-z,obstacle,level(u,v){
    if(i===0){
     if(works46(u,v))return 0
     const floor=gateLevel42(u,v)??shopsLevel42(u,v)??arenaLevel42(u,v)??liftLevel(u,v)
@@ -653,7 +655,14 @@ function buildAir29(i,img){
  return (u,v)=>{
   let a=Math.floor((u-x)/p),b=Math.floor((v-z)/p)
   if(a<0||b<0||a>=w||b>=h)return Infinity
-  if(i===0&&works46(u,v))return 4.8
+  if(i===0){
+   const site=siteAt47(u,v)
+   if(site){
+    const f=progress47(cache[0],site)
+    if(!f)return 4.8
+    if(f<1)return Math.max(4.8,.5*(rows[b*w+a]&255)-(site.height+1)*(1-f))
+   }
+  }
   if(i===0){const gate=gateAir42(u,v);if(gate!==null)return gate}
   const mask=rows[b*w+a]
   return Math.max(i===2?twoaHeight41(u,v):i===0?Math.max(liftHeight(u,v),shopsHeight42(u,v),arenaHeight42(u,v)):0,.5*(mask&255),neighborhood.show?Math.max(.5*(mask>>8),ceiling37(i,u,v)):0)
@@ -867,7 +876,10 @@ function renderMini(){
   q.drawImage(grid.thumb,ox+a*unit,oz+b*unit,grid.w*unit,grid.h*unit)
   mapPaths(q,ox+dx*unit,oz+dz*unit,unit,i)
   if(full&&!expanded)sites.push([i===0?'一校区':'科学园',dx+(i===0?136:22),dz+(i===0?-296:-100),0,1])
-  else for(const it of META[i].items)sites.push([it[0],it[1]+dx,it[2]+dz,it[3],it[4]])
+  else for(const it of META[i].items){
+   const site=i===0&&siteName47(it[0])
+   sites.push([site&&restored47(site)?site.labels[0]:it[0],it[1]+dx,it[2]+dz,it[3],it[4]])
+  }
  }
  if(linked){
   q.save();q.lineCap='round';q.lineJoin='round';q.beginPath()
@@ -882,8 +894,10 @@ function renderMini(){
  sites.sort((a,b)=>a[4]-b[4])
  for(let p of sites){
   if(expanded&&p[4]>2)continue
-  let X=p[1]*unit+ox,Y=p[2]*unit+oz,sz=q.measureText(p[0]).width+8
-  if(X<sz/2||X>w-sz/2||Y<10||Y>h-10||Math.hypot(X-cx,Y-cz)<24)continue
+  const X=p[1]*unit+ox,Y=p[2]*unit+oz
+  if(X<4||X>w-4||Y<10||Y>h-10)continue
+  const sz=q.measureText(p[0]).width+8
+  if(X<sz/2||X>w-sz/2||Math.hypot(X-cx,Y-cz)<24)continue
   if(zones.some(([a,b,c])=>Math.abs(X-a)<(c+sz)*.5+3&&Math.abs(Y-b)<19))continue
   zones.push([X,Y,sz]);q.fillStyle='#fffefbe8';q.fillRect(X-sz/2,Y-8,sz,16);q.fillStyle='#273e4b';q.fillText(p[0],X,Y)
  }
@@ -1150,15 +1164,16 @@ const atmosphere=`
 const mist=new THREE.Mesh(new THREE.SphereGeometry(2300,48,28),new THREE.ShaderMaterial({
  uniforms:{summer:{value:weather},skyPhotons27:dome27,loadedSky27:domeActive27,sol:beam,dusk:amber,late:blueHour,frost:winter},side:THREE.BackSide,depthWrite:false,vertexShader:`
  varying vec3 gaze;
- void main(){gaze=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+ void main(){gaze=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}
  `,fragmentShader:atmosphere+`
  varying vec3 gaze;
  void main(){gl_FragColor=vec4(overhead(normalize(gaze)),1.);
  #include <colorspace_fragment>
  }`
 }))
-// The sky must be present before blended bridge glazing.
-mist.renderOrder=-100;mist.visible=true;sky.add(mist)
+// Draw the sky last among opaque meshes. Early depth rejection skips its
+// atmosphere shader behind every building, before the blended windows.
+mist.renderOrder=1000;mist.visible=true;sky.add(mist)
 const probe={value:null},intensity={value:0},eyePt={value:new V()}
 let probeState=null,capture
 daylight(0)
@@ -1180,7 +1195,14 @@ function probeFace34(eye,face){
   }
   tex.generateMipmaps=face===5&&gen
   renderer.setRenderTarget(target,face)
-  renderer.render(sky,eye.children[face])
+  const view=eye.children[face]
+  // Cull only outside this cube face. The full-resolution main view and
+  // each of the six faces require their own frustum and instance matrices.
+  view.updateMatrixWorld()
+  try{
+   lod28(model,view,active,true,-1)
+   renderer.render(sky,view)
+  }finally{lod28(model,view,active,true,0)}
  }finally{
   tex.generateMipmaps=gen
   renderer.setRenderTarget(prev,side,mip)
@@ -1197,6 +1219,9 @@ function captureProbe(){
  const same34=probeState&&probeState.i===active&&probeState.n===n&&probeState.mode===mode&&probeState.deck===compartment14
  const rolling34=same34&&perf28.moving&&!shooting&&!cam.view?.enabled&&!mob
  if(!rolling34)pendingCube34=null
+ // Keep the previous complete cube for one extra frame on a shadow refresh.
+ // This avoids drawing two heavy views on the same vertical-sync interval.
+ if(rolling34&&renderer.shadowMap.needsUpdate)return
  const rise34=rolling34&&flying?THREE.MathUtils.clamp(next.y*.17,2.39,38):2.39
  if(same34&&!pendingCube34&&Math.abs(probeState.p.y-next.y)<rise34&&probeState.p.distanceTo(next)<Math.max(radius14,rise34*1.35))return
  if(!capture)capture=new THREE.WebGLCubeRenderTarget(mob?192:384,{type:THREE.UnsignedByteType,generateMipmaps:true,minFilter:THREE.LinearMipMapLinearFilter})
@@ -5644,14 +5669,14 @@ function mainReveal39(root){
  o.name='主楼 · 深窗套、拱腹与披水';o.receiveShadow=true;o.castShadow=false
  root.add(o)
 }
-function batch(g,root){
+function batch(g,root,rows47=null){
  const ex=g.children[0],blocks=new Map(),win=g.userData.reuse.startsWith('@窗框'),tree=g.userData.reuse.startsWith('@乔木')
  const theparts=[]
  ex.traverse(q=>{if(!q.isMesh)return
   if((tree||g.userData.reuse==='@灌木')&&q.material.name.startsWith('枝叶'))curveCrown27(q.geometry)
   theparts.push(q)
  })
- for(let obj of g.transforms26){
+ for(let obj of rows47||g.transforms26){
   let j=win||tree?Math.floor(obj.position.x/150)+'-'+Math.floor(obj.position.z/150):''
   if(!blocks.has(j))blocks.set(j,[])
   blocks.get(j).push(obj.matrixWorld)
@@ -5673,7 +5698,7 @@ function batch(g,root){
   if(win&&!g.userData.reuse.startsWith('@窗框·三大楼'))im.userData.bays=true
   root.add(im)
  }
- root.remove(g)
+ if(!rows47)root.remove(g)
 }
 // Local grass blades, emitted only on grass texels. Fixed world cells prevent shimmer when walking.
 // 和兴路四幅路。u 沿街指向科创大厦，v 垂直朝园内。交通为固定瞬间示意。
@@ -6633,7 +6658,7 @@ function load(i){
 async function load26(i){
  const [res]=await Promise.all([window.hitPart26('district'+i).then(data=>assemble26(i,data)),surfacesReady])
  const root=res.scene
- root.updateMatrixWorld(true);fillInstances26(root);if(i===0)renewal46(THREE,root);clearLane(root,i,nav[i]);if(i===0)alignCourtLights(root)
+ root.updateMatrixWorld(true);fillInstances26(root);if(i===0)renewal46(THREE,root,batch);clearLane(root,i,nav[i]);if(i===0)alignCourtLights(root)
  const lights=makeLampField(i,root)
 
  for(const g of [...root.children]){
@@ -7009,15 +7034,16 @@ const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
   vec4 c=texture2D(colr,coord);
   vec3 p=fetch(coord);
   float dist=-p.z;
-  vec3 a27=fetch(coord+vec2(pix.x,0.))-p;
-  vec3 b27=p-fetch(coord-vec2(pix.x,0.));
-  vec3 d27=fetch(coord+vec2(0.,pix.y))-p;
-  vec3 e27=p-fetch(coord-vec2(0.,pix.y));
-  vec3 nx27=abs(a27.z)<abs(b27.z)?a27:b27;
-  vec3 ny27=abs(d27.z)<abs(e27.z)?d27:e27;
-  vec3 n=normalize(cross(nx27,ny27)+vec3(0.,0.,1e-14));
+  vec3 n=vec3(0.);
   float shade=0.;
   if(dist<1550.){
+   vec3 a27=fetch(coord+vec2(pix.x,0.))-p;
+   vec3 b27=p-fetch(coord-vec2(pix.x,0.));
+   vec3 d27=fetch(coord+vec2(0.,pix.y))-p;
+   vec3 e27=p-fetch(coord-vec2(0.,pix.y));
+   vec3 nx27=abs(a27.z)<abs(b27.z)?a27:b27;
+   vec3 ny27=abs(d27.z)<abs(e27.z)?d27:e27;
+   n=normalize(cross(nx27,ny27)+vec3(0.,0.,1e-14));
    float radius=clamp(.734+.0218*dist,.39,14.);
    float r=min(.09,radius/max(1.,2.*param.w*dist));
    float random=fract(hash(gl_FragCoord.xy)+s23*.381966011);
@@ -7325,7 +7351,7 @@ function prepare30(root){
  visibility30.set(root,state)
  const queue=[]
  root.traverseVisible(o=>{
-  if(!o.isMesh||o.isInstancedMesh||o.parent?.userData.city)return
+  if(!o.isMesh||o.userData.archive47||o.isInstancedMesh||o.parent?.userData.city)return
   const g=o.geometry,m=o.material
   if(!g.index||!g.attributes.position?.array||!o.frustumCulled||!m.isMeshStandardMaterial||
     m.transparent||m.alphaTest||!m.depthWrite||m.side!==THREE.DoubleSide||
@@ -7487,7 +7513,7 @@ function lod28Pack(o,eye,cover){
   }
   r.buf.setUsage(THREE.DynamicDrawUsage);lod28Batches.set(o,r)
  }
- let count=0,near=Infinity,changed=false
+ let count=0,near=Infinity,first=n,last=-1
  const {bounds:b,ids,buf}=r,planes=lod28View.planes
  outer:for(let j=0;j<n;j++){
   const k=4*j,x=b[k],y=b[k+1],z=b[k+2],radius=b[k+3]
@@ -7507,12 +7533,26 @@ function lod28Pack(o,eye,cover){
     const a=color.array,d=r.colors.array
     d[count*3]=a[j*3];d[count*3+1]=a[j*3+1];d[count*3+2]=a[j*3+2]
    }
-   ids[count]=j;changed=true
+   ids[count]=j;first=Math.min(first,count);last=count
    for(let k=0;k<16;k++)buf.array[count*16+k]=src.array[j*16+k]
   }
   count++
  }
- if(changed){buf.needsUpdate=true;if(color)r.colors.needsUpdate=true}
+ // The GPU may skip a packed attribute for several frames when every
+ // instance is visible. Keep its entire pending span until Three uploads it.
+ if(last>=0){
+  const upload=(attr)=>{
+   const size=attr.itemSize,start=first*size,end=(last+1)*size
+   const pending=attr.updateRanges[0]
+   if(pending){
+    const hi=Math.max(end,pending.start+pending.count)
+    pending.start=Math.min(start,pending.start)
+    pending.count=hi-pending.start
+   }else attr.addUpdateRange(start,end-start)
+   attr.needsUpdate=true
+  }
+  upload(buf);if(color)upload(r.colors)
+ }
  if(count<n){o.count=count;o.instanceMatrix=buf;if(color)o.instanceColor=r.colors}
  return near
 }
@@ -7537,7 +7577,7 @@ function lod28(model,cam,active,mode,quality){
  // walls against world-space bounds and never decimate those meshes twice.
  const peer34=linked34()?cache[2-active]:null
  const submit34=(root,remote)=>root.traverseVisible(o=>{
-  if(!o.isMesh)return
+  if(!o.isMesh||o.userData.archive47)return
   const g=o.geometry,name=o.name,tag=o.userData
   if(remote&&o.frustumCulled){
    if(!lod28View.intersectsObject(o))return
@@ -7801,7 +7841,7 @@ function draw(input28=false){
   }finally{lod28(model,cam,active,mode,0)}
   perf28.finish(0)
  }
- if(mode&&(!level28||expanded||performance.now()-miniTime28>70)){
+ if(mode&&(!perf28.moving||expanded||performance.now()-miniTime28>70)){
    renderMini();miniTime28=performance.now()
  }
  const inf=META[active];let [nx,nz]=inf.north
@@ -7809,12 +7849,13 @@ function draw(input28=false){
  $('hintScale').hidden=true
  r=Math.max(y*2.2,160)
 
- const areas=[],m=W<640
+ const areas=[],m=W<640,baseRelief=relief(active,cam.position.x,cam.position.z),pinView=new V()
  let count=0
  for(const p of visiblePins){
-  if(!labels||!elevated||mouseLook||coast||expanded){if(!p.el.hidden)p.el.hidden=true;continue}
+  if(!labels||(!elevated&&!p.site)||mouseLook||coast||expanded||p.site&&(active!==0||bus.active())){if(!p.el.hidden)p.el.hidden=true;continue}
   const [n,X,Z,Y,rank]=p.item
-  const v=new V(X+east34(p.id,active),Y+relief(p.id,X,Z)-relief(active,cam.position.x,cam.position.z),Z+south34(p.id,active)),len=cam.position.distanceTo(v);v.project(cam)
+  const top47=p.site?Math.max(4,Math.min(y>25?40:6,progress47(model,p.site)*p.site.height+1)):Y
+  const v=pinView.set(X+east34(p.id,active),top47+relief(p.id,X,Z)-baseRelief,Z+south34(p.id,active)),len=cam.position.distanceTo(v);v.project(cam)
   let u=(v.x+1)*.5*W,b=(1-v.y)*.5*H-42
   let show=v.z>=-1&&v.z<1&&u>49&&u<W-(b<510?114:53)&&b>(m?152:130)&&b<H-(m?126:144)&&count<(m?3:r>340?8:5)
   if(p.id!==active&&!linked34())show=false
@@ -7822,7 +7863,25 @@ function draw(input28=false){
   if((rank===3&&r>300)||(rank===2&&r>570)||len>Math.max(405,r*2.8))show=false
   if(!m&&u<255&&b<358)show=false
   if(r<340&&len>r*1.64&&rank>1)show=false
-  const ww=p.w,hh=27,rect=[u-ww*.5,b,u+ww*.5,b+hh]
+  if(p.site){
+   const width=p.w/2
+   show=v.z>=-1&&v.z<1&&len<(elevated?268:80)&&u>width+8&&u<W-width-(b<510?66:10)&&b>(m?122:94)&&b<H-(m?158:127)
+   if(m&&W>width*2+86&&v.z>=-1&&v.z<1&&u>20&&u<W-34&&b>152&&b<H-155&&len<(elevated?268:80)){
+    u=THREE.MathUtils.clamp(u,width+7,W-width-57)
+    show=true
+   }
+   if(show&&!m&&u<255+width&&b<350)show=false
+   if(show&&!elevated){
+    // Keep nearby actions from showing through an unrelated building.
+    for(let t=3;t<len-1;t+=2){
+     const sx=x+(X-x)*t/len,sz=z+(Z-z)*t/len
+     if(siteAt47(sx,sz)===p.site)break
+     if(nav[0].obstacle(sx,sz)>y+(top47-y)*t/len+1){show=false;break}
+    }
+   }
+   if(selection===p.item&&!$('detail').hidden)show=false
+  }
+  const ww=p.w,hh=p.site?36:27,rect=[u-ww*.5,b,u+ww*.5,b+hh]
   if(show&&areas.some(a=>a[0]<rect[2]+12&&a[2]>rect[0]-12&&a[3]>b-18&&a[1]<rect[3]+18))show=false
   if(show&&(!$('detail').hidden&&u<390&&b>H-278))show=false
   if(show){
@@ -7832,20 +7891,74 @@ function draw(input28=false){
   if(p.el.hidden===show)p.el.hidden=!show
  }
 }
+function updateRestore47(button,site,pin=false){
+ const old=restored47(site),name=site.labels[0]
+ button.setAttribute('aria-pressed',String(old))
+ button.setAttribute('aria-label',old?'查看'+name+'旧址现状':'复原'+name)
+ button.innerHTML=svg('Building2')+(pin?name+'<span>'+(old?'现状':'复原')+'</span>':old?'返回施工现状':'复原旧楼')
+}
+function archiveDetail47(site){
+ $('detail').classList.remove('compare47')
+ $('restore47').hidden=!site
+ if(!site)return
+ updateRestore47($('restore47'),site)
+ if(restored47(site)){
+  $('detail').querySelector('h2').textContent=site.labels[0]+' · 拆前复原'
+  $('detail').querySelector('p').textContent=site.courtyard?'复原动力楼与节能楼之间的东力楼。窗距和楼高按旧影像估算。':'复原前低后高的院落、多边形厅和门前柱廊。屋顶、台阶和背街细节按旧影像估算。'
+ }else{
+  $('detail').querySelector('h2').textContent=selection[0]
+  $('detail').querySelector('p').textContent=changed[0][selection[0]]||selection[5]
+ }
+}
+function restore47(site){
+ if(active!==0||bus.active()||!site)return
+ const instant=matchMedia('(prefers-reduced-motion:reduce)').matches
+ if(!toggle47(THREE,model,site,instant))return
+ stop()
+ for(const p of visiblePins)if(p.site===site)updateRestore47(p.el,site,true)
+ if(selection&&siteName47(selection[0])===site){
+  archiveDetail47(site)
+  $('detail').classList.add('compare47')
+ }
+ nav[0].redraw47()
+ const name=site.labels[0]
+ $('local').textContent=restored47(site)?name+' · 拆前复原':name+'旧址 · 施工现状'
+ protect47()
+ shadowfocus=[];probeState=null;dirty=true
+}
+$('restore47').onclick=()=>selection&&restore47(siteName47(selection[0]))
+// Prevent a stationary eye above the plot being overtaken by the roof.
+// Closing a restored apron also restores the perimeter fence.
+function protect47(){
+ if(active!==0||bus.active())return
+ const site=siteAt47(state[0],state[2])
+ if(!site)return
+ const floor=surface29(state[0],state[2]).floor
+ if(state[1]<floor&&isFinite(floor)){
+  if(!flying){flying=true;high=false;lift=null;modeUI()}
+  state[1]=floor
+ }
+}
 function makePins(){
  $('pins').replaceChildren()
  const ids=active===1?[1]:[0,2]
  visiblePins=ids.flatMap(id=>META[id].items.map((it,index)=>{
   let el=document.createElement('button')
   el.className='pin'+(it[4]==1?' top':'');el.textContent=it[0]
+  const site=id===0&&siteName47(it[0])
+  if(site){
+   el.classList.add('history47')
+   updateRestore47(el,site,true)
+  }
   el.onclick=e=>{if(!drag||!e.detail){
+   if(site&&id===active){restore47(site);return}
    if(id!==active)pick(id,it).catch(fail)
    else focusSite(it)
   }}
   $('pins').append(el)
   const w=el.offsetWidth;el.hidden=true
-  return {item:it,el,w,id,index}
- })).sort((a,b)=>a.item[4]-b.item[4]||a.index-b.index)
+  return {item:it,el,w,id,index,site}
+ })).sort((a,b)=>Number(!!b.site)-Number(!!a.site)||a.item[4]-b.item[4]||a.index-b.index)
 }
 function hideUI(){document.body.classList.toggle('silent');$('hideUI').innerHTML=svg(document.body.classList.contains('silent')?'PanelLeftOpen':'PanelLeftClose');dirty=true}
 $('hideUI').onclick=()=>coast||mouseLook?unlockLook():hideUI()
@@ -8016,7 +8129,17 @@ function focusSite(it){
   citePlace(n)
   $('detail').hidden=false;$('detail').querySelector('h2').textContent=n;$('detail').querySelector('p').textContent=changed[active][n]||desc||''
  }
+ const site=active===0&&siteName47(n)
+ archiveDetail47(site)
  for(const p of visiblePins)if(p.item===it)p.el.classList.add('pick')
+ if(site){
+  nearby=n
+  const tall=W/H<1.04
+  const eye=site.courtyard?(tall?[-148,54,-159,1,-75,-42,72]:[-153,40,-155,1,-73,-30,56])
+   :(tall?[18,99,-47,1,6,-43,85]:[47,61,-66,1,27,-30,61])
+  requestView(eye,0)
+  return
+ }
  let R=Math.max(w*1.62,h*3.45,96)*Math.max(1,.94/(W/H))
  let a=n=='主楼'?10:n==='和兴路校门'?107:n.includes('校门')?10:n=='航天馆'?-66:n==='先进技术研究院'?-77.46:n==='和兴路校门'?107:n==='2E 栋'?12.45:n==='A21 公寓建设区'?-48:n=='科技创新大厦'||n=='科创大厦双塔'?110:n.includes('体育场')?-94:-25
  nearby=n;requestView(firstPerson29(x,h*.37,z,R,a,n=='主楼'?16:31,37),0)
@@ -8222,6 +8345,7 @@ function corridor34(){
  const pose=state.slice();pose[0]=u;pose[2]=v
  pick(i,null,{join34:true,pose,fly:flying}).catch(fail).finally(()=>joining34=false)
 }
+let lastShadow47=0
 function frame(now){
  if(shooting){started=now;requestAnimationFrame(frame);return}
  if(active>=0){
@@ -8238,6 +8362,13 @@ function frame(now){
   if(bus.frame(now,!$('loading').hidden||!$('sheet').hidden,dirty||force))dirty=true
   if(bus.eye)state=bus.eye
   corridor34()
+  const changed47=frame47(cache[0],Math.max(0,Math.min(.12,(now-started)*.001)))
+  if(changed47&&active!==1){
+   protect47()
+   if(changed47===2||now-lastShadow47>170){shadowfocus=[];lastShadow47=now}
+   if(changed47===2)probeState=null
+   dirty=true
+  }
   const current35=riverFrame(now)
   if(trafficFrame32(now,(now-started)*.001))dirty=true
 
@@ -8340,6 +8471,11 @@ function end(e){
  pointers.delete(e.pointerId)
  if(bus.active()||e.target!==canvas)return // A pin handles its own click.
  if(!drag&&!pointers.size&&e.type==='pointerup'&&e.button===0){
+  if(active===0&&!mouseLook&&!coast){
+   const base=relief(0,state[0],state[2])
+   const hit=pick47(THREE,model,viewRay(e),(x,z)=>relief(0,x,z)-base,nav[0].obstacle)
+   if(hit){restore47(hit);return}
+  }
   if(e.pointerType==='mouse'&&!coast&&performance.now()-lastMouseExit>180)toggleLook()
   else if(e.pointerType!=='mouse')jump(e)
  }

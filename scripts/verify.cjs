@@ -142,7 +142,7 @@ assert(steps.every((h,j)=>h>(steps[j-1]||101)&&h-(steps[j-1]||101)<=9))
 const esbuild = require('esbuild')
 const checks = {}
 const compiled = esbuild.buildSync({
- stdin:{contents:`export * from './src/relief.js';export * from './src/gate42.js'
+ stdin:{contents:`export * from './src/renewal46.js'; export * from './src/relief.js';export * from './src/gate42.js'
  export * from './src/shops42.js';export * from './src/arena42.js'`,resolveDir:process.cwd()},
  platform:'node',format:'cjs',external:['three'],bundle:true,write:false
 })
@@ -213,3 +213,64 @@ for(const longitudinal of [-2.59,-1.496,0,1.482,2.58]){
  }
 }
 console.log('Verified continuous shuttle height through the front tracking shot.')
+
+// Compare every packed GPU terrain cell with the original centimetre grids.
+assert.equal(heightMap.type,three.FloatType)
+assert.equal(heightMap.format,three.RGBAFormat)
+for(const [district,rows] of grids.entries()){
+ const grid=rows.map(row=>{
+  let total=0
+  return row.map(delta=>Math.fround((total+=delta)*Math.fround(.01)))
+ })
+ for(let r=0;r<grid.length-1;r++)for(let c=0;c<grid[r].length-1;c++){
+  const at=4*((121*district+r)*heightMap.image.width+c)
+  for(let j=0;j<4;j++)assert.equal(heightMap.image.data[at+j],grid[r+(j>>1)][c+(j&1)])
+ }
+}
+console.log('Verified packed terrain elevations for the flight shader.')
+
+// Old and new states share the same asset pool but switch independently.
+const sites=terrain.renewalSites46
+function testDistrict(){
+ const root=new three.Group()
+ for(const site of sites){
+  const o=new three.Mesh(new three.BoxGeometry(4,site.height,4))
+  o.userData.label=site.labels[0];root.add(o)
+ }
+ const facade=new three.Group()
+ facade.transforms26=[[5,-144],[-101,-174],[95,48]].map(([x,z])=>({position:{x,z}}))
+ root.add(facade)
+ terrain.renewal46(three,root,(_,group,part)=>{
+  assert.equal(part.length,1)
+  group.add(new three.Group())
+ })
+ assert.equal(facade.transforms26.length,1)
+ assert.equal(facade.transforms26[0].position.x,95)
+ return root
+}
+const historyRoot=testDistrict()
+const yifu=terrain.siteAt47(12,-142),dongli=terrain.siteAt47(-100,-170)
+assert.equal(yifu,terrain.siteName47('逸夫楼旧址'))
+assert.equal(dongli,terrain.siteName47('东力楼旧址'))
+assert.notEqual(yifu,dongli)
+assert(!terrain.siteAt47(-100,-212))
+const progress=site=>terrain.progress47(historyRoot,site)
+assert(terrain.toggle47(three,historyRoot,yifu,false))
+terrain.frame47(historyRoot,1.3)
+const halfway=progress(yifu)
+assert(halfway>0&&halfway<1)
+assert.equal(progress(dongli),0)
+terrain.toggle47(three,historyRoot,yifu,false)
+assert.equal(progress(yifu),halfway)
+terrain.frame47(historyRoot,.3)
+assert(progress(yifu)<halfway)
+terrain.toggle47(three,historyRoot,dongli,true)
+terrain.frame47(historyRoot,3)
+assert.equal(progress(yifu),0)
+assert.equal(progress(dongli),1)
+assert.equal(terrain.frame47(historyRoot,.1),0)
+const remounted=testDistrict()
+assert(remounted.getObjectByName('东力楼 · 拆前复原').visible)
+assert(!remounted.getObjectByName('东力楼 · 施工现状').visible)
+assert(remounted.getObjectByName('逸夫楼 · 施工现状').visible)
+console.log('Verified the two historic buildings, mid-rise reversal and remount.')

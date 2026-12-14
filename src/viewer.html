@@ -77,6 +77,20 @@ body.silent #hideUI{opacity:.25;bottom:17px;right:17px}body.silent #hideUI:hover
 @media(min-width:1101px) and (max-width:1320px){.toplinks button{padding:6px 8px;gap:4px;font-size:13px}}
 @media(max-width:590px){.toplinks{gap:1px}.toplinks button{padding:6px}.brand{gap:5px}.toplinks .rule{display:none}#help{font-size:11px}}
 @media(max-width:360px){.brand svg:not(.schoolname){display:none}.toplinks button{padding:4px}}
+
+.pin.history47,#restore47{border-radius:8px;background:#273d47f7;color:#fffaf1;padding:7px 10px;gap:6px;font-size:13px;min-height:36px;box-shadow:0 2px 8px #0f253942}
+.pin.history47{min-width:132px;justify-content:center;white-space:nowrap}
+.pin.history47::before{display:none}
+.pin.history47::after{background:#273d47}
+.pin.history47 span{border-left:1px solid #ffffff45;padding-left:7px;color:#ffdc9c}
+.pin.history47 svg,#restore47 svg{height:16px;width:16px;color:#ffdc9c}
+.pin.history47[aria-pressed=true],#restore47[aria-pressed=true]{background:#8c2933}
+.pin.history47:hover,#restore47:hover{background:#17303e}
+#restore47{margin:9px 8px 0 0;min-height:38px}
+.touch28 .pin.history47,.touch28 #restore47{min-height:42px}
+#detail.compare47 p,#detail.compare47 #proof{display:none}
+#detail.compare47 h2{font-size:15px}
+.pin.history47:focus-visible,#restore47:focus-visible{outline:3px solid #ffdc9c;outline-offset:3px}
 </style>
 <style>.brand h1 .schoolname{display:block;width:7.42em;height:1.48em;color:#283b48}.change{margin-left:10px;color:#a04b39;letter-spacing:.1em;font-size:10px}.films{margin:14px 0 6px;border-block:1px solid #dee1e2;padding:12px 0}.films summary{cursor:pointer;font-size:14px;color:#913d33;letter-spacing:.06em;font-weight:600}.allrefs{color:#914536;padding:6px 0;cursor:pointer;font-weight:600;font-size:12px}#rows b{overflow-wrap:anywhere}@media(max-width:640px){.brand h1 .schoolname{width:6.28em;height:1.26em}}#light{flex-direction:column;gap:1px;font-weight:600;height:47px;color:#755336}#light svg{width:18px;height:18px}#light span{font-size:10px}#light:hover{color:#962e2a}
 @media(max-width:640px),(max-height:710px){#light{height:36px}#light span{display:none}}
@@ -404,7 +418,7 @@ body{position:fixed;inset:0;transform-origin:0 0}
 <div id="help"></div><div id="normal31" class="dock"><button id="mode"></button><button id="tour" title="自动导览" aria-label="自动导览"><i data-i="Play"></i><span>自动导览</span></button><button id="bus31" title="坐校园小巴 · 拖动环视" aria-label="坐校园小巴"><i data-i="BusFront"></i><span>小巴</span></button><i class="rule"></i><div id="views"></div></div></div>
 <button id="hideUI" aria-label="显示或隐藏界面" title="显示或隐藏界面 · H"><i data-i="PanelLeftClose"></i></button><div id="busy" hidden></div><div id="foot">暖廊与光影版 · 模型示意　·　© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 贡献者</a>　·　2026.12</div>
 <div id="hintScale"><div id="number"></div><div id="scale"></div></div>
-<aside id="detail" hidden><button class="x" aria-label="关闭" id="hideDetail"><i data-i="X"></i></button><h2></h2><p></p><div id="proof"></div><button id="enter"><i data-i="Footprints"></i>到附近步行</button></aside>
+<aside id="detail" hidden><button class="x" aria-label="关闭" id="hideDetail"><i data-i="X"></i></button><h2></h2><p></p><div id="proof"></div><button id="restore47" hidden></button><button id="enter"><i data-i="Footprints"></i>到附近步行</button></aside>
 <aside id="sheet" hidden><button class="x" aria-label="关闭" id="hideSheet"><i data-i="X"></i></button><h2></h2><input type="search" id="query" autocomplete="off" placeholder="搜索三个分区的楼名、场馆或公寓" aria-label="搜索建筑"><div id="rows"></div></aside>
 <div id="loading"><div><b>正在载入校园模型</b><span><i></i></span></div></div>
 <script>const META=__META__,BIN=__BINS__,REFS=__REFS__;</script>
