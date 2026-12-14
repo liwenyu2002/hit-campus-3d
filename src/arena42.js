@@ -25,81 +25,89 @@ export function arenaLevel42(x,z){
 }
 
 function floors(T,root,winter){
- // Atlas the markings per sport rather than stretching a single low-resolution
- // campus image over a 147 m parcel. Painted stripes are filtered with the rubber.
- const c=document.createElement('canvas');c.width=2048;c.height=1024
- const ctx=c.getContext('2d'),paint='#ce4243'
- const pos=[],uv=[],idx=[]
- const slab=(a,b,l,r,u,v,w,h,y=.126)=>{
-  const i=pos.length/3
-  pos.push(a,y,l,a,y,r,b,y,r,b,y,l)
-  uv.push(u,1-v,u,1-v-h,u+w,1-v-h,u+w,1-v)
-  idx.push(i,i+1,i+2,i,i+2,i+3)
- }
- const rect=(x,y,w,h,c)=>{if(c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}ctx.strokeRect(x,y,w,h)}
- const line=(x,y,u,v)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()}
- const arc=(x,y,r,a=0,b=2*Math.PI)=>{ctx.beginPath();ctx.arc(x,y,r,a,b);ctx.stroke()}
- ctx.fillStyle=paint;ctx.fillRect(0,0,2048,1024);ctx.strokeStyle='#f4f4e9'
- ctx.setTransform(512/16.5,0,0,1024/33,256,512);ctx.lineWidth=.079
- rect(-7.48,-14,14.96,28,'#1d9a82');line(-7.48,0,7.48,0);arc(0,0,1.8)
- for(let k=0;k<2;k++){
-  rect(-2.46,-14,4.92,5.8,paint)
-  arc(0,-8.2,1.8);arc(0,-12.4,1.24,0,Math.PI)
-  arc(0,-12.4,6.73,0,Math.PI)
-  for(const x of [-6.73,6.73])line(x,-14,x,-12.4)
-  ctx.rotate(Math.PI)
- }
- for(const z of [-421.5,-373.5])for(const x of baskets)
-  slab(x-8.25,x+8.25,z-16.5,z+16.5,.001,.001,.248,.998)
- for(let i=0;i<2;i++){
-  const tennis=!i,n=tennis?5:3,w=tennis?35:26,h=tennis?16:13
-  ctx.setTransform(0,1024/w,-512/h,0,768+i*512,512)
-  ctx.lineWidth=.069
-  if(tennis){
-   rect(-11.885,-5.485,23.77,10.97,'#1e5fa5')
-   rect(-11.885,-4.115,23.77,8.23);rect(-6.4,-4.115,12.8,8.23)
-   line(-6.4,0,6.4,0);line(0,-5.485,0,5.485)
-  }else{
-   rect(-9,-4.5,18,9,'#2068b1')
-   for(const x of [-3,0,3])line(x,-4.5,x,4.5)
-  }
-  for(let j=0;j<n;j++){
-   const x=tennis?429:465,z=tennis?-437+16*j:-394+13*j
-   slab(x,x+w,z,z+h,.251+.25*i,.001,.248,.998)
-  }
- }
- ctx.setTransform(1,0,0,1,0,0)
- ctx.fillStyle='#afaeab';ctx.fillRect(1536,0,512,1024)
- for(let j=0;j<32;j++)for(let k=0;k<8;k++){
-  let t=171+((j*31+k*7+j*k*11)%17)
-  ctx.fillStyle='rgb('+t+','+(t-1)+','+(t-3)+')'
-  ctx.fillRect(1536+k*64,j*32,63,31)
- }
- for(let i=0;i<4;i++)for(let j=0;j<5;j++)slab(421+i*36.75,457.75+i*36.75,-449+j*20.2,-428.8+j*20.2,.752,.003,.247,.994,.096)
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
- const mat=new T.MeshStandardMaterial({map,roughness:.84})
+ // One draped surface. Analytic linework avoids both coplanar decals and
+ // atlas bleed across the baselines. Widths below are measured in metres.
+ const g=new T.PlaneGeometry(147,101,62,43)
+ g.rotateX(-Math.PI/2);g.translate(494.5,.112,-398.5)
+ const bytes=new Uint8Array(128*128*4)
+ let r=217
+ for(let i=0;i<bytes.length;i++){r=(Math.imul(1664525,r)+1013904223)>>>0;bytes[i]=r>>>24}
+ const noise=new T.DataTexture(bytes,128,128)
+ noise.wrapS=noise.wrapT=T.RepeatWrapping;noise.generateMipmaps=true
+ noise.minFilter=T.LinearMipmapLinearFilter;noise.magFilter=T.LinearFilter;noise.needsUpdate=true
+ const mat=new T.MeshStandardMaterial({roughness:.865})
  mat.onBeforeCompile=s=>{
-  s.uniforms.snow42=winter
+  s.uniforms.snow42=winter;s.uniforms.grit42={value:noise}
   s.vertexShader='varying vec2 court42;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncourt42=position.xz;')
-  s.fragmentShader='varying vec2 court42; uniform float snow42;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  s.fragmentShader=`
+  varying vec2 court42; uniform float snow42;uniform sampler2D grit42;
+  float stripe42(float d,float w,float aa){
+   return clamp((.5*(w+aa)-abs(d))/aa,0.,min(1.,w/aa));
+  }
+  float box42(vec2 p,vec2 h){vec2 d=p-h;return max(d.x,d.y);}
+  `+s.fragmentShader.replace('#include <map_fragment>',`
   #include <map_fragment>
-  vec2 st42=court42;
-  vec2 dd42=max(abs(dFdx(st42)),abs(dFdy(st42)));
-  float fine42=1.-smoothstep(.017,.14,max(dd42.x,dd42.y));
-  vec3 seed42=fract(floor(st42.xyx*66.)*.1031);
-  seed42+=dot(seed42,seed42.yzx+33.33);
-  float grain42=(fract((seed42.x+seed42.y)*seed42.z)-.5)*fine42;
-  float cloud42=.36*sin(st42.x*.63+sin(st42.y*.68))+.3*cos(1.33*st42.y+.77*st42.x);
-  float plaza42=step(.75,vMapUv.x);
-  vec2 seam42=abs(fract(st42/vec2(.83,.465))-.5)*vec2(.83,.465);
-  float grout42=plaza42*(1.-smoothstep(.001,.008,min(seam42.x,seam42.y)))*fine42;
-  diffuseColor.rgb*=.99+.053*cloud42+.29*grain42-.33*grout42;
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.742,.785,.85)*(.95+.081*cloud42+.13*grain42),smoothstep(.04,.985,snow42)*.956);
+  vec2 p=court42,fw=max(fwidth(p),vec2(.0003));
+  float aa=max(fw.x,fw.y);
+  float bball=box42(abs(p-vec2(527.,p.y< -398.?-421.5:-373.5)),vec2(33.,16.5));
+  float tennis=box42(abs(p-vec2(446.5,-397.)),vec2(17.5,40.));
+  float volley=box42(abs(p-vec2(478.,-374.5)),vec2(13.,19.5));
+  float edge=min(bball,min(tennis,volley));
+  float grit=texture2D(grit42,p*.97).r-.5;
+  float wear=texture2D(grit42,p*.025).g-.5;
+  float stain=texture2D(grit42,p*.003).b-.5;
+  vec3 coat=vec3(.555,.053,.057);
+  float d=100.,width=.065;
+  if(edge<=0.){
+   if(bball<=0.){
+    vec2 h=abs(vec2(mod(p.x-494.,16.5)-8.25,p.y+(p.y< -398.?421.5:373.5)));
+    float border=box42(h,vec2(7.5,14.));
+    float key=max(h.x-2.45,8.2-h.y);
+    if(border<0.&&key>0.)coat=vec3(.013,.294,.207);
+    d=abs(border);
+    if(border<0.){
+     d=min(d,min(h.y,abs(length(h)-1.8)));
+     d=min(d,min(abs(key),abs(length(h-vec2(0.,8.2))-1.8)));
+     float hoop=length(vec2(h.x,max(0.,12.425-h.y)));
+     d=min(d,abs(hoop-6.75));
+     if(h.y<12.8)d=min(d,abs(hoop-1.25));
+     if(h.x>2.45&&h.x<2.62)d=min(d,abs(h.y-10.9));
+     if(h.x>7.12)d=min(d,abs(h.y-5.675));
+    }
+   }else if(tennis<=0.){
+    vec2 h=abs(vec2(p.x-446.5,mod(p.y+437.,16.)-8.));
+    float border=box42(h,vec2(11.885,5.485));
+    d=abs(border);
+    if(border<0.){
+     coat=vec3(.013,.117,.367);
+     d=min(d,abs(h.y-4.115));
+     if(h.y<=4.115)d=min(d,abs(h.x-6.4));
+     if(h.x<6.4||h.x>11.775)d=min(d,h.y);
+    }
+   }else{
+    vec2 h=abs(vec2(p.x-478.,mod(p.y+394.,13.)-6.5));
+    float border=box42(h,vec2(9.,4.5));
+    d=abs(border);
+    if(border<0.){coat=vec3(.015,.135,.386);d=min(d,min(h.x,abs(h.x-3.)));}
+   }
+   coat=mix(coat,vec3(.87,.875,.823),stripe42(d,width,aa));
+   coat*=1.+.39*grit+.073*wear+.087*stain;
+  }else{
+   vec2 slab=vec2(.80,.40);
+   vec2 uv=p/slab;uv.x+=.5*mod(floor(uv.y),2.);
+   vec2 joint=abs(fract(uv+.5)-.5)*slab;
+   float tile=texture2D(grit42,(floor(uv)+.5)/128.,-3.).b-.5;
+   float seam=max(stripe42(joint.x,.007,fw.x),stripe42(joint.y,.007,fw.y));
+   coat=vec3(.45,.44,.416)*(1.+.13*tile+.16*grit+.078*wear+.11*stain-.42*seam);
+   // Recessed channel, galvanized rim and alternating drain slots.
+   float gutter=stripe42(edge-.19,.155,aa);
+   float slot=stripe42((fract((p.x+p.y)*18.)-.5)/18.,.03,aa);
+   coat=mix(coat,vec3(.19,.20,.194)*(1.-.72*slot),gutter);
+   coat*=1.-.50*stripe42(edge-.05,.034,aa)-.45*stripe42(edge-.32,.019,aa);
+  }
+  diffuseColor.rgb=mix(coat,vec3(.742,.785,.85)*(.975+.087*stain+.10*grit),smoothstep(.04,.985,snow42)*.956);
   `)
  }
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
- g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
  const m=new T.Mesh(g,mat);m.name='风雨操场 · 分区面层';m.receiveShadow=true;root.add(m)
 }
 

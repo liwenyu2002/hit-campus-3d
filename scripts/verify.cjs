@@ -193,3 +193,23 @@ for(const [district,rows] of grids.entries()){
  }
 }
 console.log('Verified the elevation and grade of both terrain grids.')
+
+// The front pass straddles a high-byte rollover on the slope. Even a smooth
+// CPU trajectory will bounce if the GPU filters the two bytes independently.
+const three = require('three')
+const standard = three.ShaderLib.standard
+const heightMap = standard.uniforms.reliefGrid.value
+assert.equal(heightMap.minFilter,three.NearestFilter)
+assert.equal(heightMap.magFilter,three.NearestFilter)
+assert.match(standard.vertexShader,/texelFetch\(reliefGrid,/)
+assert.doesNotMatch(standard.vertexShader,/texture(?:Lod)?\(reliefGrid,/)
+for(const longitudinal of [-2.59,-1.496,0,1.482,2.58]){
+ let previous
+ for(let frame=0;frame<8*60;frame++){
+  const p=route.at(220.55+29+frame/60)
+  const h=terrain.relief(p.area,p.x+Math.sin(p.yaw)*longitudinal,p.z+Math.cos(p.yaw)*longitudinal)
+  if(previous!==undefined)assert(Math.abs(h-previous)<.005)
+  previous=h
+ }
+}
+console.log('Verified continuous shuttle height through the front tracking shot.')

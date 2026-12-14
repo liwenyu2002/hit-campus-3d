@@ -18,7 +18,7 @@ for(let j=0;j<2;j++){
  }
 }
 const surface=new T.DataTexture(atlas,width,height,T.RGFormat)
-surface.magFilter=surface.minFilter=T.LinearFilter
+surface.magFilter=surface.minFilter=T.NearestFilter
 surface.needsUpdate=true
 const sample=k=>(atlas[k*2]*256+atlas[k*2+1]-1600)*.01
 export function relief(i,x,z){
@@ -41,11 +41,21 @@ export function terrainView(i,x,z){
 const decl=`
 uniform highp sampler2D reliefGrid;
 uniform vec4 reliefFrame;
+// Decode each height before interpolating. Fixed-point RG filtering
+// across a low-byte rollover can jerk a moving vertex by several cm.
+float height44(ivec2 index44){
+ vec2 bytes=floor(texelFetch(reliefGrid,index44,0).rg*255.+.5);
+ return (dot(bytes,vec2(256.,1.))-1600.)*.01;
+}
 float terrainY43(vec2 p){
- vec2 cell=clamp((p+reliefFrame.xy)*.05,vec2(0.),mix(vec2(180.,120.),vec2(90.),reliefFrame.z));
- cell.y+=121.*reliefFrame.z;
- vec2 raw=textureLod(reliefGrid,(cell+.5)/vec2(181.,212.),0.).rg;
- return dot(raw,vec2(652.8,2.55))-16.;
+ vec2 limit=mix(vec2(180.,120.),vec2(90.),reliefFrame.z);
+ vec2 cell=clamp((p+reliefFrame.xy)*.05,vec2(0.),limit);
+ vec2 corner=min(floor(cell),limit-1.);
+ vec2 t=cell-corner;
+ ivec2 i=ivec2(corner)+ivec2(0,int(121.*reliefFrame.z));
+ float a=mix(height44(i),height44(i+ivec2(1,0)),t.x);
+ float b=mix(height44(i+ivec2(0,1)),height44(i+ivec2(1,1)),t.x);
+ return mix(a,b,t.y);
 }
 `
 for(const [key,lib] of Object.entries(T.ShaderLib)){

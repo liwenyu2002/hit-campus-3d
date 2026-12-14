@@ -27,7 +27,7 @@ function slope(p){
 }
 export function traffic({sky,probe,period,weather,beam,cam,mobile,change,begin,drop,refresh,fail,cross,linked}){
  let vehicles,interior,ride=null,area=-1,prev=0,painted=0,checked=0,freeze=false,trip=0
- let clock=runs.stops[1].t+1
+ let clock=runs.stops[1].t+1,nearbyMoving=false
  const points=[],ndc=new T.Vector3()
  const menu=$('stop31'),view=$('seat31'),pause=$('pause31')
  const lastLabel={name:'',time:0}
@@ -42,7 +42,7 @@ export function traffic({sky,probe,period,weather,beam,cam,mobile,change,begin,d
   }
   if(vehicles)vehicles.forEach(v=>v.root.visible=false)
   if(interior)interior.visible=false
-  points.length=0;checked=prev=0
+  points.length=0;nearbyMoving=false;checked=prev=0
  }
  function label(p,now){
   const phase=p.dwell?'停靠 · '+p.dwell.name:'下一站 · '+p.next.name
@@ -159,8 +159,10 @@ export function traffic({sky,probe,period,weather,beam,cam,mobile,change,begin,d
  }
  function sample(now,force){
   if(!vehicles||area===1||area<0)return false
-  if(!ride&&now-checked<(mobile?54:33)&&!force)return false
+  // Use every animation frame for a moving bus in view. Retain idle throttling elsewhere.
+  if(!ride&&!nearbyMoving&&now-checked<(mobile?54:33)&&!force)return false
   checked=now
+  nearbyMoving=false
   let draw=false
   for(let j=0;j<size;j++){
    const v=vehicles[j],p=runs.at(clock+runs.period*j/size)
@@ -192,7 +194,7 @@ export function traffic({sky,probe,period,weather,beam,cam,mobile,change,begin,d
    if(close&&!freeze&&(!p.dwell||was?.dwell!==p.dwell)){
     ndc.set(p.x,1.4,p.z).project(cam)
     const extra=1+5/Math.max(1,range)
-    if(ndc.z>0&&ndc.z<=1&&Math.abs(ndc.x)<extra&&Math.abs(ndc.y)<extra)draw=true
+    if(ndc.z>0&&ndc.z<=1&&Math.abs(ndc.x)<extra&&Math.abs(ndc.y)<extra){draw=true;nearbyMoving=true}
    }
    v.update(p)
   }

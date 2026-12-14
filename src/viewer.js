@@ -1,3 +1,4 @@
+import {removeTrackPaint,trackFinish,trackHelpers} from './trackFinish.js'
 import {arena42,arenaHeight42,arenaLevel42,arenaRoute42} from './arena42.js'
 import {gate42,gateLevel42,gateAir42,gatePlan42} from './gate42.js'
 import {shops42,shopsHeight42,shopsLevel42} from './shops42.js'
@@ -1760,6 +1761,7 @@ function detail(mat,i,special=''){
  if(veil){mat.depthWrite=false;mat.opacity=.238;mat.forceSinglePass=true}
  const optics27=(mixed&&!special)||!!panel||sidePane22
  const util=`
+ ${ground&&i===0?trackHelpers:''}
  varying vec3 place;
  ${optics27?`
  uniform sampler2D paneSky27;
@@ -2318,6 +2320,7 @@ function detail(mat,i,special=''){
     }
     diffuseColor.rgb*=paving37*microAO;
   }
+  ${i===0?trackFinish:''}
   vec3 realN=planeNormal(N,vec3(1.,0.,0.),vec3(0.,0.,-1.),bump,(grass?.88:tile?.78:1.22)*(.2+.8*detailLevel));
   normal=normalize(mat3(viewMatrix)*realN);
   ${i===0?`
@@ -6569,7 +6572,7 @@ async function load26(i){
   }
  })
  anniversary(THREE,root,i)
- if(i===0){addPortico(root);firstTrack(root);mainReveal39(root)}
+ if(i===0){addPortico(root);firstTrack(root);removeTrackPaint(root);mainReveal39(root)}
  if(i===2)hexingLeaves27(root)
  if(i===2)dressA20(THREE,root)
  if(i===2){

@@ -370,16 +370,18 @@ export function fleet(size,probe,period,weather,beam){
     if(kind31>.5&&kind31<1.5){
      vec3 r=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
      float f=pow(1.-max(0.,dot(normalize(vViewPosition),normal)),3.);
-     vec3 near=textureLod(campus31,r,.95).rgb;
+     vec3 near=textureLod(campus31,r,1.48).rgb;
      vec2 st=vec2((atan(r.z,r.x)-atan(sun31.z,sun31.x))*.159155+.59497,.5-asin(clamp(r.y,-.9999,.9999))*.31831);
      vec3 sky=textureLod(sky31,st,1.4).rgb;
      sky=(1.-exp(-sky*1.23))*mix(vec3(1.),vec3(.98,.643,.38),dusk)*mix(vec3(1.),vec3(.098,.18,.367),night);
      vec3 reflected=mix(near,sky,smoothstep(.05,.89,r.y)*.65);
      float printed=smoothstep(.095,.47,diffuseColor.b);
      float skyF=.25+.54*f;
-     diffuseColor.a=clamp(.679+.245*f+printed*.176,.46,.988);
+     diffuseColor.a=clamp(.785+.154*f+printed*.084,.65,.984);
      outgoingLight=outgoingLight*.52+skyF*reflected*.82+vec3(.004,.007,.01);
-     if(diffuseColor.b>diffuseColor.r*.98&&diffuseColor.b>.087)outgoingLight+=diffuseColor.rgb*.28;
+     // A continuous tint keeps subpixel livery edges stable during a close pass.
+     float blue31=smoothstep(-.022,.03,diffuseColor.b-diffuseColor.r*.98)*smoothstep(.041,.14,diffuseColor.b);
+     outgoingLight+=diffuseColor.rgb*(.28*blue31);
     }else if(kind31>7.5){
      outgoingLight+=vec3(.86,.93,1.)*(night*2.54+dusk*.62);
     }else if(kind31>1.5&&kind31<5.5){

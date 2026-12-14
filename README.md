@@ -6,6 +6,8 @@
 
 **离线游览**　把 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照均可离线使用，打开实拍出处时需要联网。
 
+[一校区体育场](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-10-0)的跑道、排水槽、足球场和[风雨操场](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-11-0)的球线现已贴合地形。新版同步修正了小巴经过坡道时的车身抖动，片尾回到主楼时树冠随积雪消融保持完整。
+
 ## 校园近景
 
 一校区可从[诚意楼主入口](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-89-0)绕到[北端玻璃外挂电梯](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-160-0)，再去繁荣街看[网信办 22 号楼](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-159-0)。搜索“网信办”和“综合楼”会分别定位到两栋楼。
@@ -22,7 +24,7 @@
 
 [追上校车](https://liwenyu2002.github.io/hit-campus-3d/film/#t=32) · [A20 公寓](https://liwenyu2002.github.io/hit-campus-3d/film/#t=74) · [航天馆](https://liwenyu2002.github.io/hit-campus-3d/film/#t=79) · [卧震苍穹广场](https://liwenyu2002.github.io/hit-campus-3d/film/#t=86) · [二校区红球](https://liwenyu2002.github.io/hit-campus-3d/film/#t=161) · [主楼亮灯](https://liwenyu2002.github.io/hit-campus-3d/film/#t=197)
 
-影片页可直接跳转到 28 个地点。进入网页漫游时不会下载影片。离线观影可下载 [4K 60 帧原片](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.7.0/HIT-Four-Seasons-4K60.mp4) 或 [1080p 分享版](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.7.0/HIT-Four-Seasons-HD.mp4)。
+影片页可直接跳转到 28 个地点。进入网页漫游时不会下载影片。离线观影可下载 [4K 60 帧原片](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.7.1/HIT-Four-Seasons-4K60.mp4) 或 [1080p 分享版](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.7.1/HIT-Four-Seasons-HD.mp4)。
 
 漫游同步更新了[卧震苍穹广场](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-7-0)的两段式航天展品、题石和护坡。还可以近看[周年雕塑和中央草坪](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-17-1)、主楼拱窗、[A20 公寓](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-6-0)的外墙细节与街区远景。装置反面、部分屋顶和外墙构件为估算。季节、灯光、穿窗飞行及跨校区转场为艺术演绎。
 
@@ -111,7 +113,7 @@ npm test
 
 执行 `npm run build:pages` 会构建并校验单文件版，再把网页和按需加载的资源写入 `dist/site/`。可用 `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/site` 在本机预览，然后访问 [http://127.0.0.1:8000/](http://127.0.0.1:8000/)。
 
-首次构建网页时，脚本会从 v1.7.0 的 Release 下载影片并校验 SHA-256。可预先把同版 `seasons.mp4` 放入 `dist/seasons.mp4` 复用本地缓存。仅构建离线版时无需下载影片。
+首次构建网页时，脚本会从 v1.7.1 的 Release 下载影片并校验 SHA-256。可预先把同版 `seasons.mp4` 放入 `dist/seasons.mp4` 复用本地缓存。仅构建离线版时无需下载影片。
 
 合入 `main` 的页面或资源改动会触发 [GitHub Pages 构建与发布](.github/workflows/pages.yml)。仅部署 `dist/site/`，离线版通过 Releases 单独发布。
 
