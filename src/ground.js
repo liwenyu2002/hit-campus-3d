@@ -183,6 +183,22 @@ export const localStreet30 = [
    }
   }
 
+  // Continuous paint on the riverside approaches, in metres.
+  if(road&&place.x>454.0&&place.x<624.3&&place.z>-716.1&&place.z<-652.0){
+   vec2 wp49=vec2(1.e8,0.);
+   segment31(place.xz,vec2(459.00,-657.00),vec2(465.00,-664.20),0.000,wp49);
+   segment31(place.xz,vec2(465.00,-664.20),vec2(471.00,-668.20),9.372,wp49);
+   segment31(place.xz,vec2(471.00,-668.20),vec2(533.00,-693.50),16.583,wp49);
+   segment31(place.xz,vec2(533.00,-693.50),vec2(574.00,-701.50),83.547,wp49);
+   segment31(place.xz,vec2(574.00,-701.50),vec2(609.00,-708.70),125.320,wp49);
+   segment31(place.xz,vec2(609.00,-708.70),vec2(619.28,-711.10),161.053,wp49);
+   float side49=sqrt(wp49.x),s49=wp49.y;
+   float fade49=smoothstep(0.,6.,min(s49,171.609-s49));
+   float patch49=rd30*fade49*(1.-smoothstep(3.6,4.55,side49));
+   float line49=band30(mod(s49+1.41,6.8)-3.4,1.42,aa30)*band30(side49,.064,aa30)*min(1.,.064/aa30);
+   if(patch49>pick31.w)pick31=vec4(side49,3.15,line49*.86,patch49);
+  }
+
   // Jiayuan crossing and the railway viaduct
   if(place.x>594.43&&place.x<846.57&&place.z>-848.57&&place.z<-702.43){
    vec2 wp31=vec2(1e8,0.);
@@ -429,6 +445,48 @@ export const localStreet30 = [
    
    if(patch31>pick31.w)pick31=vec4(side31,3.46,ink31*0.86,patch31);
    rim31=max(rim31,outer31*patch31);
+   }
+  }
+
+  // 2A: continue the bus carriageway through the broken raster paint, then
+  // keep the stone island and the riverside service lane separate.
+  if(place.x>-70.&&place.x<166.&&place.z>-13.&&place.z<139.4){
+   vec2 wp49=vec2(1.e8,0.);
+   segment31(place.xz,vec2(-65.00,134.40),vec2(-25.00,126.10),0.000,wp49);
+   segment31(place.xz,vec2(-25.00,126.10),vec2(5.00,119.60),40.852,wp49);
+   segment31(place.xz,vec2(5.00,119.60),vec2(24.00,113.40),71.548,wp49);
+   segment31(place.xz,vec2(24.00,113.40),vec2(35.00,109.80),91.534,wp49);
+   segment31(place.xz,vec2(35.00,109.80),vec2(50.00,103.60),103.108,wp49);
+   segment31(place.xz,vec2(50.00,103.60),vec2(60.00,98.10),119.339,wp49);
+   segment31(place.xz,vec2(60.00,98.10),vec2(72.00,90.60),130.752,wp49);
+   segment31(place.xz,vec2(72.00,90.60),vec2(85.00,81.10),144.903,wp49);
+   segment31(place.xz,vec2(85.00,81.10),vec2(100.00,65.90),161.004,wp49);
+   segment31(place.xz,vec2(100.00,65.90),vec2(110.00,60.00),182.359,wp49);
+   segment31(place.xz,vec2(110.00,60.00),vec2(115.00,55.40),193.970,wp49);
+   segment31(place.xz,vec2(115.00,55.40),vec2(145.00,14.50),200.764,wp49);
+   segment31(place.xz,vec2(145.00,14.50),vec2(161.00,-8.00),251.487,wp49);
+   float side49=sqrt(wp49.x),s49=wp49.y;
+   float fade49=smoothstep(0.,6.,min(s49,279.096-s49));
+   float full49=smoothstep(4.,17.,place.x)*(1.-smoothstep(52.,63.,place.x));
+   float width49=3.16+.81*full49;
+   float patch49=max(rd30,band30(side49,width49,aa30))*fade49*(1.-smoothstep(4.1,4.52,side49));
+   float line49=band30(mod(s49+1.41,6.8)-3.4,1.42,aa30)*band30(side49,.064,aa30)*min(1.,.064/aa30);
+   if(patch49>pick31.w)pick31=vec4(side49,width49,line49*.86,patch49);
+   if(road&&place.x>48.&&place.x<116.){
+    vec2 lane49=vec2(1.e8,0.);
+   segment31(place.xz,vec2(49.00,97.90),vec2(55.00,94.40),0.000,lane49);
+   segment31(place.xz,vec2(55.00,94.40),vec2(65.00,86.60),6.946,lane49);
+   segment31(place.xz,vec2(65.00,86.60),vec2(80.00,78.20),19.628,lane49);
+   segment31(place.xz,vec2(80.00,78.20),vec2(90.00,67.40),36.820,lane49);
+   segment31(place.xz,vec2(90.00,67.40),vec2(105.00,52.00),51.539,lane49);
+   segment31(place.xz,vec2(105.00,52.00),vec2(110.00,48.30),73.037,lane49);
+   segment31(place.xz,vec2(110.00,48.30),vec2(115.00,44.70),79.257,lane49);
+    float edge49=sqrt(lane49.x);
+    float sideInk49=band30(mod(lane49.y+1.41,6.8)-3.4,1.42,aa30)*band30(edge49,.064,aa30)*min(1.,.064/aa30);
+    float apron49=smoothstep(50.,55.,place.x)*(1.-smoothstep(109.,115.,place.x));
+    sideInk49*=smoothstep(83.,90.,place.x)*(1.-smoothstep(104.,108.,place.x));
+    float fill49=rd30*apron49*(1.-smoothstep(3.86,4.51,edge49));
+    if(fill49>pick31.w)pick31=vec4(edge49,3.25,sideInk49*.86,fill49);
    }
   }
 

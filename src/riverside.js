@@ -174,3 +174,32 @@ export function timber(mesh,season){
   `)
  }
 }
+
+// Use the ribbon's unwrapped metres, including the outer radius of the bends.
+// Draw the lane paint in the asphalt pass so the two surfaces cannot fight.
+export function laneFinish49(m,total){
+ m.customProgramCacheKey=()=> 'riverLane49'
+ m.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 metres49=(vMapUv-vec2(.5,0.))*vec2(18.,4.896);
+   vec2 aa49=clamp(.56*fwidth(metres49),vec2(.001),vec2(.68));
+   float d49=abs(metres49.x),s49=metres49.y;
+   vec2 chip49=texture2D(map,vec2(.5,.0)+vec2(metres49.x*.039,s49*.051)).rg;
+   float grit49=texture2D(map,vec2(.5,.0)+vec2(metres49.x*.049,s49*.672)).r;
+   if(d49<3.46){
+    float gutter49=smoothstep(2.92,3.46,d49);
+    float tyre49=1.-smoothstep(.02,.26,abs(abs(d49-1.73)-.81));
+    float dust49=.16*(chip49.r-.75)+.24*(grit49-.75);
+    diffuseColor.rgb*=1.+dust49-.08*tyre49-.07*gutter49;
+    float dash49=1.-smoothstep(1.42-aa49.y,1.42+aa49.y,abs(mod(s49+1.41,6.8)-3.4));
+    float stripe49=(1.-smoothstep(.064-aa49.x,.064+aa49.x,d49))*min(1.,.064/aa49.x);
+    float ink49=dash49*stripe49*smoothstep(1.,3.,s49)*smoothstep(1.,3.,${total.toFixed(3)}-s49);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.755,.514,.151),ink49*clamp(.76+.66*dust49,.55,.91));
+   }else if(d49>3.855&&d49<5.57){
+    float dirt49=1.-smoothstep(.0,.18,min(d49-3.855,5.57-d49));
+    diffuseColor.rgb*=1.+.17*(grit49-.76)-.19*dirt49;
+   }
+  `)
+ }
+}

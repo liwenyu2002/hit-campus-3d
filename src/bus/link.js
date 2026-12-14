@@ -1,4 +1,4 @@
-import {riparian} from '../riverside.js'
+import {riparian,laneFinish49} from '../riverside.js'
 import * as T from 'three'
 const raw=[[827,-838.7],[831.5,-841.9],[841.32,-843.96],[872.638,-850.149],[881.309,-854.654],[888.762,-858.9],[893.332,-865.26],[897.605,-873.337],[900,-883.33],[908.805,-920.068],[911.235,-926.624],[914.172,-931.29],[918.681,-935.685],[931.865,-945.05]]
 // OSM 674131964, XZ in district 0. A shared verge covers both scene transitions.
@@ -128,7 +128,7 @@ export function addLink(root,i){
   const rim=Math.min(...bridges34.map(b=>Math.abs((p.x-b.x)*b.t-(p.z-b.z)*b.c)-b.w))
   const ambient=1-.17*Math.min(1,Math.max(0,(2-rim)/4))
   strip(a,p,-3.46,.012,3.46,.012,0x636569,1.29*ambient)
-  if(s>3&&s<total-2&&j%20<9)strip(a,p,-.062,.020,.062,.020,0xd2a144,.89+.09*rng())
+  if(s>3&&s<total-2&&j%20<9)rng() // preserve the seeded pavement pattern
   for(const h of [-1,1]){
    strip(a,p,h*3.46,.012,h*3.66,.012,0x454749)
    strip(a,p,h*3.66,.012,h*3.66,.126,0x867f77)
@@ -150,6 +150,7 @@ export function addLink(root,i){
  g.computeVertexNormals();g.computeBoundingSphere()
  const m=new T.Mesh(g,new T.MeshStandardMaterial({map,vertexColors:true,roughness:.87,side:T.DoubleSide}))
  m.name='衔接道路 · 行车道与步道'
+ laneFinish49(m.material,total)
  m.receiveShadow=true;group.add(m)
 
  // Reuse each bark/crown pair once per species. Both sides of the campus
