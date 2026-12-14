@@ -20,7 +20,7 @@ float joint30(vec2 p, vec2 unit, float stagger, float edge, float width, out flo
  vec2 d=(.5-abs(fract(f)-.5))*unit;
  float fade=1.-smoothstep(.085*unit.y,.84*unit.y,width);
  seed=(hashRoom(floor(f)+vec2(41.61,72.83))-.5)*fade;
- float aa=clamp(width*.46,.00057,edge*4.);
+ float aa=max(width*.5,.00057);
  return band30(min(d.x,d.y),edge,aa)*min(1.,edge/aa)*fade;
 }
 float rect30(vec2 p, vec2 extent, float aa){

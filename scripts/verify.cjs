@@ -143,7 +143,7 @@ const esbuild = require('esbuild')
 const checks = {}
 const compiled = esbuild.buildSync({
  stdin:{contents:`export * from './src/renewal46.js'; export * from './src/relief.js';export * from './src/gate42.js'
- export * from './src/shops42.js';export * from './src/arena42.js'`,resolveDir:process.cwd()},
+ export * from './src/shops42.js';export * from './src/arena42.js'; export * from './src/chunks48.js'`,resolveDir:process.cwd()},
  platform:'node',format:'cjs',external:['three'],bundle:true,write:false
 })
 require('node:vm').runInNewContext(compiled.outputFiles[0].text, {module:checks,require})
@@ -228,6 +228,46 @@ for(const [district,rows] of grids.entries()){
  }
 }
 console.log('Verified packed terrain elevations for the flight shader.')
+
+// No grid-boundary omissions, including overhanging objects and shifted peers.
+{
+ const bounds=new Float32Array(4*110)
+ for(let j=0;j<110;j++)bounds.set([j*3-154,2*j%13,11*j%90-45,j%7+.1],4*j)
+ const cells=terrain.instanceCells(bounds),seen=new Set()
+ const camera=new three.PerspectiveCamera(68,1.6,.3,250)
+ camera.position.set(5,13,20);camera.lookAt(-23,4,-29);camera.updateMatrixWorld()
+ const view=new three.Frustum().setFromProjectionMatrix(new three.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+ for(const c of cells){
+  const mask=terrain.planeMask(view.planes,c.x,c.y,c.z,c.w,c.h,c.d)
+  for(const j of c.rows){
+   assert(!seen.has(j));seen.add(j)
+   const s=new three.Sphere(new three.Vector3().fromArray(bounds,4*j),bounds[4*j+3])
+   if(view.intersectsSphere(s))assert.notEqual(mask,-1)
+   if(mask===0)assert(view.planes.every(p=>p.distanceToPoint(s.center)>=s.radius))
+  }
+ }
+ assert.equal(seen.size,110)
+ const g=new three.BufferGeometry(),owner=new three.Mesh(g)
+ const points=[],faces=[]
+ for(let k=0;k<3;k++){
+  const x=k===1?330:0
+  points.push(x,0,-10,x+1,0,-10,x,1,-10)
+  for(let j=0;j<4224;j++)faces.push(k*3,k*3+1,k*3+2)
+ }
+ g.setAttribute('position',new three.Float32BufferAttribute(points,3));g.setIndex(faces)
+ terrain.preparePackets(g,owner)
+ const alt=terrain.visiblePackets(g,view.planes,owner.matrixWorld,owner).alt
+ assert.equal(alt.index,g.index)
+ assert.equal(alt.groups.length,2)
+ assert.equal(alt.groups[0].start,0)
+ assert.equal(alt.groups[1].start+alt.groups[1].count,g.index.count)
+ terrain.visiblePackets(g,view.planes,new three.Matrix4().makeTranslation(950,0,0),owner)
+ assert.equal(alt.groups.length,0)
+ assert.equal(g.groups.length,0)
+ g.dispose()
+ assert.equal(terrain.visiblePackets(g,view.planes,owner.matrixWorld,owner),null)
+}
+console.log('Verified spatial culling, draw ranges and shared buffers.')
 
 // Old and new states share the same asset pool but switch independently.
 const sites=terrain.renewalSites46

@@ -35,7 +35,7 @@ export function campusFinishes(i){
     // recede before their projected size falls below one pixel.
     vec2 aggregate=place.xz*90.;
     float stone=hashRoom(floor(aggregate))-.5;
-    float resolve=1.-smoothstep(.004,.023,fp27);
+    float resolve=1.-smoothstep(.003,.011,fp27);
     float rock=mix(chip31,stone,.36*resolve);
     float chips=.57*rock+.29*sand31+.204*cut31+.11*(relief31.a-.93);
     vec3 body=vec3(.939,.959,.972)*(1.+chips-.13*pits-.065*rut);

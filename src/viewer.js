@@ -1,3 +1,4 @@
+import {instanceCells,planeMask,preparePackets,visiblePackets} from './chunks48.js'
 import {removeTrackPaint,trackFinish,trackHelpers} from './trackFinish.js'
 import {renewal46,renewalSites46,siteAt47,siteName47,restored47,progress47,toggle47,frame47,pick47} from './renewal46.js'
 import {arena42,arenaHeight42,arenaLevel42,arenaRoute42} from './arena42.js'
@@ -1222,8 +1223,12 @@ function captureProbe(){
  // Keep the previous complete cube for one extra frame on a shadow refresh.
  // This avoids drawing two heavy views on the same vertical-sync interval.
  if(rolling34&&renderer.shadowMap.needsUpdate)return
- const rise34=rolling34&&flying?THREE.MathUtils.clamp(next.y*.17,2.39,38):2.39
- if(same34&&!pendingCube34&&Math.abs(probeState.p.y-next.y)<rise34&&probeState.p.distanceTo(next)<Math.max(radius14,rise34*1.35))return
+ // In clear air, reflected scenery moves slowly. Keep the 384px faces and
+ // cadence near walls. Refresh all six directions on settling or entering a room.
+ const air=rolling34&&flying?THREE.MathUtils.smoothstep(cam.near,.3,2.6):0
+ const rise34=rolling34&&flying?THREE.MathUtils.clamp(next.y*(.17+.14*air),2.39,48):2.39
+ const span48=Math.max(radius14,rise34*(1.35+1.65*air))
+ if(same34&&!pendingCube34&&Math.abs(probeState.p.y-next.y)<rise34&&probeState.p.distanceTo(next)<span48)return
  if(!capture)capture=new THREE.WebGLCubeRenderTarget(mob?192:384,{type:THREE.UnsignedByteType,generateMipmaps:true,minFilter:THREE.LinearMipMapLinearFilter})
  if(rolling34){
   if(!backCube34)backCube34=new THREE.WebGLCubeRenderTarget(384,{type:THREE.UnsignedByteType,generateMipmaps:true,minFilter:THREE.LinearMipMapLinearFilter})
@@ -1366,7 +1371,8 @@ async function district(i,root){
     float snow=smoothstep(.088,.202,diffuseColor.r);
     float edge=1.-smoothstep(.04,.22,abs(diffuseColor.g-diffuseColor.r));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.663,.756),(.123+.593*snow)*winterBlock);
-    float sparkle=(hashTown(floor(townPoint.xz*1.99))-.5)*.032;
+    vec2 townPx48=fwidth(townPoint.xz);
+    float sparkle=(hashTown(floor(townPoint.xz*1.99))-.5)*.032*(1.-smoothstep(.16,.5,max(townPx48.x,townPx48.y)));
     float seam=smoothstep(0.,13.,meters);
     diffuseColor.rgb*=1.+sparkle;
     diffuseColor.rgb*=1.-.204*(1.-seam)*smoothstep(.13,.28,diffuseColor.g);
@@ -2026,7 +2032,11 @@ function detail(mat,i,special=''){
     if(lawn39>.44)layer=2.;
   }
   `:''}
-  float px30=clamp(max(length(dFdx(place.xz)),length(dFdy(place.xz))),.001,.85);
+  // Derive the continuous surface before material IDs change scale at kerbs.
+  // Rotate both footprint axes with each texture to keep anisotropic mips stable.
+  vec2 gx27=dFdx(place.xz),gz27=dFdy(place.xz);
+  float fp27=max(.0001,max(length(gx27),length(gz27)));
+  float px30=clamp(fp27,.001,.85);
   float aa30=clamp(px30*.61,.012,.494);
   float rd30=smoothstep(-aa30,aa30,signed30.x);
   float sod30=smoothstep(-aa30,aa30,signed30.y)*(1.-rd30);
@@ -2045,11 +2055,11 @@ function detail(mat,i,special=''){
   if(tile&&base.r>base.b*1.162)id=1.;
   float size=grass?2.51:(tile?(id==1.?2.1:2.3):(brick?2.:4.04));
   vec2 st=place.xz/size;
-  vec2 dx=dFdx(st),dy=dFdy(st);
+  vec2 dx=gx27/size,dy=gz27/size;
   vec4 initial=textureGrad(clay,vec3(st,id),dx,dy);
   vec2 parallax=(initial.a-.5)*Vdir.xz*detailLevel/max(.32,facing)*(grass?.027:.007);
   st-=parallax;
-  vec4 anti=textureGrad(clay,vec3(st,id),dx,dy);
+  vec4 anti=detailLevel>0.?textureGrad(clay,vec3(st,id),dx,dy):initial;
   vec4 micro=textureGrad(grain,vec3(st,id),dx,dy);
   float age=texture(clay,vec3(mat2(.038,-.035,.035,.038)*place.xz,0.)).r*1.92;
   float microAO=mix(1.,micro.a,grass?.79:.68);
@@ -2059,7 +2069,8 @@ function detail(mat,i,special=''){
     diffuseColor.rgb*=vec3(.556,.563,.588)*tone*(.73+.27*age);
     roughnessFactor=clamp(micro.b*.839,.54,.91);
   }else if(grass){
-    float damp=texture(clay,vec3(mat2(.104,-.067,.067,.104)*place.xz,4.)).g*2.62;
+    mat2 dampFrame48=mat2(.104,-.067,.067,.104);
+    float damp=textureGrad(clay,vec3(dampFrame48*place.xz,4.),dampFrame48*gx27,dampFrame48*gz27).g*2.62;
     float seed=hashRoom(floor(place.xz*.46));
     diffuseColor.rgb*=vec3(.412,.599,.346)*pow(tone,vec3(1.27))*mix(1.,damp,.66)*(.58+.42*age);
     roughnessFactor=.937;
@@ -2091,7 +2102,8 @@ function detail(mat,i,special=''){
     bounced*=vec3(.863,.961,.994);
     bounced+=vec3(1.,.889,.71)*pow(max(0.,dot(R,sunDir)),684.)*(1.-frost)*(1.-night)*1.8;
     `:`
-    vec2 ripples=texture(clay,vec3(place.xz*vec2(.12,.66),0.)).rg-.5;
+    vec2 rippleScale48=vec2(.12,.66);
+    vec2 ripples=textureGrad(clay,vec3(place.xz*rippleScale48,0.),gx27*rippleScale48,gz27*rippleScale48).rg-.5;
     bump+=ripples*.6;
     vec3 R=reflect(Vdir,normalize(vec3(bump.x*.45,1.,bump.y*.45)));
     diffuseColor.rgb=vec3(.024,.097,.113)+.14*ripples.r;
@@ -2113,10 +2125,11 @@ function detail(mat,i,special=''){
   }
   if(grass){
     // Coarse damp patches and finer dry strands in the same metric frame.
-    vec2 warp27=mat2(.795,-.606,.606,.795)*place.xz;
-    vec3 broad27=textureGrad(clay,vec3(warp27*.044,4.),dx*.111,dy*.111).rgb;
-    vec3 dry27=textureGrad(clay,vec3(mat2(.182,.244,-.244,.182)*place.xz,4.),dx*.767,dy*.767).rgb;
-    vec3 cut27=textureGrad(clay,vec3(warp27*1.24,4.),dx*3.11,dy*3.11).rgb;
+    mat2 grassFrame48=mat2(.795,-.606,.606,.795),dryFrame48=mat2(.182,.244,-.244,.182);
+    vec2 warp27=grassFrame48*place.xz,warpDx48=grassFrame48*gx27,warpDy48=grassFrame48*gz27;
+    vec3 broad27=textureGrad(clay,vec3(warp27*.044,4.),warpDx48*.044,warpDy48*.044).rgb;
+    vec3 dry27=textureGrad(clay,vec3(dryFrame48*place.xz,4.),dryFrame48*gx27,dryFrame48*gz27).rgb;
+    vec3 cut27=textureGrad(clay,vec3(warp27*1.24,4.),warpDx48*1.24,warpDy48*1.24).rgb;
     float growth27=clamp(1.12*broad27.g+.68*dry27.g,.36,1.16);
     float fleck27=clamp(1.+(cut27.g-.407)*1.62,.53,1.54);
     vec3 dye27=mix(vec3(1.12,.94,.74),vec3(.59,.88,1.03),smoothstep(.493,.865,growth27));
@@ -2152,7 +2165,7 @@ function detail(mat,i,special=''){
   vec2 axis13=vec2(delta13.x,max(.0,abs(delta13.y)-42.195));
   float lane13=length(axis13);
   bool rubber13=${i===1?'(lane13<46.7||(delta13.x< -36.21&&delta13.x> -46.67&&abs(delta13.y)<69.1))&&base.b>base.r*1.93':'lane13<47.25&&lane13>33.72&&base.r>base.g*1.48'};
-  vec2 gradU13=dFdx(place.xz),gradV13=dFdy(place.xz);
+  vec2 gradU13=gx27,gradV13=gz27;
   if(rubber13){
     vec2 coord13=place.xz*.5;
     vec2 ex13=gradU13*.5,ey13=gradV13*.5;
@@ -2176,7 +2189,8 @@ function detail(mat,i,special=''){
     vec4 fibre13=textureGrad(clay,vec3(pq13,4.),dx13,dy13);
     vec4 pad13=textureGrad(grain,vec3(pq13,4.),dx13,dy13);
     vec2 soft13=vec2(.286,-.172);
-    float cut13=textureGrad(clay,vec3(mat2(soft13,soft13.yx*vec2(-1.,1.))*place.xz,4.),gradU13*.34,gradV13*.34).g;
+    mat2 cutFrame48=mat2(soft13,soft13.yx*vec2(-1.,1.));
+    float cut13=textureGrad(clay,vec3(cutFrame48*place.xz,4.),cutFrame48*gradU13,cutFrame48*gradV13).g;
     float tint13=clamp(.754+(fibre13.g-.329)*1.714+cut13*.327,.47,1.43);
     float stitch13=abs(fract((delta13.y+55.15)/4.041)-.5);
     float seam13=smoothstep(.494,.499,stitch13)*(1.-smoothstep(.045,.277,length(gradV13)));
@@ -2202,7 +2216,7 @@ function detail(mat,i,special=''){
   `:''}
   ${i===0?`
     if(layer==6.){
-      vec2 du13=dFdx(place.xz),dv13=dFdy(place.xz);
+      vec2 du13=gx27*vec2(.715,1.174),dv13=gz27*vec2(.715,1.174);
       vec4 blade13=textureGrad(clay,vec3(place.xz*vec2(.715,1.174),4.),du13,dv13);
       vec4 rough13=textureGrad(grain,vec3(place.xz*vec2(.715,1.174),4.),du13,dv13);
       float stripe13=clamp(.82+1.43*(blade13.g-.341)+.12*age,.378,1.275);
@@ -2272,13 +2286,11 @@ function detail(mat,i,special=''){
     }
    }
   `:''}
-  // Metric asphalt and cut stone. Derivatives are evaluated before divergent branches.
-  vec2 gx27=dFdx(place.xz),gz27=dFdy(place.xz);
-  float fp27=max(.0001,max(length(gx27),length(gz27)));
+  // Metric asphalt and cut stone.
   float sharp27=1.-smoothstep(.026,.235,fp27);
   float grainScale27=1.-smoothstep(36.,132.,rangeM);
-  vec2 patch27=mat2(.061,.037,-.037,.061)*place.xz;
-  vec4 wear27=textureGrad(clay,vec3(patch27,10.),gx27*.071,gz27*.071);
+  mat2 wearFrame48=mat2(.061,.037,-.037,.061);
+  vec4 wear27=textureGrad(clay,vec3(wearFrame48*place.xz,10.),wearFrame48*gx27,wearFrame48*gz27);
   vec4 grit27=textureGrad(clay,vec3(place.xz*.861,6.),gx27*.861,gz27*.861);
   float broad27=clamp(wear27.r*1.69-.83,-.34,.34);
   float dust27=clamp(2.3*(grit27.g-.5),-.38,.38);
@@ -2420,9 +2432,10 @@ function detail(mat,i,special=''){
     float surround37=smoothstep(.03,.92,abs(signed30.y));
     vec3 paving37=vec3(1.);
     if(grass){
-     vec2 field37=mat2(.69,-.723,.723,.69)*place.xz;
-     float patch37=textureGrad(clay,vec3(field37*.053,4.),dx*.13,dy*.13).g;
-     float blade37=textureGrad(clay,vec3(field37*.58,4.),dx*1.45,dy*1.45).g;
+     mat2 fieldFrame48=mat2(.69,-.723,.723,.69);
+     vec2 field37=fieldFrame48*place.xz,fieldDx48=fieldFrame48*gx27,fieldDy48=fieldFrame48*gz27;
+     float patch37=textureGrad(clay,vec3(field37*.053,4.),fieldDx48*.053,fieldDy48*.053).g;
+     float blade37=textureGrad(clay,vec3(field37*.58,4.),fieldDx48*.58,fieldDy48*.58).g;
      vec3 straw37=mix(vec3(.879,1.,1.065),vec3(1.19,.946,.77),smoothstep(.18,.69,patch37+.19*(1.-surround37)));
      paving37=straw37*(.864+.136*surround37)*clamp(.51+.46*patch37+.74*blade37,.73,1.32);
     }else if(road){
@@ -2853,12 +2866,14 @@ function detail(mat,i,special=''){
     }
   `:''}
   float id=(bark>.5?7.:(masonry>.5?5.:((roof||tint<.23)?3.:6.)));
-  vec2 uv=local/(id==7.?1.32:(id==5.?1.44:(id==6.?1.48:2.3)));
-  vec2 dx=dFdx(uv),dy=dFdy(uv);
+  float uvSize48=id==7.?1.32:(id==5.?1.44:(id==6.?1.48:2.3));
+  vec2 uv=local/uvSize48;
+  vec2 localDx48=dFdx(local),localDy48=dFdy(local);
+  vec2 dx=localDx48/uvSize48,dy=localDy48/uvSize48;
   vec4 rough=textureGrad(grain,vec3(uv,id),dx,dy);
   vec4 rock=textureGrad(clay,vec3(uv,id),dx,dy);
   vec2 shift=(rock.a-.5)*vec2(dot(tu,Vdir),dot(tv,Vdir))*.009*detailLevel/max(.38,facing);
-  vec4 closeRock=textureGrad(clay,vec3(uv-shift,id),dx,dy);
+  vec4 closeRock=detailLevel>0.?textureGrad(clay,vec3(uv-shift,id),dx,dy):rock;
   float sheen=1.-glass;
   float ratio=lum(closeRock.rgb)/(id==7.?.219:id==5.?.438:id==6.?.507:.304);
   float weathering=texture(clay,vec3(local*vec2(.13,.043),6.)).g*2.;
@@ -2876,7 +2891,7 @@ function detail(mat,i,special=''){
   ${special==='tree'?`
    // Trunks absorb light under the canopy; suppress copper-toned highlights.
    metalnessFactor=0.;roughnessFactor=.93;glass=0.;
-   float fleck27=textureGrad(clay,vec3(local*vec2(2.64,.81),7.),dx*2.,dy*2.).g;
+   float fleck27=textureGrad(clay,vec3(local*vec2(2.64,.81),7.),localDx48*vec2(2.64,.81),localDy48*vec2(2.64,.81)).g;
    diffuseColor.rgb*=vec3(.971,.958,.923)*(.769+.95*fleck27);
    diffuseColor.rgb*=.64+.36*smoothstep(.04,.48,place.y);
   `:''}
@@ -2888,9 +2903,14 @@ function detail(mat,i,special=''){
   float unit=hashRoom(cell+floor(dot(place,N)*.51));
   vec2 wallUV=pane+vec2(dot(Vdir,tu),dot(Vdir,tv))*(.19+.17*unit)/max(.34,facing);
   vec2 ins=fract(wallUV);
-  float blind=smoothstep(.92,.99,cos(75.*ins.y))*.19;
-  float trim=step(.065,ins.x)*step(ins.x,.92);
-  float ceiling=step(.87,ins.y)*step(.14,ins.x)*step(ins.x,.87);
+  // Filter the room before wrapping. Once a slat is subpixel use its mean
+  // signal so small camera movements cannot turn the whole window on/off.
+  vec2 roomPx48=(abs(localDx48)+abs(localDy48))/vec2(3.62,3.45);
+  vec2 aa48=clamp(.5*roomPx48,vec2(.00035),vec2(.16));
+  float resolved48=1.-smoothstep(.18,.8,max(roomPx48.x,roomPx48.y));
+  float blind=mix(.018,smoothstep(.92,.99,cos(75.*ins.y))*.19,1.-smoothstep(.009,.042,roomPx48.y));
+  float trim=mix(.855,smoothstep(-aa48.x,aa48.x,min(ins.x-.065,.92-ins.x)),resolved48);
+  float ceiling=mix(.095,smoothstep(-aa48.y,aa48.y,ins.y-.87)*smoothstep(-aa48.x,aa48.x,min(ins.x-.14,.87-ins.x)),resolved48);
   float evening=night+twilight*.54;
   vec3 windowGlow=mix(vec3(1.,.569,.238),vec3(.95,.877,.733),step(.62,unit));
   float lightOn=smoothstep(.37,.5,unit)*(1.-smoothstep(.87,.995,unit));
@@ -2930,7 +2950,7 @@ function detail(mat,i,special=''){
   vec2 sideuv=vec2(mix(loc.z,loc.x,backPanel),loc.y);
   float lampRow=step(.079,loc.z)*step(loc.z,.875)*step(.475,abs(fract(loc.x*2.)-.5)*2.2);
   float lampLength=step(.211,fract(loc.z*2.))*step(fract(loc.z*2.),.83);
-  float litStrip=ceilingPanel*lampLength*lampRow;
+  float litStrip=ceilingPanel*mix(lampLength*lampRow,.28,smoothstep(.05,.25,max(halfWidth.x,halfWidth.y)));
   float borderLight=exp(-6.2*(1.-loc.y));
   float doorPanel=backPanel*step(.625,sideuv.x)*step(sideuv.x,.86)*step(sideuv.y,.701);
   float bookShelf=step(.161,sideuv.x)*step(sideuv.x,.573)*step(.061,sideuv.y)*step(sideuv.y,.59)*(backPanel+sidePanel)*step(.365,warm);
@@ -2938,7 +2958,7 @@ function detail(mat,i,special=''){
   float furnishing=max(max(doorPanel*.57,bookShelf*(.819-.129*step(.8,fract(sideuv.y*10.)))),darkMark*.676);
   float edge=max(.183,1.-.773*pow(1.-loc.z,3.));
   float down=step(1.-mix(.092,.64,hashRoom(bay+.113)),rp.y)*step(.769,u);
-  float mid=1.-smoothstep(.05,.132,max(halfWidth.x,halfWidth.y));
+  float mid=1.-smoothstep(.006,.024,halfWidth.y/max(boxWidth.y,.001));
   float louvre=down*(.51+.275*cos(rp.y*130.)*mid);
   float cap=step(.091,abs(fract(rp.x+.5)-.5))*step(.64,warm);
   float shut=step(rp.x,.132*cap)*.45;
@@ -2991,8 +3011,8 @@ function detail(mat,i,special=''){
    if(place.y<4.38&&abs(N.y)<.43&&abs(base.r-base.b)<.094&&tint>.17&&tint<.626){
      float raised12=smoothstep(.13,.41,tint)*(1.-smoothstep(3.65,4.38,place.y));
      vec2 wall12=local/vec2(2.83,3.622);
-     vec4 form12=textureGrad(clay,vec3(wall12,10.),dx*.509,dy*.405);
-     vec4 cement12=textureGrad(grain,vec3(wall12,10.),dx*.509,dy*.405);
+     vec4 form12=textureGrad(clay,vec3(wall12,10.),localDx48/vec2(2.83,3.622),localDy48/vec2(2.83,3.622));
+     vec4 cement12=textureGrad(grain,vec3(wall12,10.),localDx48/vec2(2.83,3.622),localDy48/vec2(2.83,3.622));
      float oxide12=clamp((lum(form12.rgb)-.417)*1.3+1.,.53,1.34);
      float pore12=.758+.242*cement12.a;
      diffuseColor.rgb*=mix(1.,oxide12*pore12*(1.-.127*splash),raised12);
@@ -5949,7 +5969,7 @@ function joinCars27(root,parent,rows){
    if(d2>limit*limit||d2>=best*best||!framed34(r))continue
    const {x,y,z}=r.p
    if(cover===undefined)cover=cover30(visibility30.get(root),eye)
-   if(cover&&behind30(cover,x,y+1,z,r.w34,1.03,r.d34))continue
+   if(cover&&behind30(cover,x,y+1+relief(active,x,z),z,r.w34,1.28,r.d34))continue
    const d=Math.sqrt(d2)
    if(blocked34(r.p,eye,d))continue
    best=d
@@ -6387,15 +6407,11 @@ function streetMode(){
   if(n.userData.city){
    n.visible=neighborhood.show
    for(let t of n.children)if(t.userData.roadTrees){
-    const b=t.boundingSphere
-    t.visible=!(period.value===3&&t.material.name.startsWith('枝叶'))&&(cam.position.y>22||cam.position.distanceTo(b.center)>b.radius+6.)
+    t.visible=!(period.value===3&&t.material.name.startsWith('枝叶'))
    }
   }
   if(n.isInstancedMesh&&(n.material.name.startsWith('枝叶')&&Number(n.material.name.slice(2))<6||/红花盆|校门盆花|校花坛|黄河路花钵|花柱/.test(n.name)))n.visible=period.value!==3
-  if(n.userData.bays){
-   const q=n.boundingSphere
-   n.visible=cam.position.distanceTo(q.center)-q.radius<(mode?144:380)
-  }
+  if(n.userData.bays)n.visible=true // probe hides trim, main view tests each window
  }
 }
 
@@ -6962,8 +6978,11 @@ function shadow(){
  if(fleet27)for(const update of fleet27)update(cam.position)
  let [x,y,z,d]=state
  let r=active===2&&x>340&&z< -241?128:88
- if(flying&&y>24){
-  r=Math.max(r,y>480?933:y>232?605:y>148?488:y>83?320:y>46?212:138)
+ // Don't switch back and forth between two shadow grids near a boundary.
+ const prev=shadowfocus[0]||0
+ const above=(limit,size)=>y>limit-(prev>=size?Math.min(6,limit*.06):0)
+ if(flying&&above(24,138)){
+  r=Math.max(r,above(480,933)?933:above(232,605)?605:above(148,488)?488:above(83,320)?320:above(46,212)?212:138)
   const ahead=THREE.MathUtils.clamp(-Math.sin(state[5]*D)+.5,.45,1)
   x-=Math.sin(state[4]*D)*r*.38*ahead;z-=Math.cos(state[4]*D)*r*.38*ahead
  }
@@ -7115,12 +7134,20 @@ const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
   }
 
   vec3 bloom=textureLod(glint,coord,.55).rgb*.38+textureLod(glint,coord,1.98).rgb*.363+textureLod(glint,coord,3.74).rgb*.257;
-  vec3 edge=texture2D(colr,coord+vec2(pix.x,0.)).rgb+texture2D(colr,coord-vec2(pix.x,0.)).rgb+
-   texture2D(colr,coord+vec2(.0,pix.y)).rgb+texture2D(colr,coord-vec2(.0,pix.y)).rgb;
-  // Keep specular highlights until the final display transform.
-  vec3 sharpen=c.rgb-edge*.25;
+  vec3 east48=texture2D(colr,coord+vec2(pix.x,0.)).rgb;
+  vec3 west48=texture2D(colr,coord-vec2(pix.x,0.)).rgb;
+  vec3 north48=texture2D(colr,coord+vec2(0.,pix.y)).rgb;
+  vec3 south48=texture2D(colr,coord-vec2(0.,pix.y)).rgb;
+  // Only damp isolated subpixel peaks. A continuous edge has at least one
+  // matching neighbour on each axis. Reuse the sharpening taps, including HDR.
+  vec3 sharpen=c.rgb-(east48+west48+north48+south48)*.25;
   float edgeWeight=1.-smoothstep(.042,.31,max(max(abs(sharpen.r),abs(sharpen.g)),abs(sharpen.b)));
-  tone+=clamp(sharpen*edgeWeight*mix(.323,.214,smoothstep(7.,105.,dist)),vec3(-.012),vec3(.012));
+  float small48=smoothstep(.034,.16,dist*param.w*2.*pix.y);
+  vec3 low48=min(min(east48,west48),min(north48,south48));
+  vec3 high48=max(max(east48,west48),max(north48,south48));
+  vec3 peak48=clamp(c.rgb,low48,high48)-c.rgb;
+  tone+=clamp(sharpen*edgeWeight*mix(.323,.214,smoothstep(7.,105.,dist))*(1.-.78*small48),vec3(-.012),vec3(.012));
+  tone=max(vec3(0.),tone+clamp(peak48,vec3(-.28),vec3(.28))*(.47*small48));
   tone+=bloom*(1.-min(tone,vec3(1.)))*(.036+.297*after+.096*warmth);
   vec2 vpos=2.*coord-1.;
   float day27=(1.-after)*(1.-warmth)*(1.-iced);
@@ -7345,9 +7372,9 @@ function lod28Index(g,type,level){
 // Motion pass only. Every occluding rectangle is an exact pair of triangles
 // of a solid double-sided surface, never a building footprint or a closed hull.
 const visibility30=new WeakMap(),identity30=new THREE.Matrix4()
-function prepare30(root){
+function prepare30(root,survey){
  if(!root||visibility30.has(root))return
- const state={walls:[],fixed:new WeakMap(),groups:new Map(),ready:false,key:0,lookup:new Array(1024),scores:new Float32Array(1024)}
+ const state={survey,walls:[],fixed:new WeakMap(),groups:new Map(),ready:false,key:0,lookup:new Array(1024),scores:new Float32Array(1024)}
  visibility30.set(root,state)
  const queue=[]
  root.traverseVisible(o=>{
@@ -7365,9 +7392,22 @@ function prepare30(root){
    const o=queue[queue.length-1],g=o.geometry,p=g.attributes.position.array,idx=g.index.array
    if(!cur){
     if(!g.boundingBox)g.computeBoundingBox()
+    preparePackets(g,o)
     const {min:a,max:b}=g.boundingBox
-    state.fixed.set(o,{x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,z:(a.z+b.z)*.5,
-     w:(b.x-a.x)*.5,h:(b.y-a.y)*.5,d:(b.z-a.z)*.5})
+    // Bound the entire bilinear terrain patch. Its extrema are at corners
+    // of the clipped 20m cells, even where a building crosses the river.
+    let lo=Infinity,hi=-Infinity
+    const x0=survey===2?10:0,z0=x0
+    for(let x=a.x;;x=Math.min(b.x,x0+20*(1+Math.floor((x-x0)/20)))){
+     for(let z=a.z;;z=Math.min(b.z,z0+20*(1+Math.floor((z-z0)/20)))){
+      const y=relief(survey,x,z)
+      lo=Math.min(lo,y);hi=Math.max(hi,y)
+      if(z>=b.z)break
+     }
+     if(x>=b.x)break
+    }
+    state.fixed.set(o,{x:(a.x+b.x)*.5,y:(a.y+b.y+lo+hi)*.5,z:(a.z+b.z)*.5,
+     w:(b.x-a.x)*.5,h:(b.y-a.y+hi-lo)*.5,d:(b.z-a.z)*.5})
    }
    if(o.material.name!=='建筑与景观'&&!o.material.name.startsWith('flat')){
     queue.pop()
@@ -7392,7 +7432,11 @@ function prepare30(root){
      else right|=1<<(side+(y===lo?0:1))
     }
     if((left|right)!==15||((left&right)!==6&&(left&right)!==9))continue
-    state.walls.push({ax,az,bx,bz,lo:lo+.04,hi:hi-.04,inv:1/Math.sqrt(len),obj:o,
+    // Only the common vertical span at both ends is guaranteed opaque.
+    const ha=relief(survey,ax,az),hb=relief(survey,bx,bz)
+    const bottom=lo+Math.max(ha,hb)+.05,top=hi+Math.min(ha,hb)-.05
+    if(top<=bottom)continue
+    state.walls.push({ax,az,bx,bz,lo:bottom,hi:top,inv:1/Math.sqrt(len),obj:o,
      nx:0,nz:0,dist:0,la:0,lb:0,ra:0,rb:0,up:0,down:0})
     cur+=3
    }
@@ -7410,13 +7454,14 @@ function bearing30(x,z){
  return x<0?2-t:t
 }
 function cover30(r,eye){
- if(!r?.ready||eye.y>50)return null
- if(r.x===eye.x&&r.y===eye.y&&r.z===eye.z)return r
- r.x=eye.x;r.y=eye.y;r.z=eye.z;r.key+=2
+ if(!r?.ready||eye.y>130)return null
+ const level=eye.y+relief(r.survey,state[0],state[2])
+ if(r.x===eye.x&&r.y===level&&r.z===eye.z)return r
+ r.x=eye.x;r.y=level;r.z=eye.z;r.key+=2
  const {lookup,scores}=r
  lookup.fill(null);scores.fill(0)
  for(const q of r.walls){
-  if(eye.y<=q.lo||eye.y>=q.hi||!q.obj.visible)continue
+  if(level<=q.lo||!q.obj.visible)continue
   let ax=q.ax-eye.x,az=q.az-eye.z,bx=q.bx-eye.x,bz=q.bz-eye.z
   let cross=ax*bz-az*bx
   if(cross<0){cross=-cross;const x=ax,z=az;ax=bx;az=bz;bx=x;bz=z}
@@ -7427,11 +7472,12 @@ function cover30(r,eye){
   const start=Math.floor(256*bearing30(ax,az))
   let end=Math.floor(256*bearing30(bx,bz))
   if(end<start)end+=1024
-  const score=(q.hi-q.lo)/(Math.sqrt(near2)+dist)
+  const above=Math.max(0,level-q.hi)
+  const score=(q.hi-q.lo)/(Math.sqrt(near2)+dist+4*above)
   q.nx=(bz-az)*q.inv;q.nz=(ax-bx)*q.inv;q.dist=dist
   const ai=1/Math.sqrt(ax*ax+az*az),bi=1/Math.sqrt(bx*bx+bz*bz)
   q.la=-az*ai;q.lb=ax*ai;q.ra=bz*bi;q.rb=-bx*bi
-  q.up=(q.hi-eye.y)/dist;q.down=(eye.y-q.lo)/dist
+  q.up=(q.hi-level)/dist;q.down=(level-q.lo)/dist
   for(let i=start;i<=end;i++){
    const j=i&1023
    if(scores[j]<score){lookup[j]=q;scores[j]=score}
@@ -7443,8 +7489,10 @@ function behind30(r,x,y,z,w,h,d){
  x-=r.x;y-=r.y;z-=r.z
  const q=r.lookup[Math.floor(256*bearing30(x,z))&1023]
  if(!q)return false
- const far=x*q.nx+z*q.nz-w*Math.abs(q.nx)-d*Math.abs(q.nz)-.09
- return far>q.dist&&far*q.up>y+h+.06&&far*q.down>h-y+.06&&
+ const centre=x*q.nx+z*q.nz,span=w*Math.abs(q.nx)+d*Math.abs(q.nz)+.09
+ const near=centre-span
+ // From above a roof, the far edge of the box is hardest to hide.
+ return near>q.dist&&(q.up<0?centre+span:near)*q.up>y+h+.06&&near*q.down>h-y+.06&&
    x*q.la+z*q.lb>w*Math.abs(q.la)+d*Math.abs(q.lb)+.09&&
    x*q.ra+z*q.rb>w*Math.abs(q.ra)+d*Math.abs(q.rb)+.09
 }
@@ -7488,7 +7536,7 @@ function merge30(state){
  }
 }
 
-function lod28Pack(o,eye,cover){
+function lod28Pack(o,eye,cover,base,shadowPlanes,pixel){
  // Instance-level culling prevents far-off windows, trees and mechanical units
  // in one large batch from all being submitted when only a corner is visible.
  let r=lod28Batches.get(o)
@@ -7502,10 +7550,26 @@ function lod28Pack(o,eye,cover){
   for(let j=0;j<n;j++){
    o.getMatrixAt(j,m);m.premultiply(o.matrixWorld)
    sphere.copy(g.boundingSphere).applyMatrix4(m)
-   sphere.center.toArray(bounds,j*4);bounds[j*4+3]=sphere.radius
+   const k=j*4
+   sphere.center.toArray(bounds,k)
+   bounds[k+1]+=relief(active,bounds[k],bounds[k+2])
+   bounds[k+3]=sphere.radius
   }
   r={bounds,n,version:src.version,ids:new Int32Array(n).fill(-1),buf:new THREE.InstancedBufferAttribute(new Float32Array(n*16),16)}
   r.x34=tx;r.z34=tz
+  // A20 has ~18k instanced box trims. Keep the roofline, piers and broad
+  // panels, reject only strips narrower than a fraction of a projected pixel.
+  if(o.name==='A20 · 金属檐口与双窗收边'){
+   r.width=new Float32Array(n)
+   for(let j=0;j<n;j++){
+    o.getMatrixAt(j,m)
+    const e=m.elements,a=Math.hypot(e[0],e[1],e[2]),b=Math.hypot(e[4],e[5],e[6]),c=Math.hypot(e[8],e[9],e[10])
+    r.width[j]=a+b+c-Math.max(a,b,c)-Math.min(a,b,c)
+   }
+  }
+  // Preserve the artist's ordering for surfaces that blend with each other.
+  r.cells=o.material.transparent?null:instanceCells(bounds)
+  if(o.userData.bays)r.outside=new Uint8Array(n)
   r.cache30=new Uint32Array(n)
   if(color){
    r.colors=new THREE.InstancedBufferAttribute(new Float32Array(3*n),3).setUsage(THREE.DynamicDrawUsage)
@@ -7514,29 +7578,61 @@ function lod28Pack(o,eye,cover){
   r.buf.setUsage(THREE.DynamicDrawUsage);lod28Batches.set(o,r)
  }
  let count=0,near=Infinity,first=n,last=-1
- const {bounds:b,ids,buf}=r,planes=lod28View.planes
- outer:for(let j=0;j<n;j++){
-  const k=4*j,x=b[k],y=b[k+1],z=b[k+2],radius=b[k+3]
-  for(let t=0;t<6;t++){
-   const P=planes[t],N=P.normal
-   if(x*N.x+y*N.y+z*N.z+P.constant< -radius-.55)continue outer
-  }
-  const dx=eye.x-x,dy=eye.y-y,dz=eye.z-z
-  near=Math.min(near,Math.sqrt(dx*dx+dy*dy+dz*dz)-radius)
-  if(cover){
-   let code=r.cache30[j]
-   if(code<cover.key)r.cache30[j]=code=cover.key+Number(behind30(cover,x,y,z,radius,radius,radius))
-   if(code>cover.key)continue
-  }
-  if(ids[count]!==j){
-   if(color){
-    const a=color.array,d=r.colors.array
-    d[count*3]=a[j*3];d[count*3+1]=a[j*3+1];d[count*3+2]=a[j*3+2]
+ const {bounds:b,ids,buf,cells}=r,planes=lod28View.planes
+ const trim=o.userData.bays,reach=trim?THREE.MathUtils.clamp(.28/pixel,220,500):0
+ const ranges=cells?.length||1
+ for(let ci=0;ci<ranges;ci++){
+  const c=cells?.[ci]
+  // Nearest distance is independent of view direction and shadow refresh.
+  // When a chunk is fully inside, all of its rows skip the six plane tests.
+  let mask=63
+  if(c){
+   const dx=Math.max(Math.abs(c.x-eye.x)-c.w,0)
+   const dy=Math.max(Math.abs(c.y-base-eye.y)-c.h,0)
+   const dz=Math.max(Math.abs(c.z-eye.z)-c.d,0)
+   const d=Math.sqrt(dx*dx+dy*dy+dz*dz)
+   near=Math.min(near,d)
+   if(trim&&d>reach+41)continue
+   mask=planeMask(planes,c.x,c.y-base,c.z,c.w,c.h,c.d)
+   if(shadowPlanes&&mask!==0&&planeMask(shadowPlanes,c.x,c.y,c.z,c.w,c.h,c.d)!==-1)mask=0
+   if(mask===-1)continue
+   if(cover&&behind30(cover,c.x,c.y,c.z,c.w,c.h+2,c.d))continue
+  }else if(shadowPlanes)mask=0
+  const rows=c?.rows,size=rows?.length||n
+  outer:for(let i=0;i<size;i++){
+   const j=rows?rows[i]:i
+   const k=4*j,x=b[k],y=b[k+1]-base,z=b[k+2],radius=b[k+3]
+   if(!c||trim||r.width){
+    const dx=eye.x-x,dy=eye.y-y,dz=eye.z-z
+    const d=Math.sqrt(dx*dx+dy*dy+dz*dz)-radius
+    if(!c)near=Math.min(near,d)
+    if(r.width&&r.width[j]<pixel*d*.32)continue
+    // Stagger the tiny trim cutoff. The underlying facade remains continuous.
+    if(trim){
+     r.outside[j]=d>reach+(j*31%41)-(r.outside[j]?8:0)
+     if(r.outside[j])continue
+    }
    }
-   ids[count]=j;first=Math.min(first,count);last=count
-   for(let k=0;k<16;k++)buf.array[count*16+k]=src.array[j*16+k]
+   if(mask)for(let t=0;t<6;t++){
+    if(!(mask&(1<<t)))continue
+    const P=planes[t],N=P.normal
+    if(x*N.x+y*N.y+z*N.z+P.constant< -radius-.65)continue outer
+   }
+   if(cover&&radius<60){
+    let code=r.cache30[j]
+    if(code<cover.key)r.cache30[j]=code=cover.key+Number(behind30(cover,x,b[k+1],z,radius,radius+Math.max(.65,radius*.2),radius))
+    if(code>cover.key)continue
+   }
+   if(ids[count]!==j){
+    if(color){
+     const a=color.array,d=r.colors.array
+     d[count*3]=a[j*3];d[count*3+1]=a[j*3+1];d[count*3+2]=a[j*3+2]
+    }
+    ids[count]=j;first=Math.min(first,count);last=count
+    for(let k=0;k<16;k++)buf.array[count*16+k]=src.array[j*16+k]
+   }
+   count++
   }
-  count++
  }
  // The GPU may skip a packed attribute for several frames when every
  // instance is visible. Keep its entire pending span until Three uploads it.
@@ -7553,40 +7649,48 @@ function lod28Pack(o,eye,cover){
   }
   upload(buf);if(color)upload(r.colors)
  }
- if(count<n){o.count=count;o.instanceMatrix=buf;if(color)o.instanceColor=r.colors}
+ if(cells||count<n){o.count=count;o.instanceMatrix=buf;if(color)o.instanceColor=r.colors}
  return near
 }
-function lod28(model,cam,active,mode,quality){
+function lod28(model,view48,active,mode,quality){
  // Restore immediately after the colour pass. No visibility settings from one
  // camera or season can leak into the next probe, still sample or shadow pass.
  for(const r of lod28Restore){
   const o=r.o
   o.geometry=r.geometry;o.visible=true
+  if(r.material48)o.material=r.material48
   if(r.grass)o.geometry.setDrawRange(r.start,r.range)
   if(o.isInstancedMesh){o.instanceMatrix=r.matrix;o.count=r.count;o.instanceColor=r.color30}
  }
  lod28Restore.length=0
- if(!model||quality===0||renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate)return
- lod28View.setFromProjectionMatrix(lod28VP.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
- const eye=cam.position,scale=THREE.MathUtils.clamp(Math.tan(cam.fov*Math.PI/360)*1.94,.4,1.3)
- // A negative tier keeps every vertex and all original indices, including
- // grass and near silhouettes. Only reject fully occluded or offscreen items.
+ if(!model||quality===0)return
+ const shadowPass=renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate
+ if(shadowPass&&quality>0)return
+ const base=relief(active,state[0],state[2])
+ if(shadowPass){sun.updateMatrixWorld();sun.shadow.updateMatrices(sun)}
+ const light=shadowPass?sun.shadow.getFrustum():null
+ lod28View.setFromProjectionMatrix(lod28VP.multiplyMatrices(view48.projectionMatrix,view48.matrixWorldInverse))
+ const eye=view48.position,scale=THREE.MathUtils.clamp(Math.tan(view48.fov*Math.PI/360)*1.94,.4,1.3)
+ // Negative tiers keep full-resolution shading, grass and near silhouettes.
  const exact34=quality<0
- const rec30=visibility30.get(model),cover=cover30(rec30,eye)
+ const probe48=view48!==cam
+ const pixel=Math.tan(view48.fov*D*.5)*2/(probe48?384:canvas.height)
+ const rec30=visibility30.get(model),cover=shadowPass||probe48?null:cover30(rec30,eye)
  // The other district has its own distant meshes already. Use the active
  // walls against world-space bounds and never decimate those meshes twice.
  const peer34=linked34()?cache[2-active]:null
  const submit34=(root,remote)=>root.traverseVisible(o=>{
   if(!o.isMesh||o.userData.archive47)return
   const g=o.geometry,name=o.name,tag=o.userData
+  const caster=light&&o.castShadow&&light.intersectsObject(o)
   if(remote&&o.frustumCulled){
-   if(!lod28View.intersectsObject(o))return
+   if(!caster&&!lod28View.intersectsObject(o))return
    if(cover&&!tag.mobileCar){
     const bounds=o.isInstancedMesh?o.boundingSphere:g.boundingSphere
     if(bounds){
      const b=lod28Sphere.copy(bounds).applyMatrix4(o.matrixWorld)
      const r=b.radius+.45
-     if(behind30(cover,b.center.x,b.center.y,b.center.z,r,r,r)){
+     if(behind30(cover,b.center.x,b.center.y,b.center.z,r,r+20,r)){
       lod28Restore.push({o,geometry:g,matrix:o.instanceMatrix,color30:o.instanceColor,count:o.count})
       o.visible=false;return
      }
@@ -7604,13 +7708,20 @@ function lod28(model,cam,active,mode,quality){
   if(!o.isInstancedMesh){
    if(!exact34&&name.startsWith('道路 · 铸铁')&&eye.y>42){lod28Restore.push({o,geometry:g});o.visible=false;return}
    const b=!remote&&cover?.fixed.get(o)
-   if(b&&behind30(cover,b.x,b.y,b.z,b.w,b.h,b.d)){
+   if(b&&behind30(cover,b.x,b.y,b.z,b.w,b.h+.5,b.d)){
     lod28Restore.push({o,geometry:g});o.visible=false
+   }else if(!caster&&g.index?.count>=18000&&lod28View.intersectsObject(o)){
+    const packet=visiblePackets(g,lod28View.planes,o.matrixWorld,o)
+    if(packet){
+     lod28Restore.push({o,geometry:g,material48:o.material})
+     if(!packet.alt.groups.length)o.visible=false
+     else{o.geometry=packet.alt;o.material=packet.materials}
+    }
    }
    return
   }
   if(tag.mobileCar||!o.count||!g.index||g.index.count*o.count<600||
-     !remote&&o.frustumCulled&&!lod28View.intersectsObject(o))return
+     !remote&&!caster&&o.frustumCulled&&!lod28View.intersectsObject(o))return
   const tree=tag.roadTrees||tag.treeStyle!==undefined
   const leaf=o.material.name.startsWith('枝叶')
   const car=name.startsWith('校园车辆')||name.startsWith('和兴路车流')
@@ -7622,11 +7733,7 @@ function lod28(model,cam,active,mode,quality){
   lod28Restore.push(rec)
   let dist
   if(o.count>=3&&(!o.instanceColor||o.instanceColor.itemSize===3)){
-   dist=lod28Pack(o,eye,cover)
-   if(o.instanceColor){
-    const b=lod28Sphere.copy(o.boundingSphere).applyMatrix4(o.matrixWorld)
-    dist=eye.distanceTo(b.center)-b.radius
-   }
+   dist=lod28Pack(o,eye,cover,base,caster?light.planes:null,pixel)
    if(o.count===0){o.visible=false;return}
   }else{
    const b=lod28Sphere.copy(o.boundingSphere).applyMatrix4(o.matrixWorld)
@@ -7634,16 +7741,16 @@ function lod28(model,cam,active,mode,quality){
   }
   if(remote)return
   if(exact34){
-   // During flight, side branches or fixings smaller than a quarter pixel
-   // can bypass the vertex shader. Keep the original foliage silhouettes,
-   // foreground, framebuffer, lighting, post-process and 4x samples.
-   if(!perf28.moving||mode||leaf||car||g.index.count<60)return
-   const footprint=dist*Math.tan(cam.fov*D*.5)*2/canvas.height
-   const min=tree?.026:window?.006:.003
-   if(footprint*.25>min){
-    const tier=!window&&(tree?.069:.015)<footprint*.25?2:1
-    o.geometry=lod28Index(g,type,tier)
-   }
+   // Keep detail decisions identical for still, flying and shadow frames.
+   // Reflection faces have separate sampling footprints and no main-view history.
+   if(car||g.index.count<60)return
+   const px=dist*pixel
+   const prev=probe48?0:rec.tier48||0
+   const a=leaf?.17:tree?.098:window?.026:.014
+   const b=leaf||window?Infinity:tree?.27:.061
+   const tier=px>b*(prev===2?.83:1)?2:px>a*(prev?.83:1)?1:0
+   if(!probe48)rec.tier48=tier
+   if(tier)o.geometry=lod28Index(g,type,tier)
    return
   }
   const d=Math.max(dist,0)*scale
@@ -7665,7 +7772,7 @@ function lod28(model,cam,active,mode,quality){
  })
  submit34(model,false)
  if(peer34)submit34(peer34,true)
- merge30(rec30)
+ if(!shadowPass)merge30(rec30)
 }
 
 // The browser chooses the adapter. Query its own renderer string locally, with a
@@ -7794,13 +7901,48 @@ const quickMat28=new THREE.ShaderMaterial({
 })
 quick28.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),quickMat28))
 
+// Spend depth precision on the visible ground at altitude. Keep the original
+// close range in stairwells, below the tree canopy and beside roofs and walls.
+function flightNear48(x,y,z,fov){
+ const ray=Math.hypot(1,Math.hypot(1,cam.aspect)*Math.tan(fov*D*.5))
+ const close=Math.min(.13,.212/ray)
+ if(y>145&&flying)return Math.min(5,7.2/ray)
+ if(!flying||y<=17||!nav[active])return close
+ let space=Math.min(9,(y-17)*.14)
+ const limit=Math.ceil(space/2)+1
+ for(let a=-limit;a<=limit;a++)for(let b=-limit;b<=limit;b++){
+  const lateral=Math.max(0,2*Math.sqrt(a*a+b*b)-1.8)
+  if(lateral>=space)continue
+  const u=x+a*2,v=z+b*2
+  let roof=nav[active].obstacle(u,v)
+  if(!Number.isFinite(roof)){
+   // The chart ends near the first gate. Sample the companion campus or
+   // boundary block heights instead of interpreting the edge as a tall wall.
+   if(active!==1){
+    const k=2-active,X=u+east34(active,k),Z=v+south34(active,k)
+    if(contains(nav[k],X,Z))roof=nav[k].obstacle(X,Z)
+    else{
+     roof=passageFloor(active,u,v,neighborhood.show)
+     if(!Number.isFinite(roof))roof=nav[active].obstacle(
+      THREE.MathUtils.clamp(u,nav[active].x,nav[active].x+nav[active].w-.01),
+      THREE.MathUtils.clamp(v,nav[active].z,nav[active].z+nav[active].h-.01))
+     if(neighborhood.show)roof=Math.max(roof,ceiling37(active,u,v),ceiling37(k,X,Z))
+    }
+   }
+  }
+  const vertical=Math.max(0,y-roof-1.8)
+  space=Math.min(space,Math.sqrt(lateral*lateral+vertical*vertical))
+  if(space<=close)return close
+ }
+ return Math.max(close,Math.min(5,space*.8/ray))
+}
 function draw(input28=false){
  let [x,y,z,r,a,e,fov]=state;terrainView(active,x,z);a*=D;e*=D
  const proj=new V(Math.sin(a),0,Math.cos(a))
  cam.fov=fov
  const elevated=flying&&y>=32
  updateAltitude29()
- cam.near=y>90?Math.min(5,(y-85)*.025):Math.min(.13,.212/Math.hypot(1,Math.hypot(1,cam.aspect)*Math.tan(fov*D*.5)))
+ cam.near=flightNear48(x,y,z,fov)
  cam.far=state[1]>390?4950:3350
  cam.position.set(x,y,z);cam.rotation.order='YXZ';cam.rotation.set(e,a,0,'YXZ')
  sky.fog=new THREE.FogExp2(envs[period.value][7],[.00105,.00170,.00203,.00339][period.value]*(1-.43*THREE.MathUtils.smoothstep(y,12,180))*(active===1?1:1-.565*THREE.MathUtils.smoothstep(y,164,710)))
@@ -7818,10 +7960,10 @@ function draw(input28=false){
 
  const level28=perf28.begin(input28)
  riverVisible=!high&&!winter.value&&!shooting&&!level28&&!perf28.moving&&seesRiver(active,cam,86)
- if(model&&!visibility30.has(model))prepare30(model)
+ if(model&&!visibility30.has(model))prepare30(model,active)
  companion34()
- // Keep reflections consistent over the gesture. Recapture all six directions
- // at the final viewpoint, including for photos and panorama export.
+ // Moving reflections are committed as a complete cube. Re-evaluate the
+ // normal close-range capture threshold on stopping or exporting.
  if(!isSoft28&&(!level28||!probeState||probeState.i!==active||probeState.n!==period.value||probeState.mode!==mode))captureProbe()
  else {reflectFloor.value=-1000;mirrorMap.value=null}
  streetMode()
