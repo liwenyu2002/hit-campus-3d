@@ -8,6 +8,13 @@
 
 [一校区体育场](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-10-0)的跑道、排水槽、足球场和[风雨操场](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-11-0)的球线现已贴合地形。新版同步修正了小巴经过坡道时的车身抖动，片尾回到主楼时树冠随积雪消融保持完整。
 
+## v1.8.0 更新
+
+- 从[雪景正面](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-17-3)看校庆「106」的圆环、镂空和红白立片。另可查看[哈工大星](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-9-0)、[二校区红球](https://liwenyu2002.github.io/hit-campus-3d/#walk-1-1-0)和[雕塑影像依据](docs/雕塑参考.md)。
+- 核对[主楼塔冠与窗列](https://liwenyu2002.github.io/hit-campus-3d/#view-0-14-0)、[主楼北侧施工区](https://liwenyu2002.github.io/hit-campus-3d/#view-0-15-0)与[A20 暖廊楼梯](https://liwenyu2002.github.io/hit-campus-3d/#view-2-14-0)。施工部分按不同时点的照片近似还原，见[教学区与科学园记录](docs/教学区参考.md)。
+- 从西大直街看[神舟名邸](https://liwenyu2002.github.io/hit-campus-3d/#view-0-16-0)和[教化电子大世界](https://liwenyu2002.github.io/hit-campus-3d/#view-0-17-0)。楼高、楼背及部分店面按[街区影像与地图](docs/街区参考.md)估算。
+- 网页先载入所选校区的完整几何、通行数据和小尺寸贴图，进入后再补高清材质。包括漫游程序在内，首帧所需的数据约为一校区 10.17 MB、二校区 5.32 MB、科学园 7.46 MB，另计首页。手机切换二校区时可跳过仍在后台加载的相邻园区。单文件保留完整纹理，影片沿用 v1.7.1。
+
 ## 校园近景
 
 一校区可从[诚意楼主入口](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-89-0)绕到[北端玻璃外挂电梯](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-160-0)，再去繁荣街看[网信办 22 号楼](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-159-0)。搜索“网信办”和“综合楼”会分别定位到两栋楼。

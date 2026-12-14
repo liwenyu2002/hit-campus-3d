@@ -1,5 +1,53 @@
 // Runs inside the portable viewer's host. Only the network transport changes.
 let transfer
+// Start only the common bootstrap and the first part of the selected campus.
+// Keep pending requests alive across the home → iframe transition. No WebGL,
+// viewer execution, full-size textures or movie fetches on the landing page.
+const warm = new Map()
+function prime(district, entering) {
+  if(!/^[012]$/.test(district))district=0
+  const connection = navigator.connection
+  if(!entering && (document.hidden || connection?.saveData || /2g/.test(connection?.effectiveType))) return
+  const wanted = new Set()
+  for(const id of ['html1','starter','core'+district]){
+    for(const part of catalog[id].parts.slice(0,entering?undefined:1)){
+      const name=part[0]
+      wanted.add(name)
+      if(warm.has(name))continue
+      const controller=new AbortController()
+      const data=downloadPiece(part,{controller},true).catch(()=>null)
+      warm.set(name,{controller,data})
+    }
+  }
+  for(const [name,item] of warm)if(!wanted.has(name)){item.controller.abort();warm.delete(name)}
+}
+function warmHome(){
+  const link=frame?.contentDocument?.getElementById('go')
+  if(!link)return
+  const start=()=>{
+    if(page===0&&link.isConnected&&link.ownerDocument===frame?.contentDocument)prime(link.hash.split('-')[1]||0,false)
+  }
+  start()
+  new MutationObserver(start).observe(link,{attributeFilter:['href']})
+}
+function enterNetwork(n,h){
+  if(n===1) prime(h.split('-')[1]||0,true)
+  else {for(const item of warm.values())item.controller.abort();warm.clear()}
+}
+async function partData(part,job){
+  const pending=warm.get(part[0])
+  if(pending){
+    warm.delete(part[0])
+    const cancel=()=>pending.controller.abort()
+    job.controller.signal.addEventListener('abort',cancel,{once:true})
+    try{
+      const blob=await pending.data
+      if(blob)return blob
+    }finally{job.controller.signal.removeEventListener('abort',cancel)}
+  }
+  return downloadPiece(part,job)
+}
+
 function resetNetwork() {
   transfer?.controller.abort()
   if (get('backOnline')) get('backOnline').hidden = true
@@ -44,21 +92,21 @@ function recoverNetwork(job) {
   home.hidden = false
 }
 
-async function downloadPiece([name, size], job) {
+async function downloadPiece([name, size], job, speculative=false) {
   const signal = job.controller.signal
   for (let attempt = 0; attempt < 3; attempt++) {
     if (signal.aborted) throw new DOMException('Cancelled', 'AbortError')
     try {
       const response = await fetch('./a/' + name, {
         credentials: 'omit', referrerPolicy: 'no-referrer', signal,
-        cache: attempt ? 'reload' : 'force-cache'
+        priority: speculative ? 'low' : 'auto', cache: attempt ? 'reload' : 'force-cache'
       })
       if (!response.ok) throw Error('HTTP ' + response.status)
       const data = await response.blob()
       if (data.size !== size) throw Error('下载不完整')
       return data
     } catch (error) {
-      if (signal.aborted || attempt === 2) throw error
+      if (signal.aborted || speculative || attempt === 2) throw error
       await new Promise(done => setTimeout(done, 450 * (attempt + 1)))
     }
   }
@@ -80,8 +128,10 @@ async function raw(id) {
   // The portal must always receive the full texture pool for local exports.
   const handheld = navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent) ||
     (navigator.maxTouchPoints > 0 && navigator.platform === 'MacIntel')
-  const entry = page === 1 && id === 'textures' && handheld ? catalog.mips : catalog[id]
-  const tracked = page === 1 && (id === 'textures' || id.startsWith('district'))
+  const key=page!==1?id:id==='textures'?'starter':id.replace(/^district/,'core')
+  const entry=catalog[key]
+  const tracked = page === 1 && (id === 'textures' || id.startsWith('district')) &&
+    !frame?.contentDocument?.getElementById('loading')?.hidden
   if (tracked) {
     if (!job.waiting) job.bytes = job.total = 0
     job.total += entry.size
@@ -97,7 +147,7 @@ async function raw(id) {
   async function read() {
     while (next < entry.parts.length) {
       const part = next++
-      const data = await downloadPiece(entry.parts[part], job)
+      const data = await partData(entry.parts[part], job)
       pieces[part] = data
       if (tracked) {
         job.bytes += data.size
@@ -113,7 +163,7 @@ async function raw(id) {
     const text = result.stream().pipeThrough(new DecompressionStream('gzip'))
     return await new Response(text).text()
   } catch (error) {
-    if (tracked && !job.controller.signal.aborted) recoverNetwork(job)
+    if (tracked && !job.controller.signal.aborted && !frame?.contentDocument?.getElementById('loading')?.hidden) recoverNetwork(job)
     throw error
   } finally {
     if (tracked) {

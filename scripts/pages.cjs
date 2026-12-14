@@ -51,6 +51,14 @@ function onlineHome(data) {
   return zlib.gzipSync(replaceOnce(html, heading, link + heading)).toString('base64')
 }
 function store(id, raw) {
+  if (id === 'html1') {
+    // Decouple per-campus rasters from the common JS file. Other campuses
+    // won't pay for them, even when the user follows a deep link.
+    let viewer=zlib.gunzipSync(Buffer.from(raw.toString(),'base64')).toString()
+    for (const chart of require('../src/data/air.json')) viewer=replaceOnce(viewer,chart.data,'')
+    for (const map of require('../src/data/skylight.json')) viewer=replaceOnce(viewer,map,'')
+    raw=zlib.gzipSync(viewer,{level:9}).toString('base64')
+  }
   const photo = /^[pcr]\d\d$/.test(id)
   const compressed = id.startsWith('html')
   const data = photo || compressed ? Buffer.from(raw.toString(), 'base64') : zlib.gzipSync(raw, {level: 6})
@@ -94,6 +102,7 @@ async function publishFilm() {
 }
 
 async function publish() {
+  const inputs = {}
   let pos = 0
   while ((pos = bundle.indexOf(prefix, pos)) !== -1) {
     const end = bundle.indexOf('">', pos + prefix.length)
@@ -103,10 +112,11 @@ async function publish() {
     assert(!manifest[id])
     const raw = bundle.subarray(end + 2, stop)
     store(id, raw)
-    if (id === 'textures') store('mips', await require('./mobile-textures.cjs')(raw))
+    if (id === 'textures' || id.startsWith('district')) inputs[id]=raw
     pos = stop + close.length
   }
-  assert.equal(Object.keys(manifest).length, 65)
+  assert.equal(Object.keys(manifest).length, 64)
+  await require('./stream.cjs')(store,inputs)
   assert(home && manifest.c19 && manifest.html1 && manifest.textures)
   for(const id of ['c16','c17','c18','c19']){
     await require('sharp')(base+'/a/'+manifest[id].parts[0][0]).resize({width:1920,withoutEnlargement:true}).webp({quality:87}).toFile(base+'/cover-'+id+'.webp')
@@ -128,6 +138,8 @@ async function publish() {
   ].join('\n')
   shell = shell.slice(0, start) + ' const catalog=' + JSON.stringify(manifest) + '\n const homeHTML=' + JSON.stringify(home) + '\n' + loader + '\n' + shell.slice(end)
   shell = replaceOnce(shell, '<head>', '<head>\n' + meta)
+  shell = replaceOnce(shell, 'page=n;hash=h', 'page=n;hash=h;enterNetwork(n,h)')
+  shell = replaceOnce(shell, 'if(k===token)frame.contentWindow.focus()', 'if(k===token){frame.contentWindow.focus();if(n===0)warmHome()}')
   shell = replaceOnce(shell, 'const k=++token', 'resetNetwork(); const k=++token')
   shell = replaceOnce(shell, "online?'请检查手机与电脑是否仍连接同一网络，再试一次。':'请确认文件完整，在新版浏览器中打开。'",
     "typeof DecompressionStream==='undefined'?'请使用新版 Edge、Chrome 或 Safari 浏览器打开。':'网络连接中断，请重新打开。'")
@@ -147,7 +159,12 @@ async function publish() {
   console.log('Static assets', total, 'bytes. 3D downloads by district (including shared textures):')
   for (let i = 0; i < 3; i++) console.log(i, manifest.html1.size + manifest.textures.size + manifest['district' + i].size)
 
-  console.log('Mobile downloads (512 px maps):')
-  for (let i = 0; i < 3; i++) console.log(i, manifest.html1.size + manifest.mips.size + manifest['district' + i].size)
+  console.log('Pages first draw, including viewer:')
+  for (let i = 0; i < 3; i++) {
+    const initial=manifest.html1.size + manifest.starter.size + manifest['core'+i].size
+    console.log(i, initial)
+    assert(initial < 0.36*(manifest.html1.size + manifest.textures.size + manifest['district'+i].size))
+  }
+
 }
 publish().catch(e => { console.error(e); process.exitCode = 1 })

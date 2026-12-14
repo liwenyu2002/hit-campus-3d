@@ -3,7 +3,7 @@
 export function dressA20(T,root){
  if(root.userData.a20Detail39)return
  const high=99.896,low=5.481+(98.18-5.481)*18/31+1.716
- const frame=new T.Matrix4().makeRotationY(12.45*Math.PI/180).setPosition(133.5,0,-270.6)
+ const frame=new T.Matrix4().makeRotationY(angle).setPosition(133.5,0,-270.6)
  const c=new T.Color(),M=new T.Matrix4(),A=new T.Matrix4(),rows=[]
  const add=(x,y,z,w,h,d,color,f=1,parent=frame)=>{
   M.makeScale(w,h,d).setPosition(x,y,z).premultiply(parent)
@@ -89,6 +89,7 @@ export function dressA20(T,root){
    }
   }
  }
+ stairFrame(T,root,frame,add)
  const geo=new T.BoxGeometry(1,1,1)
  const mat=new T.MeshStandardMaterial({roughness:.817,metalness:.053})
  const shape=new T.InstancedMesh(geo,mat,rows.length)
@@ -97,4 +98,112 @@ export function dressA20(T,root){
  shape.instanceMatrix.needsUpdate=true;shape.instanceColor.needsUpdate=true
  shape.castShadow=false;shape.receiveShadow=true;shape.computeBoundingSphere()
  root.add(shape);root.userData.a20Detail39={roofCount,bays,elements:rows.length}
+}
+
+// Same rotated coordinates used by the facade and by the walking surface.
+// Local z starts at the south wall and increases towards the first bend.
+const angle=12.45*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle)
+const rampStart=1,rampRun=3.6,rampGap=.9,base=.24,rise=(6.29-base)/2
+const upper=rampStart+2*rampRun+rampGap
+function local20(x,z){
+ if(x<180||x>192||z< -262||z> -248)return null
+ const dx=x-133.5,dz=z+270.6
+ const u=cos*dx-sin*dz-48,v=sin*dx+cos*dz-21.46
+ return [u,v]
+}
+export function stairSite20(x,z){
+ const point=local20(x,z)
+ return point&&Math.abs(point[0])<4.31&&point[1]>-.3&&point[1]<9.95
+}
+export function stair20(x,z){
+ const point=local20(x,z)
+ if(!point)return null
+ const [u,v]=point
+ if(Math.abs(u)>2.9||v<-.3||v>upper+.05)return null
+ const flight=start=>Math.max(0,Math.min(1,(v-start)/rampRun))
+ return {x:u,z:v,h:base+rise*(flight(rampStart)+flight(rampStart+rampRun+rampGap))}
+}
+function stairFrame(T,root,frame,add){
+ const bridge=root.children.find(o=>o.userData.label==='科学园暖廊')
+ if(!bridge)return
+ // The former flat span runs to the wall, including some triangles that
+ // span the entire bay. Keep the downstream bend and its own support.
+ bridge.traverse(o=>{
+  const g=o.geometry,p=g?.attributes.position
+  if(!p)return
+  const hits=new Uint8Array(p.count)
+  for(let i=0;i<p.count;i++)hits[i]=stair20(p.getX(i),p.getZ(i))?1:0
+  if(!hits.includes(1))return
+  const ix=g.index?.array,keep=[]
+  for(let i=0;i<(ix?.length??p.count);i+=3){
+   const a=ix?ix[i]:i,b=ix?ix[i+1]:i+1,c=ix?ix[i+2]:i+2
+   if(!hits[a]&&!hits[b]&&!hits[c])keep.push(a,b,c)
+  }
+  g.setIndex(keep)
+ })
+ const local=frame.clone().multiply(new T.Matrix4().makeTranslation(48,0,21.46))
+ const box=(x,y,z,w,h,d,c,r=0)=>{
+  const m=local.clone().multiply(new T.Matrix4().makeTranslation(x,y,z))
+  if(r)m.multiply(new T.Matrix4().makeRotationX(-r))
+  add(0,0,0,w,h,d,c,1,m)
+ }
+ const steel=0x4e5e68,web=0x364650,cap=0x81909a,deck=0x74818b
+ const length=Math.hypot(rise,rampRun),slope=Math.atan2(rise,rampRun)
+ // Two flights share a mid-landing. Keep the second bay visually open.
+ for(const z of [.46,5.05,9.45]){
+  for(const x of [-2.46,2.46]){
+   box(x,.26,z,.68,.49,.68,0xa3a39d)
+   box(x,.54,z,.5,.084,.5,web)
+   box(x,4.97,z,.27,8.84,.27,steel)
+  }
+  box(0,9.44,z,5.23,.285,.23,steel)
+  box(0,z<1?.16:z<6?2.98:5.98,z,4.78,.27,.19,web)
+ }
+ for(const s of [-1,1]){
+  box(s*2.46,9.44,4.96,.198,.27,9.26,steel)
+  box(s*2.46,3.02,4.96,.169,.235,9.22,steel)
+  box(s*1.02,9.42,4.96,.095,.177,9.0,cap)
+  box(s*2.46,6.05,7.24,.174,.207,4.27,web)
+ }
+ box(0,base/2,.5,2.48,base,1,0x989897)
+ box(0,base+rise-.084,5.05,2.24,.168,.90,deck)
+ for(let j=0;j<2;j++){
+  const z=rampStart+j*(rampRun+rampGap),y=base+j*rise,n=16
+  for(let k=1;k<=n;k++){
+   const v=z+(k-.5)*rampRun/n,h=y+k*rise/n
+   box(0,h-.04,v,2.14,.08,rampRun/n,deck)
+   box(0,h-.022,v-.111,2.155,.044,.022,0xa5afb3)
+  }
+  for(const s of [-1,1]){
+   box(s*1.084,y+rise/2,z+rampRun/2,.102,.204,length+.13,steel,slope)
+   box(s*1.046,y+rise/2+.95,z+rampRun/2,.052,.055,length+.05,cap,slope)
+   for(let k=0;k<=4;k++)box(s*1.046,y+rise*k/4+.47,z+rampRun*k/4,.045,1.02,.045,cap)
+   if(!j)box(s*1.046,y+rise+.95,5.05,.052,.055,rampGap,cap)
+  }
+ }
+ // Blue construction panels bound the work bay. Keep the stair visible
+ // from either side above the fence and clear of the walkway to the west.
+ for(const s of [-1,1]){
+  for(let k=0;k<5;k++){
+   box(s*4.12,1.02,.98+k*1.96,.064,1.78,1.954,k%2?0x4b97bb:0x559ec1)
+   box(s*4.12,1.02,1.954+k*1.96,.134,1.84,.066,0x96b6c6)
+  }
+  box(s*4.12,1.93,4.9,.118,.07,9.8,0xbfc4c0)
+  box(s*4.12,.15,4.9,.17,.21,9.8,0x85878a)
+ }
+ for(const z of [2.2,4.9])box(-3.31,.21,z,1.05,.16,.14,0x927a5e)
+ for(let i=0;i<3;i++){
+  const x=-3.68+i*.33,z=3.8+i*.13
+  box(x,.44,z,.07,.282,5.09,web)
+  for(const y of [.31,.59])box(x,y,z,.243,.037,5.09,steel)
+ }
+ // Match the oblique end of the retained deck with crosswise strips.
+ for(let k=0;k<32;k++){
+  const w=5.14/32,x=(k-15.5)*w,d=11.84-.56*x-upper+.065
+  box(x,6.16,upper+d/2,w,.26,d,deck)
+ }
+ for(const s of [-1,1]){
+  const d=11.84-.56*s*2.47-9.45
+  for(const y of [6.01,9.44])box(2.47*s,y,9.45+d/2,.21,.28,d+.05,steel)
+ }
 }
