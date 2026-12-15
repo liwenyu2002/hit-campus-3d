@@ -83,6 +83,13 @@ A21 公寓建设区　https://liwenyu2002.github.io/hit-campus-3d/#place-2-5
 光影对照　https://liwenyu2002.github.io/hit-campus-3d/#compare-1
 拖动分隔线比较两种画面，双指或滚轮缩放，按 0 复位。全景和对照图保留制作时的画面，部分施工状态与实时场景有差异。
 
+四季工大 · 松林初雪 · 3 分 35 秒
+播放　https://liwenyu2002.github.io/hit-campus-3d/film/
+从桥头灯进松林　https://liwenyu2002.github.io/hit-campus-3d/film/#t=131
+俯越二校区暖廊　https://liwenyu2002.github.io/hit-campus-3d/film/#t=173
+主楼亮灯　https://liwenyu2002.github.io/hit-campus-3d/film/#t=197
+影片需要单独播放。页面下方提供 4K60 HEVC 和 1080p 下载。
+
 导出与建模范围
 
 在首页点「下载与导出」（离线版为「离线导出」），可保存本部各片区的 GLB、合并模型或单独网页。GLB 只包含基础模型和贴图。若从源码压缩包运行，请完整解压后打开 index.html，保留四个网页、src 和 resources 文件夹的相对位置。

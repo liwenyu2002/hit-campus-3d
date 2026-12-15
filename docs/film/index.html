@@ -45,8 +45,8 @@ video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;
 .row{padding:22px 0 13px}
 h2{font-size:15px;letter-spacing:.14em;font-weight:550}
 #clock{font:13px var(--mono);color:var(--gold);letter-spacing:.07em}
-#chapters{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
-#chapters button{position:relative;display:grid;gap:4px;justify-items:start;text-align:left;white-space:nowrap;min-height:61px;padding:12px 0 5px;font-size:clamp(13px,1.04vw,16px);color:#dde5e7}
+#chapters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+#chapters button{position:relative;display:grid;gap:4px;justify-items:start;text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:61px;padding:12px 0 5px;font-size:clamp(13px,1.04vw,16px);color:#dde5e7}
 #chapters button::before{content:'';position:absolute;inset:0 0 auto;height:2px;background:var(--rule)}
 #chapters time{font:12px var(--mono);letter-spacing:.04em;color:var(--muted)}
 #chapters button[aria-current],#chapters button[aria-current] time,#chapters button:hover,#chapters button:hover time{color:var(--gold)}
@@ -93,18 +93,18 @@ video:fullscreen{height:100%;max-height:none}
     <h1>四季工大</h1>
     <div class="note">
       <p class="score"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true"><path d="M2 6v4M5 3v10M8 1v14m3-11v8m3-6v4"/></svg>Sémø · Utopia</p>
-      模拟航拍 · 60 fps · 03:35
+      松林初雪 · 60 fps · 03:35
     </div>
   </header>
   <div class="screen">
-    <video id="film" playsinline controls preload="none" poster="poster.jpg?v=171" src="seasons.mp4?v=171" width="1920" height="1080" aria-label="四季工大，哈尔滨工业大学三维校园短片">
-      <a href="seasons.mp4?v=171">打开《四季工大》视频</a>
+    <video id="film" playsinline controls preload="none" poster="poster.jpg?v=1113" src="seasons.mp4?v=1113" width="1920" height="1080" aria-label="四季工大，哈尔滨工业大学三维校园短片">
+      <a href="seasons.mp4?v=1113">打开《四季工大》视频</a>
     </video>
     <button id="play" hidden class="start" type="button" aria-label="播放《四季工大》">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3a1 1 0 0 1 1.5-.9l16 9a1 1 0 0 1 0 1.8l-16 9A1 1 0 0 1 4 21Z"/></svg>
     </button>
   </div>
-  <p id="message" hidden role="status">播放遇到问题，请尝试<a href="seasons.mp4?v=171">直接打开影片</a>。</p>
+  <p id="message" hidden role="status">播放遇到问题，请尝试<a href="seasons.mp4?v=1113">直接打开影片</a>。</p>
   <section id="route" hidden aria-labelledby="chapterTitle">
     <div class="row">
       <h2 id="chapterTitle">影片章节</h2>
@@ -113,8 +113,9 @@ video:fullscreen{height:100%;max-height:none}
     <div id="chapters"></div>
   </section>
   <footer class="credits">
-    <a class="hd" href="https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.7.1/HIT-Four-Seasons-HD.mp4">下载 1080p ↓</a>
-    <a class="hd" href="https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.7.1/HIT-Four-Seasons-4K60.mp4">下载 4K 60 帧 ↓</a>
+    <a class="hd" href="https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.3/HIT-Four-Seasons-HD.mp4">1080p 分享版 ↓</a>
+    <a class="hd" href="https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.3/HIT-Four-Seasons-4K60-HEVC.mp4">4K60 · HEVC · 1 GB 内 ↓</a>
+    <a class="hd" href="https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.3/HIT-Four-Seasons-4K60.mp4">4K60 · H.264 ↓</a>
     <p id="musicCredit"><a href="https://music.163.com/song?id=2698218482" target="_blank" rel="noopener noreferrer">《Utopia》</a>　Sémø</p>
     <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">地图数据 © OpenStreetMap 贡献者</a>
   </footer>
@@ -143,13 +144,15 @@ video:fullscreen{height:100%;max-height:none}
     [101, '和兴路校门'],
     [108, '科创大厦'],
     [118, '智谷'],
-    [128, '科学园初雪'],
-    [142, 'A17 公寓'],
+    [131, '科学园桥头灯'],
+    [135, '松林初雪'],
+    [144, 'A17 公寓'],
     [153, '二校区主楼'],
-    [161, '红球花园'],
-    [165, '二校区图书馆'],
-    [174, '冰场与体育场'],
-    [185, '穹顶楼'],
+    [159, '红球花园'],
+    [166, '二校区图书馆'],
+    [173, '俯越 H11 暖廊'],
+    [184, '体育场'],
+    [187, '穹顶楼'],
     [197, '主楼亮灯']
   ]
   const film = document.getElementById('film')
