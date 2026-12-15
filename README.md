@@ -1,6 +1,6 @@
 # 哈尔滨工业大学三维校园漫游
 
-**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 230 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.2/HIT-Campus-3D.html)　[GitHub Release v1.11.2](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.11.2)　[游览指南](docs/如何游览.txt)
+**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 230 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.3/HIT-Campus-3D.html)　[GitHub Release v1.11.3](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.11.3)　[游览指南](docs/如何游览.txt)
 
 手机和电脑都可以直接打开网页版。离线游览时，将 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都在文件里，查看外部参考资料时需要联网。
 
@@ -15,7 +15,7 @@
 | [深圳校区](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-0) | [H 栋主楼大厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-2) · [国际报告厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-13) · [大沙河畔](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-21) |
 | [哈尔滨松北 · 空间环境地面模拟装置](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-0) | [园区林荫道](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-3) · [北极光科普厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-6) · [园区沙盘](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-16) |
 
-## v1.11.2 游览路线 · 2026 年 12 月 15 日
+## v1.11.3 游览路线 · 2026 年 12 月 15 日
 
 **从风雨操场北门走到冰场**　打开[北门台阶](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-194-0)，下楼到[地下大厅](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-195-0)。往西是[冰上运动馆](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-204-0)，往东可沿走廊去[羽毛球馆](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-198-0)和[篮球馆](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-201-0)。在本部点「室内」→「室内空间」，展开楼名即可选机位。各楼只复原了部分公共空间，详见[室内路线和实景对照](docs/实景核对与室内.md)。
 

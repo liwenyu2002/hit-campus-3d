@@ -335,6 +335,15 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
  const path=api.boardwalkCurve53(three)
  const lamp=group.getObjectByName('科学园 · 桥头灯').position
  assert(path.getLength()>85&&path.getLength()<91)
+ const turf=api.timberMargin55(three)
+ for(let j=0;j<=512;j++){
+  const p=path.getPointAt(j/512),t=path.getTangentAt(j/512)
+  for(const side of [-1,1]){
+   assert(turf(p.x+side*.83*t.z,p.z-side*.83*t.x,1)<0)
+   assert(turf(p.x+side*1.65*t.z,p.z-side*1.65*t.x,1)>.43)
+  }
+ }
+ assert.equal(turf(110,-110,.75),.75)
  // Timber stops at the soil edge. The open paved corner leads to the
  // bridge, and the fixture is mounted on the near stone newel.
  assert(path.getPointAt(1).distanceTo(new three.Vector3(91.25,0,-60.25))<.01)

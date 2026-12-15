@@ -1,8 +1,8 @@
 哈尔滨工业大学三维校园漫游
-v1.11.2　2026 年 12 月 15 日
+v1.11.3　2026 年 12 月 15 日
 
 在线游览　https://liwenyu2002.github.io/hit-campus-3d/
-离线下载　https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.2/HIT-Campus-3D.html
+离线下载　https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.3/HIT-Campus-3D.html
 
 手机和电脑都可直接打开网页版。离线版约 230 MB，保存 HIT-Campus-3D.html 后，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都可离线浏览。打开外部资料需联网。
 

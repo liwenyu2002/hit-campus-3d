@@ -3,7 +3,7 @@ import {understory54} from './understory54.js'
 import {bridge53} from './bridge53.js'
 import {attachPlot52,plotHeight52,plan52,panel52,frame52,removeOldShade52} from './plot52.js'
 import {forest53} from './forest53.js'
-import {boardwalk53,boardwalkCurve53,lantern55} from './boardwalk53.js'
+import {boardwalk53,boardwalkCurve53,lantern55,timberMargin55} from './boardwalk53.js'
 import {stops51} from './inside51.js'
 import {interiorCull51,clipInteriors51} from './interiorCull51.js'
 import {main51,mainFloor51} from './main51.js'
@@ -6534,6 +6534,7 @@ function grassField(i){
   const sample=k=>(pixels[k]*(1-fx)+pixels[k+4]*fx)*(1-fz)+(pixels[k+512]*(1-fx)+pixels[k+516]*fx)*fz
   return Math.min((128-sample(j+1))*(2.15/120),(sample(j+2)-128)*(1.36/120))
  }
+ const clearTimber=i===2?timberMargin55(THREE):null
  const patches=new Map(),scratch=new Float32Array(M*M*4)
  const grow=(A,B)=>{
   let n=0
@@ -6556,6 +6557,7 @@ function grassField(i){
      }else if(a>-57.3&&a<-.71)sel=Math.min(a+57.3,-.71-a,-70.11-b,b+79.39)
     }
    }
+   if(clearTimber&&sel>=.17&&u>17&&u<93&&v> -111&&v< -58)sel=clearTimber(u,v,sel)
    if(sel<.17)continue
    const y=surface(u,v,raised)
    if(!Number.isFinite(y))continue

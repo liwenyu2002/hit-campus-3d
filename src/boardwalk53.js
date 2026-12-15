@@ -17,6 +17,33 @@ export function boardwalkCurve53(T){
  return new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)))
 }
 
+// The dynamic grass layer uses a survey mask which predates the boardwalk.
+// Bucket its centreline once by metre, outside the per-blade loop.
+export function timberMargin55(T){
+ const line=boardwalkCurve53(T).getSpacedPoints(256),bins=new Map()
+ for(let j=1;j<line.length;j++){
+  const a=line[j-1],b=line[j],dx=b.x-a.x,dz=b.z-a.z
+  const seg={x:a.x,z:a.z,dx,dz,inv:1/(dx*dx+dz*dz)}
+  for(let key=Math.floor(Math.min(a.x,b.x)-1.4);key<=Math.floor(Math.max(a.x,b.x)+1.4);key++){
+   if(!bins.has(key))bins.set(key,[])
+   bins.get(key).push(seg)
+  }
+ }
+ return (x,z,margin)=>{
+  const local=bins.get(Math.floor(x))
+  if(!local)return margin
+  let best=1.4*1.4
+  for(const s of local){
+   const u=x-s.x,v=z-s.z
+   if(Math.abs(v)>1.8)continue
+   const t=Math.max(0,Math.min(1,(u*s.dx+v*s.dz)*s.inv))
+   best=Math.min(best,(u-t*s.dx)**2+(v-t*s.dz)**2)
+  }
+  // 83 cm half-width, 6 cm for the overhang, then fade the outer tufts.
+  return best<1.4*1.4?Math.min(margin,Math.sqrt(best)-.89):margin
+ }
+}
+
 export function boardwalk53(T,root,i,winter={value:0},nav,night={value:0},amber={value:0}){
  if(i!==2||root.userData.boardwalk53)return
  const curve=boardwalkCurve53(T),n=Math.round(curve.getLength()/.154)
