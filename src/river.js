@@ -9,21 +9,36 @@ function slopes(){
  const w=256,bytes=new Uint8Array(4*w*w)
  let seed=21138
  const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ // Integer spatial frequencies make all four channels seamless. The
+ // lookup saves two million trigonometric evaluations on first load.
+ const phase=Float32Array.from({length:w},(_,i)=>Math.cos(i*2*Math.PI/w))
  const bands=Array.from({length:31},(_,k)=>{
-  const angle=.45+(rng()-.5)*1.9,r=3.4*Math.pow(25,k/31)
-  return [Math.round(r*Math.cos(angle)),Math.round(r*Math.sin(angle)),rng(),Math.pow(1.6,-k/30)]
+  const angle=.45+(rng()-.5)*2.15,r=3.4*Math.pow(23,k/31)
+  const a=Math.round(r*Math.cos(angle)),b=Math.round(r*Math.sin(angle))
+  return [a,b,Math.floor(rng()*w),Math.pow(1.75,-k/30)/Math.hypot(a,b)]
  })
- for(let j=0;j<w;j++)for(let i=0;i<w;i++){
-  let x=0,y=0
+ // Accumulate a row at a time so the inner loop reads only the small
+ // cosine table. Reuse the three buffers for the full texture.
+ const xs=new Float32Array(w),ys=new Float32Array(w),hs=new Float32Array(w)
+ for(let j=0;j<w;j++){
+  xs.fill(0);ys.fill(0);hs.fill(0)
   for(const [a,b,s,k] of bands){
-   const m=k*Math.cos(Math.PI*2*((a*i+b*j)/w+s))/Math.sqrt(a*a+b*b)
-   x+=m*a;y+=m*b
+   const kx=k*a,ky=k*b
+   for(let i=0,q=b*j+s;i<w;i++,q+=a){
+    const m=phase[q&255]
+    xs[i]+=kx*m;ys[i]+=ky*m;hs[i]+=k*phase[(q-64)&255]
+   }
   }
-  const index=4*(i+w*j)
-  bytes[index]=T.MathUtils.clamp(128+x*14,0,255)
-  bytes[index+1]=T.MathUtils.clamp(128+y*19,0,255)
-  bytes[index+2]=Math.round(rng()*255)
-  bytes[index+3]=255
+  for(let i=0;i<w;i++){
+   const index=4*(i+w*j)
+   const u=T.MathUtils.clamp(xs[i]*.055,-.5,.5),v=T.MathUtils.clamp(ys[i]*.073,-.5,.5)
+   bytes[index]=Math.round(255*(.5+u))
+   bytes[index+1]=Math.round(255*(.5+v))
+   bytes[index+2]=Math.round(T.MathUtils.clamp(127.5+hs[i]*99,0,255))
+   // Filtering the second moment alongside the slope gives the unresolved
+   // slope variance at any mip, without another sample or a screen derivative.
+   bytes[index+3]=Math.round(510*(u*u+v*v))
+  }
  }
  const t=ripple=new T.DataTexture(bytes,w,w)
  t.wrapS=t.wrapT=T.RepeatWrapping;t.generateMipmaps=true
@@ -62,8 +77,10 @@ function field(){
   // a single, bilinear RG lookup shared by the banks and the two surveys.
   const dir=k=>{
    const [a,b]=axis[Math.max(0,k-1)],[c,e]=axis[Math.min(axis.length-1,k+1)]
-   const len=Math.hypot(c-a,e-b)
-   return [(c-a)/len,(e-b)/len]
+   const [x0,z0]=axis[k],l=Math.hypot(x0-a,z0-b)||1,r=Math.hypot(c-x0,e-z0)||1
+   const tx=(x0-a)/l+(c-x0)/r,tz=(z0-b)/l+(e-z0)/r
+   const len=Math.hypot(tx,tz)
+   return [tx/len,tz/len]
   }
   const [ax,az]=dir(i-1),[bx,bz]=dir(i)
   const pad=w>11||W>11?46:25
@@ -98,27 +115,91 @@ export function waterUniforms(){
 export const ripples=`
  uniform sampler2D flow35,wave34;
  uniform float drift35;
- vec3 slopes35(vec2 p, float lod) {
-  return textureLod(wave34,p,lod).rgb-.5;
+ vec4 slopes51(vec2 p,float lod){
+  vec4 q=textureLod(wave34,p,lod);
+  q.xyz-=.5;
+  q.w=max(0.,q.w*.5-dot(q.xy,q.xy));
+  return q;
+ }
+ vec4 riverSurface51(vec2 p,float footprint,float ice){
+  vec2 current35=(textureLod(flow35,(p-vec2(${originX}.,${originZ}.))/vec2(${cols*cell}.,${rows*cell}.),0.).rg*255.-128.)/198.;
+  float t=mod(drift35,1024.)*(1.-ice);
+  float lod=log2(max(1.,footprint*59.));
+  // Stagger the handover along the channel. Both layers move downstream
+  // during their visible window. The offset keeps consecutive waves distinct.
+  vec2 k=fract(vec2(.0,.5)+t*.25+dot(p,vec2(.018,.011)))-.5;
+  float a=.5+.5*cos(6.2831853*k.x);
+  vec2 move=current35*.7;
+  vec2 drift=p*.175+vec2(2.,-1.)*fract(t/1024.);
+  vec4 A=slopes51(drift-move*k.x,lod);
+  vec4 B=slopes51(drift-move*k.y+vec2(.527,.261),lod);
+  float norm=1./(a*a+(1.-a)*(1.-a));
+  vec3 broad=mix(B.xyz,A.xyz,a)*sqrt(norm);
+  vec2 crossUV=p.yx*vec2(.374,.31)-vec2(21.,-17.)*fract(t/512.);
+  vec4 fine=slopes51(crossUV+broad.yx*.013,lod+1.08);
+  float run=smoothstep(.12,.49,length(current35));
+  float strength=mix(.135,.197,run)*(1.-.814*ice);
+  vec2 slope=(broad.xy+.41*fine.yx)*strength;
+  float variance=((B.w*(1.-a)*(1.-a)+A.w*a*a)*norm+.168*fine.w)*strength*strength;
+  return vec4(slope,.24*broad.z+.5-run,variance);
  }
  vec3 surface35(vec2 p,float footprint,float ice){
-  vec2 current35=(textureLod(flow35,(p-vec2(${originX}.,${originZ}.))/vec2(${cols*cell}.,${rows*cell}.),0.).rg*255.-128.)/198.;
-  float t=drift35*(1.-ice);
-  float lod=log2(max(.85,footprint*44.8));
-  vec2 k=fract(vec2(.0,.5)+t*.25)-.5;
-  float a=.5+.5*cos(6.2831853*k.x);
-  vec2 move=(current35+vec2(.045,-.023))*4.;
-  vec2 drift=p*.175+vec2(9.,-5.)*(t/512.);
-  vec3 A=slopes35(drift-move*(k.x*.175),lod);
-  vec3 B=slopes35(drift-move*(k.y*.175)+vec2(.527,.261),lod);
-  vec3 broad=mix(B,A,a)*inversesqrt(a*a+(1.-a)*(1.-a));
-  vec2 crossUV=p.yx*vec2(.374,.31)-vec2(.041,-.033)*t;
-  vec3 fine=slopes35(crossUV+broad.xy*.037,lod+1.);
-  float calm=smoothstep(.10,.48,length(current35));
-  vec2 ripple=(broad.xy+.45*fine.xy)*mix(.123,.18,calm);
-  return vec3(ripple*(1.-.814*ice),broad.z);
+  return riverSurface51(p,footprint,ice).xyz;
+ }
+ vec3 riverBed51(float shallows){
+  return mix(vec3(.032,.080,.061),vec3(.068,.091,.048),clamp(.50+shallows,0.,1.));
+ }
+ // Return reflected radiance and its Fresnel weight. Use the same angular
+ // filter on the environment cube in flight and the still planar image.
+ vec4 riverLight51(vec3 point,vec3 ray,vec4 wave,float footprint,
+                   samplerCube probe51,sampler2D mirror51,mat4 deck51,float level51,
+                   float shine51,float ice51,float night51,vec3 sun51){
+  vec3 n=normalize(vec3(wave.x,1.,wave.y));
+  vec3 r=reflect(ray,n);
+  float facing=clamp(-dot(ray,n),0.,1.);
+  float fresnel=.205+.679*pow(1.-facing,3.56);
+  float far51=smoothstep(.035,.66,footprint);
+  float spread=clamp(sqrt(wave.w)*29.,0.,1.);
+  float blur=1.36+1.64*spread+.81*far51;
+  vec3 sky=mix(vec3(.299,.435,.61),vec3(.048,.077,.139),night51);
+  vec3 reflected=textureLod(probe51,r,blur).rgb;
+  sky=mix(sky,reflected,shine51*(.985-.11*far51));
+  if(abs(level51-.007)<.013&&ice51<.5){
+   // Project the change in the reflected ray with the actual mirrored
+   // camera. A fixed UV offset would rotate the ripples as the viewer turns.
+   vec4 clip=deck51*vec4(point,1.);
+   vec3 delta=r-vec3(ray.x,-ray.y,ray.z);
+   float reach=clamp(12./max(1.,clip.w),.16,.69);
+   clip+=deck51*vec4(delta*(clip.w*reach),0.);
+   vec2 uv=clip.xy/max(.01,clip.w)*.5+.5;
+   vec2 edge=min(uv,1.-uv);
+   float weight=smoothstep(0.,.061,min(edge.x,edge.y))*(.965-.36*far51);
+   vec3 planar=textureLod(mirror51,uv,.57+1.66*spread+.54*far51).rgb;
+   sky=mix(sky,planar,weight);
+  }
+  // Convolve the sun lobe with the lost slope variance, trading peak
+  // intensity for angular width instead of letting tiny highlights flicker.
+  float peak=1./(1.+1330.*wave.w);
+  float glint=peak*pow(clamp(dot(r,sun51),0.,1.),660.*peak);
+  sky*=vec3(.895,.965,.945);
+  sky+=vec3(1.,.889,.71)*glint*(1.-ice51)*(1.-night51)*1.92;
+  return vec4(sky,fresnel*(1.-.865*ice51));
  }
 `
+// Ground meshes use local survey coordinates for the flow field. Project the
+// mirror in the active world frame, including the other campus's translation.
+export function groundWater51(i){
+ return `
+    vec4 moving51=riverSurface51(place.xz${i===2?'+vec2(1350.,-1070.)':''},fp27,frost);
+    bump=moving51.xy*vec2(.88,-.88);
+    diffuseColor.rgb=riverBed51(moving51.z);
+    roughnessFactor=.278+min(.113,105.*moving51.w);
+    vec4 light51=riverLight51(place+districtShift34,Vdir,moving51,fp27,
+       localProbe,mirrorMap,deckView,levelY,shine,frost,night,sunDir);
+    reflectAmt=light51.a;
+    bounced=light51.rgb;
+ `
+}
 const point=new T.Vector3()
 export function seesRiver(area,cam,range=64){
  if(area===1||cam.position.y>range)return false
@@ -138,7 +219,7 @@ export function stream(root,env){
  if(!water)return
  const m=water.material
  m.roughness=.34;m.metalness=.012
- m.customProgramCacheKey=()=> 'majia35'
+ m.customProgramCacheKey=()=> 'majia51'
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,env,waterUniforms())
   const vary='varying vec3 point34;varying vec2 bed34;\n'
@@ -155,33 +236,19 @@ export function stream(root,env){
    `+s.fragmentShader.replace('#include <normal_fragment_maps>',`
     #include <normal_fragment_maps>
     float px35=max(length(dFdx(bed34)),length(dFdy(bed34)));
-    vec3 incl34=surface35(bed34,px35,waterIce);
+    vec4 incl34=riverSurface51(bed34,px35,waterIce);
     vec2 tilt34=incl34.xy;
     vec3 nw34=normalize(vec3(tilt34.x,1.,tilt34.y));
     normal=mat3(viewMatrix)*nw34;
-    roughnessFactor=.284+.465*waterIce;
-    vec3 subsurface=vec3(.026,.075,.071)*(.93+.153*incl34.z);
-    diffuseColor.rgb=mix(diffuseColor.rgb*.53,subsurface,.60);
+    roughnessFactor=.278+min(.113,105.*incl34.w)+.465*waterIce;
+    vec3 subsurface=riverBed51(incl34.z);
+    diffuseColor.rgb=mix(diffuseColor.rgb*.53,subsurface,.82);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.51,.61,.74)*(.94+.12*incl34.z),waterIce);
    `).replace('#include <opaque_fragment>',`
     vec3 dir34=normalize(point34-cameraPosition);
-    vec3 bounce34=reflect(dir34,nw34);
-    float angle34=clamp(-dot(dir34,nw34),0.,1.);
-    float fres34=.102+.788*pow(1.-angle34,4.);
-    vec3 sky34=mix(vec3(.299,.435,.61),vec3(.048,.077,.139),waterNight);
-    sky34=mix(sky34,textureLod(waterCube,bounce34,1.88).rgb,waterShine*.96);
-    float planar34=1.-smoothstep(.012,.026,abs(mirrorY-.007));
-    if(planar34>.01){
-     vec4 p34=waterCam*vec4(point34,1.);
-     vec2 uv34=p34.xy/max(.01,p34.w)*.5+.5;
-     uv34+=tilt34*vec2(.208,.423)*clamp(11./max(.51,p34.w),.27,1.);
-     vec2 range34=min(uv34,1.-uv34);
-     vec3 view34=textureLod(waterMap,uv34,.47).rgb;
-     sky34=mix(sky34,view34,planar34*smoothstep(.0,.052,min(range34.x,range34.y)));
-    }
-    float glint34=pow(max(0.,dot(bounce34,solar34)),697.);
-    outgoingLight=mix(outgoingLight,sky34*vec3(.86,.96,.995),(.247+.703*fres34)*(1.-.865*waterIce));
-    outgoingLight+=vec3(1.,.889,.71)*glint34*(1.-waterIce)*(1.-waterNight)*1.24;
+    vec4 light51=riverLight51(point34,dir34,incl34,px35,
+       waterCube,waterMap,waterCam,mirrorY,waterShine,waterIce,waterNight,solar34);
+    outgoingLight=mix(outgoingLight,light51.rgb,light51.a);
     #include <opaque_fragment>
    `)
  }

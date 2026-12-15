@@ -55,6 +55,17 @@ function store(id, raw) {
     // Decouple per-campus rasters from the common JS file. Other campuses
     // won't pay for them, even when the user follows a deep link.
     let viewer=zlib.gunzipSync(Buffer.from(raw.toString(),'base64')).toString()
+    // Split the two renderers at build time. Online visitors download only
+    // the code and data for the current scene; offline retains both.
+    const isolate=(html,key)=>{
+      const start=html.indexOf('/* '+key+'_START */')
+      const stop='/* '+key+'_END */', end=html.indexOf(stop)
+      assert(start>0 && end>start, 'Missing viewer section '+key)
+      return html.slice(0,start)+html.slice(end+stop.length)
+    }
+    const regions=isolate(viewer,'HAR_BIN').replace(/<script>const META=.*?<\/script>/s,'')
+    store('htmlRegions',zlib.gzipSync(regions,{level:9}).toString('base64'))
+    viewer=isolate(viewer,'REGION')
     for (const chart of require('../src/data/air.json')) viewer=replaceOnce(viewer,chart.data,'')
     for (const map of require('../src/data/skylight.json')) viewer=replaceOnce(viewer,map,'')
     raw=zlib.gzipSync(viewer,{level:9}).toString('base64')
@@ -115,9 +126,9 @@ async function publish() {
     if (id === 'textures' || id.startsWith('district')) inputs[id]=raw
     pos = stop + close.length
   }
-  assert.equal(Object.keys(manifest).length, 64)
+  assert.equal(Object.keys(manifest).length, 65)
   await require('./stream.cjs')(store,inputs)
-  assert(home && manifest.c19 && manifest.html1 && manifest.textures)
+  assert(home && manifest.c19 && manifest.htmlRegions && manifest.html1 && manifest.textures)
   for(const id of ['c16','c17','c18','c19']){
     await require('sharp')(base+'/a/'+manifest[id].parts[0][0]).resize({width:1920,withoutEnlargement:true}).webp({quality:87}).toFile(base+'/cover-'+id+'.webp')
   }
@@ -129,9 +140,9 @@ async function publish() {
   const site = 'https://liwenyu2002.github.io/hit-campus-3d/'
   const meta = [
     '<link rel="icon" href="data:,">',
-    '<meta name="description" content="在线游览哈尔滨工业大学一校区、二校区、科学园和先研院。自由飞行、触屏步行、360° 全景与同机位光影对照。">',
+    '<meta name="description" content="在线游览哈尔滨工业大学本部、威海校区、深圳校区和空间环境地面模拟装置。自由飞行、触屏步行、360° 全景与同机位光影对照。">',
     '<meta property="og:title" content="哈尔滨工业大学 · 三维校园漫游">',
-    '<meta property="og:description" content="从西大直街到和兴路，飞过主楼和暖廊，看看今天的校园。独立重建作品。">',
+    '<meta property="og:description" content="从哈尔滨到威海、深圳，在三地校园里漫步，探访空间环境地面模拟装置。独立重建作品。">',
     '<meta property="og:type" content="website">',
     '<meta property="og:url" content="' + site + '">',
     '<meta property="og:image" content="' + site + 'campus.jpg">'

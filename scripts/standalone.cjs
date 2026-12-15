@@ -28,6 +28,8 @@ for(const [i,f] of files.entries()){
  if(js)sub('</body>','<script>'+js+'<\/script></body>')
  if(i<2)sub(boot,block)
  if(!i){
+  sub('哈工大本部 · 校园漫游','哈尔滨工业大学 · 校园漫游')
+  sub('<link rel="stylesheet" href="src/mobile/home.css">','')
   sub("choose(i);location.hash='s'+i","choose(i);localRoute28('#s'+i)")
   sub('tag.src=script26(pair);document.head.append(tag)',"localPhoto28('c'+pair).then(data=>{if(t===counter)window.__hitJPEG('c'+pair,data)}).catch(()=>tag.onerror?.())")
   sub("tag.src='resources/photos/'+key+'.js';document.head.appendChild(tag)","localPhoto28(key).then(data=>window.__hitJPEG(key,data),reject)")
@@ -37,7 +39,8 @@ for(const [i,f] of files.entries()){
  }else if(i===1){
   const esc=w=>Array.from(w,c=>'\\u'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0')).join('')
   sub(esc('同一文件夹中的光追全景'),esc('本页内置的光追全景'))
-  sub('location.reload()','localTry28(false)')
+  assert(s.includes('location.reload()'))
+  s=s.replaceAll('location.reload()','localTry28(false)')
   sub('new URL(location.href)','new URL(parent.location.href)')
   const cap=s.match(/location\.replace\((\w+)\.href\)/)
   sub(cap[0],'localTry28(true)')

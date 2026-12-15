@@ -36,6 +36,16 @@ async function verify(i,mobile){
  for(const key of Object.values(local.ref))assert(local.images[key]||maps.shared[key])
  for(const key of ['commonHD','surfaceHD','compact','domeHD','photos'+i])assert(catalog[key].size>0)
  console.log('Verified Pages district',i,bytes,'bytes through first draw')
+ urls.length=0
+ test.resetNetwork()
+ test.hash='#region-'+['wh','sz','sim'][i]+'-0'
+ test.enterNetwork(1,test.hash)
+ test.base64Text=async blob=>Buffer.from(await blob.arrayBuffer()).toString('base64')
+ const encoded=await test.raw('html1')
+ assert(urls.length===1 && urls[0].startsWith('./a/htmlRegions-'),'region requested unrelated data')
+ const region=require('node:zlib').gunzipSync(Buffer.from(encoded,'base64')).toString()
+ assert(region.includes('tour52') && !region.includes('const META=') && !region.includes('HAR_BIN_START'))
+ assert(catalog.htmlRegions.size<1000000)
  // Export must still select the original district, with unmodified image ids.
  test.resetNetwork();test.page=0;test.enterNetwork(0,'')
  const full=JSON.parse(await test.raw('district'+i))

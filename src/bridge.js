@@ -1,9 +1,19 @@
 (()=>{
  const holder=parent.bundle28
- window.startHash28=holder.hash
- window.localRoute28=v=>{window.startHash28=v;holder.mark(v)}
+ let hash=holder.hash
+ // The srcdoc iframe has no fragment of its own. Mirror reads and writes
+ // of the viewer's location.hash through the containing document.
+ Object.defineProperty(window,'startHash28',{
+  get:()=>hash,
+  set(v){
+   hash=v?'#'+String(v).replace(/^#/,''):''
+   holder.mark(hash)
+  }
+ })
+ window.localRoute28=v=>{window.startHash28=v}
  window.localPhoto28=key=>holder.raw(key)
- window.localTry28=soft=>holder.retry(soft)
+ // On a scene switch, the host hashchange will already replace this iframe.
+ window.localTry28=soft=>{if(hash===holder.hash)holder.retry(soft)}
  const route=e=>{
   const a=e.target?.closest?.('a[href]')
   if(!a||a.hasAttribute('download'))return

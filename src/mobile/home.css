@@ -1,3 +1,21 @@
+.regions52{align-self:flex-start;display:flex;align-items:center;margin-top:16px;border:1px solid #ffffff50;border-radius:9px;background:#071e28b8;backdrop-filter:blur(12px);font-size:14px;white-space:nowrap}
+.regions52 span{padding:0 18px;font-size:12px;letter-spacing:.13em;color:var(--a)}
+.regions52 a{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;font-weight:550;border-radius:8px}
+.regions52 a:before{content:"";position:absolute;left:0;height:17px;border-left:1px solid #ffffff47}
+.regions52 svg{width:19px;height:19px;fill:none;stroke:var(--a);stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75}
+.regions52 a:hover,.regions52 a:focus-visible{background:#ffffff20;color:#ffdea1}
+@media (min-width:691px){
+  article{padding-top:clamp(50px,calc(25vh - 62px),398px)}
+}
+@media (max-width:690px){
+  .regions52{margin-top:7px;align-self:stretch}
+  .regions52 span,.regions52 a:first-of-type:before{display:none}
+  .regions52 a{flex:auto;gap:4px;padding:0 4px;font-size:clamp(12px,3.35vw,14px)}
+  .regions52 svg{width:16px;height:16px}
+}
+@media (max-width:365px){
+  .regions52 svg{display:none}
+}
 @media (max-width:550px),(max-width:1024px) and (max-height:530px) and (pointer:coarse),(max-width:700px) and (pointer:coarse){
   html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
   body{--pad:clamp(14px,4.9vw,23px);font-size:14px;background:#0a202b}
@@ -45,7 +63,9 @@
   footer{padding-bottom:8px;font-size:10px}
 }
 @media (max-width:1024px) and (orientation:landscape) and (max-height:530px) and (pointer:coarse){
-  main{padding-inline:clamp(14px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr) minmax(128px,23vw);grid-template-rows:auto 1fr auto;gap:0 20px}
+  main{padding-inline:clamp(14px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr) minmax(128px,23vw);grid-template-rows:auto auto 1fr auto;gap:0 20px}
+  .regions52{grid-column:1/-1;justify-self:start;margin-top:5px}
+  .regions52 a{padding:0 12px;font-size:13px;min-height:40px}
   #photo,figure:after{height:100%;object-position:50% 57%}
   figure:after{background:linear-gradient(90deg,#081b2b96,transparent 62%,#06192474),linear-gradient(#071e2a9e,transparent 23%,#041722ce 90%)}
   header{grid-column:1/-1;gap:8px;padding:3px 0;flex-wrap:nowrap}

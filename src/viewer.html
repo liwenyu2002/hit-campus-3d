@@ -38,7 +38,7 @@ header{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-
 #sheet{position:fixed;right:16px;top:92px;bottom:18px;width:min(410px,calc(100vw - 32px));background:var(--paper);box-shadow:0 10px 36px #17253430;padding:21px 22px 0;border-radius:15px;display:flex;flex-direction:column;z-index:6;border:1px solid #d9ded9}
 #sheet h2{font-size:19px}#sheet .x{top:17px;right:15px}#query{border-radius:9px;padding:10px 12px;border:1px solid #c7d0d5;background:#fafbf9;margin-top:14px;width:100%;outline-color:#a44643}
 #rows{overflow-y:auto;overscroll-behavior:contain;padding:9px 6px 17px 0;margin-right:-6px;scrollbar-width:thin;flex:1}#rows h3{font-size:13px;color:var(--red);margin:14px 0 6px}#rows a,#rows button{display:flex;text-decoration:none;justify-content:space-between;align-items:center;line-height:1.55;padding:11px 5px;gap:10px;border-bottom:1px solid #e7e8e5;color:var(--ink);width:100%;text-align:left}#rows button:hover,#rows a:hover{background:#f1f4ef;color:#a12028}#rows span{font-size:12px;color:#63737b}#rows a b{display:block;font-size:14px;font-weight:600}#rows a svg,#rows button svg{width:16px}#rows p{font-size:13px;line-height:1.75;color:var(--soft);margin:7px 0}
-#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#e9eee9df;backdrop-filter:blur(7px);z-index:4}#loading>div{width:230px;text-align:center;color:var(--ink);font-size:15px}#loading span{display:block;background:#cdceca;height:3px;overflow:hidden;margin:14px}#loading i{display:block;background:#a42b32;height:3px;width:50%;animation:load 1.5s ease-in-out infinite alternate}@keyframes load{from{transform:translateX(-20%)}to{transform:translateX(120%)}}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#e9eee9df;backdrop-filter:blur(7px);z-index:145}#loading>div{width:230px;text-align:center;color:var(--ink);font-size:15px}#loading span{display:block;background:#cdceca;height:3px;overflow:hidden;margin:14px}#loading i{display:block;background:#a42b32;height:3px;width:50%;animation:load 1.5s ease-in-out infinite alternate}@keyframes load{from{transform:translateX(-20%)}to{transform:translateX(120%)}}
 @media(max-width:1100px){#foot{font-size:9px;bottom:3px;left:8px}.dock button{padding:0 10px}.brand p{letter-spacing:.15em}header{padding:0 17px}.toplinks button{padding:8px}.toplinks button span{display:none}.toplinks button svg{width:22px;height:22px}#hintScale{display:none}}
 @media(max-width:850px){h1{font-size:17px}.brand svg{width:38px}.brand{gap:8px}#tabs button span{display:none}#tabs button{padding:9px 12px}#tabs{left:55%}#rail{right:12px}.dock{max-width:calc(100vw - 20px);padding:6px}#bottom{bottom:27px}#status{left:13px;font-size:12px}#sheet{top:88px}#detail{bottom:124px;left:14px}.tool button{width:36px;height:36px}}
 @media(max-width:640px){header{height:61px;padding:0 12px}#tabs{top:72px;left:50%;background:#fffefbf2;gap:2px;box-shadow:var(--float)}#tabs button{padding:7px 18px;font-size:13px}#tabs button.on{background:#223944;color:#fff}.brand p{font-size:10px}#rail{top:129px;gap:8px;right:8px}#compass{width:45px;height:45px}#compass svg{width:39px;height:39px}.tool{padding:3px}.tool button{width:36px;height:38px}#status{top:128px;left:10px;font-size:11px;padding:6px 9px}#status b,#status span,#snap,.dock .rule,#spin{display:none}#help{font-size:11px;padding:5px 10px}#sheet{top:68px;right:8px;bottom:12px;width:calc(100vw - 16px)}#detail{bottom:83px;left:10px;width:calc(100vw - 20px);max-width:none;padding:13px 16px}#detail h2{font-size:16px}#detail p{margin:2px 0 0}body:has(#detail:not([hidden])) #help{display:none}.dock button{height:38px;font-size:12px;padding:0 9px}#mode{padding:0 8px}.pin{font-size:11px}.pin.top{font-size:12px}#foot{bottom:2px}#bottom{bottom:24px}#views{padding-right:6px;mask-image:linear-gradient(to left,transparent,#000 12px)}}
@@ -329,6 +329,21 @@ body:has(#world.view) #labels{display:none}
  #bus31 span{display:none}
  #ride31 button{padding:0 6px;font-size:12px}
 }
+#inside51{background:#216461;color:white;font-size:13px;font-weight:600;min-height:36px;border-radius:6px;padding:5px 12px;margin:9px 8px 0 0}
+#rows .roomTabs51{display:flex;padding:3px;background:#ecefeb;border-radius:10px;margin-bottom:12px}
+#rows .roomTabs51 button{justify-content:center;border:0;border-radius:8px;font-size:14px;padding:9px 0}
+#rows .roomTabs51 button[aria-pressed=true]{color:#fff;background:#266765;font-weight:600}
+#rows .rooms51{border-bottom:1px solid #e6e8e4}
+#rows .rooms51 summary{cursor:pointer;font-size:14px;padding:13px 4px;line-height:20px}
+#rows .rooms51 summary span{float:right;letter-spacing:.03em}
+#rows .rooms51[open] summary{font-weight:600;color:#216461}
+#rows .rooms51 .room51{padding-left:17px;border:none}
+#rows .room51 span{font-size:13px;color:var(--ink)}
+#rows .room51 svg{flex-shrink:0}
+
+#plot52{display:flex;gap:4px;padding:4px;margin:12px 0 3px;border-radius:10px;background:#ecefeb}
+#plot52 button{flex:1;min-height:39px;font-size:13px;font-weight:600;white-space:nowrap;padding:6px 4px;justify-content:center;border-radius:8px}
+#plot52 [aria-pressed=true]{color:white;background:#235d59}
 </style></head>
 <body>
 <style>
@@ -374,7 +389,7 @@ body{position:fixed;inset:0;transform-origin:0 0}
 <nav id="tabs" aria-label="选择校区"><button data-id="0" class="on">一校区<span>西大直街</span></button><button data-id="1">二校区<span>黄河路</span></button><button data-id="2">科学园<span>和兴路</span></button></nav>
 <div class="toplinks"><button id="performance28" type="button" aria-expanded="false" aria-controls="profile28" aria-label="画质与性能" title="画质与性能 · P">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" stroke-linecap="round"><path d="M3.1 18a10 10 0 1 1 17.8 0"/><path d="M6.8 11.8 5.4 11M12 9V7.4M17.8 11l-5.3 4.5"/><circle cx="12" cy="16" r="1.4"/></svg><span>性能</span></button><i class="rule"></i>
-<button id="hall" title="走进暖廊" aria-label="走进暖廊"><i data-i="GalleryHorizontal"></i><span>暖廊</span></button><i class="rule"></i><button id="find" title="建筑索引" aria-label="建筑索引"><i data-i="Search"></i><span>建筑索引</span></button><i class="rule"></i><button id="refs" title="影像与依据" aria-label="影像与依据"><i data-i="Images"></i><span>影像与依据</span></button></div>
+<button id="hall" title="室内与暖廊" aria-label="室内与暖廊"><i data-i="GalleryHorizontal"></i><span>室内</span></button><i class="rule"></i><button id="find" title="建筑索引" aria-label="建筑索引"><i data-i="Search"></i><span>建筑索引</span></button><i class="rule"></i><button id="refs" title="影像与依据" aria-label="影像与依据"><i data-i="Images"></i><span>影像与依据</span></button></div>
 </header>
 <aside id="profile28" hidden aria-labelledby="heading28">
  <div class="p28title"><h2 id="heading28">画质与性能</h2><button type="button" id="close28" aria-label="关闭性能面板"><i data-i="X"></i></button></div>
@@ -418,8 +433,8 @@ body{position:fixed;inset:0;transform-origin:0 0}
 <div id="help"></div><div id="normal31" class="dock"><button id="mode"></button><button id="tour" title="自动导览" aria-label="自动导览"><i data-i="Play"></i><span>自动导览</span></button><button id="bus31" title="坐校园小巴 · 拖动环视" aria-label="坐校园小巴"><i data-i="BusFront"></i><span>小巴</span></button><i class="rule"></i><div id="views"></div></div></div>
 <button id="hideUI" aria-label="显示或隐藏界面" title="显示或隐藏界面 · H"><i data-i="PanelLeftClose"></i></button><div id="busy" hidden></div><div id="foot">暖廊与光影版 · 模型示意　·　© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 贡献者</a>　·　2026.12</div>
 <div id="hintScale"><div id="number"></div><div id="scale"></div></div>
-<aside id="detail" hidden><button class="x" aria-label="关闭" id="hideDetail"><i data-i="X"></i></button><h2></h2><p></p><div id="proof"></div><button id="restore47" hidden></button><button id="enter"><i data-i="Footprints"></i>到附近步行</button></aside>
-<aside id="sheet" hidden><button class="x" aria-label="关闭" id="hideSheet"><i data-i="X"></i></button><h2></h2><input type="search" id="query" autocomplete="off" placeholder="搜索三个分区的楼名、场馆或公寓" aria-label="搜索建筑"><div id="rows"></div></aside>
+<aside id="detail" hidden><button class="x" aria-label="关闭" id="hideDetail"><i data-i="X"></i></button><h2></h2><p></p><div id="proof"></div><div id="plot52" hidden aria-label="地块时期" role="group"></div><button id="restore47" hidden></button><button id="inside51" hidden></button><button id="enter"><i data-i="Footprints"></i>到附近步行</button></aside>
+<aside id="sheet" hidden><button class="x" aria-label="关闭" id="hideSheet"><i data-i="X"></i></button><h2></h2><input type="search" id="query" autocomplete="off" placeholder="搜楼名、室内机位或场馆" aria-label="搜索建筑"><div id="rows"></div></aside>
 <div id="loading"><div><b>正在载入校园模型</b><span><i></i></span></div></div>
 <script>const META=__META__,BIN=__BINS__,REFS=__REFS__;</script>
 <script>__BUNDLE__</script>
@@ -459,7 +474,7 @@ body{position:fixed;inset:0;transform-origin:0 0}
   const title=$('local')
   const back=/按 V 返回|轻点下方返回/.test(title.textContent)
   if(title.textContent.includes('按 V 返回'))title.textContent=title.textContent.replace('按 V 返回','轻点下方返回')
-  floor.hidden=!(d.high||deck?.h>.3||back)
+  floor.hidden=!!app.stairAt(x,z,d.state[1]-1.71)?.d.arena51||!(d.high||deck?.h>.3||back)
   name.textContent=d.high?'下到地面':'进入暖廊'
   floor.setAttribute('aria-label',name.textContent)
   floor.classList.toggle('down28',!!d.high)

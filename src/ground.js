@@ -250,27 +250,88 @@ export const localStreet30 = [
     float south30=place.x< -154.5?111.9+.00214*(place.x+154.5):place.x<131.2?111.9+.01505*(place.x+154.5):place.x<202.9?116.2-.00976*(place.x-131.2):115.5+.01759*(place.x-202.9);
     float across30=abs(z30-north30)<abs(z30-south30)?z30-north30:z30-south30;
     float branch30=abs(x30);
-    float half30=4.61;
-    float lane30=band30(across30,half30,aa30);
-    float junction30=rect30(vec2(x30,z30-103.),vec2(26.11,15.53),aa30);
-    float width30=max(junction30,lane30);
-    float mix30=max(1.-smoothstep(26.2,29.9,branch30),lane30);
-    mix30*=1.-smoothstep(380.,418.,branch30);
     float outside30=abs(across30);
-    float worn30=clamp(.871+.53*dust27*sharp27+.13*broad27,.16,1.);
-    float flank30=smoothstep(25.9,27.2,branch30);
-    float dash30=band30(mod(x30+4.,8.)-4.,1.887,aa30)*band30(across30,.074,aa30);
-    float rims30=band30(outside30-4.36,.072,aa30)*lane30;
-    float stop30=band30(branch30-27.32,.127,aa30)*lane30;
-    float crossing30=rect30(vec2(x30,z30-98.66),vec2(22.3,10.73),aa30);
-    float zebra30=band30(mod(x30+.983,1.966)-.983,.449,aa30)*crossing30;
+    float width30=band30(across30,4.61,aa30);
+    float mix30=width30*(1.-smoothstep(380.,418.,branch30));
+    float dash30=band30(mod(x30+4.,8.)-4.,1.887,aa30);
+    float line30=max(band30(outside30-4.36,.072,aa30)*width30,dash30*band30(across30,.074,aa30));
+    float amber30=0.;
     float track30=band30(abs(outside30-2.14)-.814,.223+.041*dust27,.245);
-    float edge30=smoothstep(3.85,4.59,outside30)*flank30;
+    float edge30=smoothstep(3.85,4.59,outside30);
+    float worn30=clamp(.871+.53*dust27*sharp27+.13*broad27,.16,1.);
+    // Five lanes in each direction by the gate. The university map places
+    // pedestrian stripes around the four sides of the junction.
+    // Retain the two moving vehicle paths at N/S +/- 2 m as the road widens.
+    if(branch30<118.&&z30>87.35){
+     float mid=.5*(north30+south30),offset=z30-mid;
+     float span=.5*(south30-north30);
+     float fan=1.-smoothstep(67.,113.,branch30);
+     float outer=span+4.61+1.21*fan;
+     float centre=(span-4.61)*(1.-fan);
+     float gap=outer-abs(offset);
+     float corner=length(max(vec2(34.-branch30,z30-mid+outer+8.),0.));
+     if(branch30<34.&&z30<mid)
+      gap=max(gap,min(z30-87.44,branch30<26.?8.:corner-8.));
+     float dist=min(gap,abs(offset)-centre+.54*fan);
+     width30=smoothstep(-aa30,aa30,dist);
+     float apron=1.-smoothstep(26.2,29.95,branch30);
+     mix30=max(apron,max(width30,(1.-smoothstep(109.,118.,branch30))*smoothstep(-aa30,aa30,gap)));
+     // The yellow lines converge onto the narrow centre reserve.
+     float approach=smoothstep(31.35-aa30,31.35+aa30,branch30);
+     float rail=abs(offset)-centre;
+     float yellow=band30(rail-.32,.079,aa30);
+     float wedge=1.25*smoothstep(47.,68.,branch30)*(1.-smoothstep(78.,105.,branch30));
+     float hatch=band30(mod(branch30-abs(offset)*1.14+.93,1.86)-.93,.114,aa30*1.4);
+     float diagonal=max(band30(rail-.32-wedge,.068,aa30),hatch*step(.32,rail)*step(rail,.32+wedge));
+     amber30=max(yellow,diagonal)*approach*(1.-smoothstep(99.,113.,branch30));
+     float incoming=step(x30*offset,0.);
+     float solid=incoming*(1.-smoothstep(55.,56.,branch30));
+     float stop=band30(branch30-31.35,.178,aa30)*incoming*step(.38,rail)*step(.23,gap);
+     float laneWidth=(span-.44)/3.;
+     float u=span-abs(offset);
+     float spacing=u<0.?3.13:laneWidth;
+     float d=u/spacing;
+     float divider=abs(fract(d+.5)-.5)*spacing;
+     float split=band30(divider,.076,aa30)*smoothstep(.9,1.52,gap)*smoothstep(.7,1.35,rail-wedge);
+     // Fade only the auxiliary lane lines as the median opens up.
+     if(abs(d)>.5)split*=smoothstep(.18,.76,fan);
+     float side=band30(gap-.25,.071,aa30);
+     // Leave clear openings at the two curved slip lanes and Songhuajiang Street.
+     if(offset>0.)side*=smoothstep(4.8,8.3,min(abs(x30+65.),min(abs(x30+31.),abs(x30-41.))));
+     float white=max(stop,max(side,split*max(solid,dash30))*approach);
+     if(branch30<55.){
+      float zebra=band30(mod(z30-106.4+.506,1.012)-.506,.242,aa30);
+      float crossBars=band30(branch30-27.58,2.02,aa30)*zebra*step(.21,gap);
+      float front=band30(z30-89.53,1.79,aa30)*band30(mod(x30+.506,1.012)-.506,.242,aa30);
+      white=max(white,max(crossBars,front*band30(x30,25.16,aa30)));
+      // Straight-ahead arrows share the exact lane coordinates of the stop line.
+      if(incoming>.5&&abs(branch30-39.8)<3.5&&d> -1.&&d<2.){
+       float s=39.8-branch30;
+       float a=(fract(d)-.5)*spacing;
+       float stem=band30(a,.138,aa30)*band30(s+.80,1.91,aa30);
+       float head=band30(a,max(0.,.35*(2.81-s)),aa30)*band30(s-1.76,1.05,aa30);
+       white=max(white,max(stem,head));
+      }
+     }
+     float wheel=band30(abs((fract(d)-.5)*spacing)-.798,.23+.028*dust27,.243);
+     track30=mix(track30,wheel*(.39+.61*approach),fan);
+     edge30=mix(edge30,1.-smoothstep(.03,.53,abs(gap)),fan);
+     float fresh=1.-smoothstep(106.,116.,branch30);
+     line30=mix(line30,white,fresh);
+     worn30=mix(worn30,clamp(.79+.67*dust27*sharp27+.221*broad27-.116*wheel,.12,1.),fresh);
+     // The old stone median is now tarmac. Reuse the asphalt relief in
+     // those cells instead of leaving the paver normals in the traffic.
+     if(!road&&width30>.001){
+      vec4 grit=textureGrad(grain,vec3(place.xz*.248,0.),gx27*.248,gz27*.248);
+      bump=mix(bump,(grit.xy-.5)*2.,width30);
+      microAO=mix(microAO,mix(1.,grit.a,.68),width30);
+     }
+    }
     float coarse30=textureGrad(clay,vec3(place.xz*.248,0.),gx27*.248,gz27*.248).r;
     vec3 stone30=finished30(vec3(.107,.111,.119)*(.63+.76*coarse30),sharp27,broad27,dust27,edge30,track30);
-    float line30=max(stop30,max(rims30,dash30)*flank30);
-    line30=max(zebra30,line30)*(1.-smoothstep(.328,.92,px30));
-    stone30=mix(stone30,vec3(.671,.674,.632),line30*worn30*(1.-.093*track30));
+    float coverage30=worn30*(1.-smoothstep(.328,.92,px30))*(1.-.093*track30);
+    stone30=mix(stone30,vec3(.671,.674,.632),line30*coverage30);
+    stone30=mix(stone30,vec3(.751,.481,.084),amber30*coverage30);
     vec3 brim30=vec3(.323,.314,.286)*(.985+.25*dust27-.148*bond30);
     diffuseColor.rgb=mix(diffuseColor.rgb,mix(brim30,stone30,width30),mix30);
     rd30=mix(rd30,width30,mix30);sod30*=1.-mix30;
@@ -281,9 +342,14 @@ export const localStreet30 = [
     avenue30(place.xz,aa30,diffuseColor.rgb);
     float repaired=smoothstep(118.1,121.,z30)*(1.-smoothstep(65.,78.,abs(x30)));
     float blend=smoothstep(121.,135.82,z30)*repaired;
+    float road51=1.-smoothstep(26.03,26.48,abs(x30-.053*(z30-118.1)));
+    rd30=mix(rd30,1.,road51*repaired);
+    sod30*=1.-road51*repaired;
     microAO=mix(microAO,.962,repaired);
     bump*=1.-.74*repaired;
-    diffuseColor.rgb*=1.-.112*blend;
+    // Match the colour of the Lambert road on the far side of the joint.
+    vec3 jointTint=mix(vec3(.955,.974,1.011),vec3(1.023,1.058,1.123),road51);
+    diffuseColor.rgb*=mix(vec3(1.),jointTint,blend);
     roughnessFactor=mix(roughnessFactor,.797,repaired);
     reflectAmt*=1.-repaired;
    }
@@ -633,38 +699,61 @@ export const localStreet30 = [
 ]
 
 export const streetJunction30 = `
-// Continue the north-south carriageways across the two meshes at the front gate.
-// Use the same world-space coordinates for the centre line and for lane changes.
+// Both the campus surface and the distant Lambert road call this in local metres.
+// The junction stops before the edge of the underpass. Slip road curves follow
+// the local map and continue through the mesh boundary at z = 135.82.
+float laneInk51(float d,float r,float aa){
+ return 1.-smoothstep(r-aa,r+aa,abs(d));
+}
+float grit51(vec2 p){
+ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
+ q+=dot(q,q.yzx+19.19);
+ return fract((q.x+q.y)*q.z)-.5;
+}
 void avenue30(vec2 w,float aa,inout vec3 color){
  if(w.y<118.1||w.y>311.||abs(w.x-151.)>78.)return;
  float z=w.y-118.1;
- float cx=151.+.053*min(19.,z)-.038*max(0.,z-19.);
+ float t=clamp(z-14.,0.,10.);
+ float cx=151.+.053*z-.091*(.05*t*t+max(0.,z-24.));
  float x=abs(w.x-cx),halfway=26.08+1.31*smoothstep(.0,33.,z);
- // Shallow flares and a rounded median nose.
- float edge=halfway-x+4.29*pow(1.-smoothstep(2.,14.,z),2.);
+ if(x>halfway+5.14&&z>35.)return;
+ float flare=1.-smoothstep(2.,14.,z);
+ float edge=halfway-x+4.29*flare*flare;
  float nose=length(vec2(x,min(z-12.,0.)))-.64;
  float distance30=min(edge,nose);
  float surface=smoothstep(-aa,aa,distance30);
  float shade=1.-smoothstep(.04,.47+aa,abs(distance30));
  float lane=(halfway-.64)/6.;
- float shift=x-.64;
- float ax=mod(shift,lane);
+ float ax=mod(x-.64,lane);
  float tyre=1.-smoothstep(.148,.464+aa,abs(abs(ax-.5*lane)-.798));
- float paint=(1.-smoothstep(.073-aa,.073+aa,min(ax,lane-ax)))*step(1.4,shift)*step(1.,halfway-x);
- paint*=1.-smoothstep(1.935-aa,1.935+aa,abs(mod(z-7.,8.)-4.));
- float rims=1.-smoothstep(.065-aa,.065+aa,abs(distance30-.321));
- float stop=(1.-smoothstep(.141-aa,.141+aa,abs(z-6.15)))*step(.22,w.x-cx);
+ float approach=smoothstep(10.55-aa,10.55+aa,z);
+ float incoming=step(cx,w.x);
+ float dash=laneInk51(mod(z-7.,8.)-4.,1.935,aa);
+ float paint=laneInk51(min(ax,lane-ax),.075,aa)*step(2.,x)*step(1.,halfway-x);
+ paint*=max(dash,incoming*(1.-smoothstep(36.,37.,z)));
+ float rims=laneInk51(edge-.321,.073,aa);
+ float stop=laneInk51(z-10.55,.177,aa)*incoming*step(.78,x)*step(.24,edge);
+ float zebra=laneInk51(z-6.57,1.945,aa)*laneInk51(mod(w.x-151.+.506,1.012)-.506,.242,aa)*step(.22,edge);
  float detail=1.-smoothstep(.174,.572,aa);
- paint=max(stop,max(paint,rims)*smoothstep(6.,8.,z))*detail;
+ paint=max(zebra,max(stop,max(paint,rims)*approach))*detail;
+ float fleck=0.;
+ if(aa<.21){
+  fleck=.112*grit51(floor(w*3.7))*(1.-smoothstep(.053,.21,aa));
+  fleck+=.27*grit51(floor(w*24.))*(1.-smoothstep(.012,.039,aa));
+ }
+ float wear=clamp(.853+1.46*fleck-.123*tyre,.24,.99);
  vec2 tile=abs(fract(w/vec2(.754,.43))-.5);
  float seam=detail*smoothstep(.48-aa,.498+aa,max(tile.y,tile.x))*.164;
- vec3 asphalt=vec3(.101,.105,.113)*(1.-.081*tyre-.259*shade);
- vec3 kerb=vec3(.286,.281,.258)*(1.-seam-.226*shade);
+ vec3 asphalt=vec3(.104,.109,.118)*(1.+fleck-.088*tyre*approach-.259*shade);
+ vec3 kerb=vec3(.286,.281,.258)*(1.+fleck-seam-.226*shade);
  vec3 median=mix(kerb,vec3(.092,.119,.049),1.-smoothstep(-.19-aa,-.19+aa,nose));
- vec3 coat=mix(median,mix(asphalt,vec3(.582,.579,.557),paint),surface);
+ vec3 laneColor=mix(asphalt,vec3(.656,.658,.621),paint*wear);
+ laneColor=mix(laneColor,vec3(.726,.484,.098),laneInk51(nose-.31,.072,aa)*detail*wear);
+ vec3 coat=mix(median,laneColor,surface);
  float mask=(1.-smoothstep(halfway+3.2,halfway+5.14,x))*(1.-smoothstep(149.,192.,z));
- // The slip roads cross the edge of the campus tiling at z = 135.82.
- if(z<42.&&x>23.){
+ float south=w.x<131.2?111.9+.01505*(w.x+154.5):w.x<202.9?116.2-.00976*(w.x-131.2):115.5+.01759*(w.x-202.9);
+ float start=smoothstep(south+4.72,south+5.83,w.y);
+ if(z<35.&&x>23.){
   float local=w.x-151.;
   float c1=-66.+.93*z-.0237*z*z;
   float c2=-29.5-1.292*z;
@@ -672,15 +761,20 @@ void avenue30(vec2 w,float aa,inout vec3 color){
   float spur=min(abs(local-c1)-2.61,abs(local-c3)-2.91);
   float ramp=max(.62*abs(local-c2)-3.66,z-23.1);
   float side=min(spur,ramp);
-  float mark=1.-smoothstep(.064-aa,.064+aa,abs(side+.242));
-  vec3 slip=mix(asphalt,vec3(.478,.463,.403),.69*mark*detail);
+  float mark=laneInk51(side+.242,.071,aa)*smoothstep(3.6,6.1,z);
+  float centre=laneInk51(local-c2,.107,aa)*laneInk51(mod(z,5.6)-2.8,1.28,aa);
+  mark=max(mark,centre*smoothstep(3.6,6.2,z)*(1.-smoothstep(16.,19.,z)));
+  vec3 slip=mix(asphalt,vec3(.625,.621,.565),wear*mark*detail);
   float handle=(1.-smoothstep(18.,35.,z))*(1.-smoothstep(65.,74.,x));
   float join30=1.-smoothstep(1.6,4.25,side);
   vec3 walk=mix(kerb,slip,1.-smoothstep(-aa,aa,side));
   float reach=smoothstep(1.8,6.3,z)*(1.-smoothstep(57.,65.,x));
-  color=mix(color,walk,max(reach,join30)*handle);
+  color=mix(color,walk,max(reach,join30)*handle*start);
   if(side<1.32)coat=mix(coat,slip,(1.-smoothstep(-aa,aa,side))*(1.-smoothstep(.0,1.35,edge)));
  }
- color=mix(color,coat,mask*smoothstep(0.,.38,z));
+ // Make the small change in grade read as a transverse deck joint.
+ float joint=laneInk51(w.y-135.82,.059,aa)*detail;
+ coat*=1.-.135*joint;
+ color=mix(color,coat,mask*start);
 }
 `

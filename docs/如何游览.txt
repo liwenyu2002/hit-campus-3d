@@ -1,100 +1,88 @@
-哈尔滨工业大学本部　｜　校园漫游
-一校区　·　二校区　·　科学园与先研院
-2026 年 12 月 14 日
+哈尔滨工业大学三维校园漫游
+v1.11.0　2026 年 12 月 15 日
 
-在线体验　https://liwenyu2002.github.io/hit-campus-3d/
-手机和电脑均可直接打开。先加载所选片区，随后接入相邻校园。在线版首页右上角的“下载与导出”可保存完整离线文件。
+在线游览　https://liwenyu2002.github.io/hit-campus-3d/
+离线下载　https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.0/HIT-Campus-3D.html
 
-下载 HIT-Campus-3D.html 后直接用浏览器打开，即可离线使用。
-从源码压缩包运行时，请完整解压后打开“index.html”，保留 resources 文件夹与四个网页的相对位置。模型、纹理、全景和对照图均可离线浏览，原始参考链接需联网。建议在电脑上使用支持 WebGL 2 的新版 Edge 或 Chrome。
+手机和电脑都可直接打开网页版。离线版约 230 MB，保存 HIT-Campus-3D.html 后，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都可离线浏览。打开外部资料需联网。
 
-旧址复原　https://liwenyu2002.github.io/hit-campus-3d/#view-0-15-0
-点逸夫楼或东力楼的施工地块，或点「复原」，旧楼会从地面升起。点旧楼或「现状」可切回。
-两栋楼独立切换，也能在建筑索引搜索“旧址”。若正在锁定鼠标环视，先按 Esc。
-拆前外观和楼高按旧影像估算。切换校区保留选择，刷新后回到施工现场。
+移动与环视
 
-一校区新机位
-校名平台　https://liwenyu2002.github.io/hit-campus-3d/#view-0-10-0
-校门右转　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-164-0
-麦当劳与美食长廊　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-161-0
-乐收快递中心　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-162-0
-综合楼　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-163-0
-风雨操场北入口　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-165-0
-风雨操场全景　https://liwenyu2002.github.io/hit-campus-3d/#view-0-11-0
-正心楼后侧　https://liwenyu2002.github.io/hit-campus-3d/#view-0-12-0
-X2 暖廊往 A08　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-85-0
-诚意楼旁上坡　https://liwenyu2002.github.io/hit-campus-3d/#view-0-13-0
+电脑上拖动画面转向，滚轮调整视野。W、A、S、D 前后左右移动，Q、E 转头，按住 R 加速。空格上升，Shift 下降，松开后悬停。按 H 隐藏或恢复界面。
+手机上用左侧摇杆移动，右手滑动环视，按右侧箭头升降。本部还能双指缩放，点省略号展开工具。
+在本部，单击画面或按 F 可锁定鼠标环视。要点菜单，先按 Esc 释放鼠标。点小地图上的空地可直接落地。进入室内后，先走到露天位置再起飞。
 
-地势按公开高程数据重建，楼前平台、球场和河岸做了局部调整。步行和小巴会随路面升降。未覆盖地下场馆内部。
+哈尔滨本部
 
-三片区地面与校园小巴
-地面对照　https://liwenyu2002.github.io/hit-campus-3d/surfaces/
-前排乘车　https://liwenyu2002.github.io/hit-campus-3d/#bus-0-0-0
-车外跟拍　https://liwenyu2002.github.io/hit-campus-3d/#chase-0-1-0
-在一校区或科学园点“小巴”上车。拖动环视，点站名选站。乘车时按 C 切换内外视角，F 回正，空格暂停或继续，Esc 下车。手机可使用底部按钮。
-路面构造、井盖位置、车辆内饰和行驶轨迹为示意。一校区与科学园在同一场景渲染，可沿河步行、飞行或乘车。
+一校区　https://liwenyu2002.github.io/hit-campus-3d/#view-0-0-0
+二校区　https://liwenyu2002.github.io/hit-campus-3d/#view-1-0-0
+科学园与先研院　https://liwenyu2002.github.io/hit-campus-3d/#view-2-0-0
+
+点「室内」→「室内空间」，展开楼名，选择入口或室内机位。也可在「建筑索引」直接搜房间或场馆。想走暖廊，在「室内」中切到「暖廊路线」。地图上的青线表示暖廊，靠近可换层的位置按 V，手机点「进入暖廊」或「下到地面」。
+
+一校区风雨操场
+从北门台阶下楼到地下大厅，往西去冰场，往东沿球馆走廊去羽毛球馆和篮球馆。大厅东侧楼梯通向夹层回廊，回廊与暖廊不相通。
+北门台阶　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-194-0
+地下大厅　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-195-0
+羽毛球馆　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-198-0
+篮球馆　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-201-0
+冰上运动馆　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-204-0
+
+其他室内机位
+一校区主楼门厅　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-168-0
+一校区图书馆中庭　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-172-0
+二校区阳光大厅　https://liwenyu2002.github.io/hit-campus-3d/#walk-1-83-0
+二校区图书馆数字阅读区　https://liwenyu2002.github.io/hit-campus-3d/#walk-1-87-0
+科学园航天馆序厅　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-54-0
+科学园南苑餐厅　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-64-0
+
+科学园林间步道与旧址
+落叶松林木栈道　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-67-0
+从桥头灯旁出发，沿木栈道穿过落叶松林。也可以在「建筑索引」搜「木栈道」。按 L 可切换晴日、夕照、暮蓝和雪后。
+
+A21 公寓建设区　https://liwenyu2002.github.io/hit-campus-3d/#place-2-5
+在「建筑索引」搜「A21」或「2G」，点「A21 公寓建设区」。默认显示移除气膜后的「现状平地」。点「施工气膜」或「原 2G 栋」查看两个历史阶段，点「现状平地」返回。后方的 2E 生命科学楼在三种状态下都保留。
+
+一校区主楼北侧　https://liwenyu2002.github.io/hit-campus-3d/#view-0-15-0
+点围挡内的地块或「复原」，可分别查看逸夫楼、东力楼拆前的外观。点楼体或「现状」收回。
+
+沿马家沟去科学园
+一校区和科学园可以连续步行、飞行或乘小巴。二校区单独加载。
 两区总览　https://liwenyu2002.github.io/hit-campus-3d/#view-0-8-0
+马家沟滨河栈道　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-49-1
 从工大嘉园上车　https://liwenyu2002.github.io/hit-campus-3d/#bus-0-7-0
+点「小巴」上车，点站名选站。按 C 切换车内外视角，F 回正，空格暂停或继续，Esc 下车。手机使用底部按钮。
 
-一校区主楼正门
-正门石阶　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-65-0
-西侧坡道　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-150-0
-柱廊内侧　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-151-0
-按 L 切换光照。晴日和夕照显示秋季视频中的灯笼与活动矮栏，暮蓝和雪后收起。
-同机位对照　https://liwenyu2002.github.io/hit-campus-3d/updates/
+威海、深圳和哈尔滨松北
 
-一校区近景
-诚意楼主入口　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-89-0
-诚意楼北端玻璃外挂电梯　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-160-0
-网信办 22 号楼　https://liwenyu2002.github.io/hit-campus-3d/#walk-0-159-0
+在首页点园区名称，也可在本部的「建筑索引」里搜「威海」「深圳」或「松北」。三个园区分别加载。点「机位」搜地点，或放大小地图后点红点跳转。用底部箭头或键盘左右方向键切换机位。左上角的地区菜单可切换园区或返回「哈尔滨本部」。
 
-科学园近景
-2A 栋长翼　https://liwenyu2002.github.io/hit-campus-3d/#view-2-12-1
-2A 栋玻璃楼梯间　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-50-0
-航天馆入口全景　https://liwenyu2002.github.io/hit-campus-3d/#view-2-13-1
-航天馆玻璃展柜　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-51-0
-卧震苍穹两排展品　https://liwenyu2002.github.io/hit-campus-3d/#view-2-11-1
+威海校区　https://liwenyu2002.github.io/hit-campus-3d/#region-wh-0
+从南校门沿中轴走过日月湖，前往主楼。想看海，可切换到「北区山海全景」。
+图书馆圆形中庭　https://liwenyu2002.github.io/hit-campus-3d/#region-wh-17
+金海滩　https://liwenyu2002.github.io/hit-campus-3d/#region-wh-21
 
-科学园沿河展区
-搜索“大火箭”可到四号桥靠和兴路一侧的卧震苍穹广场。搜索“快舟”可到航天馆一侧的小展区。网页版可以直接打开下列机位。
-卧震苍穹广场　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-7-0
-快舟科普展区　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-46-0
-新增建筑细节在实时漫游中显示。影片、光追全景和光影对照仍使用此前的画面。
+深圳校区　https://liwenyu2002.github.io/hit-campus-3d/#region-sz-0
+从中轴广场进入 H 栋大厅，沿中央楼梯上二层回廊。想看老校区，可搜「教学楼Ⅰ」。
+主楼大厅　https://liwenyu2002.github.io/hit-campus-3d/#region-sz-2
+大沙河畔　https://liwenyu2002.github.io/hit-campus-3d/#region-sz-21
 
-手机和触屏
-左手推摇杆移动，推远可加速。右手滑动画面环视。右侧的上下箭头控制升降，松开后在空中悬停。双指调整视野，更多工具在省略号里。走近可通行的暖廊后，使用换层按钮。手机会按需重载片区，限制部分材质分辨率和特效。内存紧张时可直接选“光追全景”。
+哈尔滨松北 · 空间环境地面模拟装置　https://liwenyu2002.github.io/hit-campus-3d/#region-sim-0
+沿林荫道走到综合楼雨篷下，进北极光科普厅。管理中心另有园区沙盘。两处展陈为漫游设计。
+北极光科普厅　https://liwenyu2002.github.io/hit-campus-3d/#region-sim-6
+园区沙盘　https://liwenyu2002.github.io/hit-campus-3d/#region-sim-16
 
-画质与性能
-进入三维漫游后，按 P 或点右上角“性能”，可查看浏览器报告的渲染设备和最近一次移动时的帧率。默认使用“自动”。若转动视角时卡顿，可试“流畅”。这两档会在移动时适当降低渲染分辨率和远景细节，停下后恢复静止画质。“原画”保留渲染分辨率，移动时简化远处小于像素的部分构件。按 B 或点“街区”可隐藏或恢复周边街区，天空和校园仍然保留。
-Windows 双显卡电脑如显示核显，可在“设置 → 系统 → 屏幕 → 显示卡（图形）”中为所用浏览器选择“高性能”，确认独显名称后保存。在浏览器“设置 → 系统”中开启图形加速，完全退出浏览器再打开。网页可请求高性能显卡，实际选择取决于系统和浏览器。画面静止后会暂停重绘，仅凭任务管理器的瞬间占用率无法确定渲染设备。
-若提示软件渲染或 WebGL 2 不可用，可以在提示框里打开轻负载全景。软件渲染下如仍选择自由步行，会限制分辨率和部分光影效果。
+画面卡顿或打不开时
 
-第一人称自由飞行
-从首页选择和兴路校门、A21 与 2E、生命科学楼或先研院，点“从这里出发”进入相应位置。也可以点“三维漫游”或选择首页底部的校区，从空中出发。
-单击三维画面或按 F，让鼠标直接控制朝向，按 Esc 释放鼠标。浏览器不支持锁定鼠标时按住拖动即可。滚轮调整视野。用 W、A、S、D 移动，Q、E 转头，按住 R 加速。空格起飞或上升，Shift 下降，松开升降键后保持高度。视线俯仰不会改变飞行高度。停在楼顶上方时，先平移到空地，再按住 Shift 降至地面。进入室内或暖廊后请走到露天位置起飞，V 键仍可在暖廊入口换层。
-“空中机位”和“地面机位”用于切换下方列表，选择机位即可到达并继续飞行。左上角显示相对校园基准面的高度，一校区和科学园连通，最高约 960 米，二校区独立，最高约 320 米。避障使用模型估算的建筑高度，植被、车辆和局部装饰仍可能穿过镜头。点小地图上的空地可以直接落地。H 隐藏界面，L 切换光照。
+本部按 P 打开「性能」，查看渲染设备并试用「流畅」模式。按 B 可隐藏周边街区。威海、深圳和松北可关闭「原画」。若设备不支持 WebGL 2，可在首页选择本部的「光追全景」。手机文件预览器可能无法运行网页脚本，可改用浏览器打开在线版。
 
-点建筑索引，输入 2E、A21、先研院或和兴路校门。输入旧称 2G 会定位到原址的 A21 建设区。点影像资料可查看实拍来源。机位名显示在画面左上角。
-场景按片区载入，第一次进入需要解码和建立光照。静止后画面继续收敛，建议稍等再截屏。
+光追全景　https://liwenyu2002.github.io/hit-campus-3d/#pano-1
+拖动环视，按 R 复位。点「从这里步行」进入实时三维场景。
+光影对照　https://liwenyu2002.github.io/hit-campus-3d/#compare-1
+拖动分隔线比较两种画面，双指或滚轮缩放，按 0 复位。全景和对照图保留制作时的画面，部分施工状态与实时场景有差异。
 
-拍摄视角
-在和兴路校门选择临街视角，可比较塔楼在晴日、夕照和夜晚的玻璃反射。步行时会适度校正建筑的竖线，抬头时逐渐恢复自然透视。支持的桌面显卡可使用半浮点渲染和 8192 像素宽的天空贴图。移动端和部分显卡会自动选用较轻的显存配置。
+导出与建模范围
 
-细看光影
-“光线追踪全景漫游.html”有 12 处全景，球面图为 4096 × 2048。鼠标拖动或触摸环视，按 R 复位。WebGL 2 模式正面叠加同机位的 4K 透视图。无 WebGL 2 时保留二维回退模式。点击“从这里步行”切换到实时场景。
-“同机位光影对照.html”可查看 19 组实时与光追画面。第 16 至 19 组为科学园更新。拖动分隔线对比，双指或滚轮放大，按 0 复位。
-两个影像页面的下载按钮可保存选中机位的原图，包括 3840 × 2160 光追静帧、2048 × 1152 实时对照和完整球面图。
+在首页点「下载与导出」（离线版为「离线导出」），可保存本部各片区的 GLB、合并模型或单独网页。GLB 只包含基础模型和贴图。若从源码压缩包运行，请完整解压后打开 index.html，保留四个网页和 resources 文件夹的相对位置。
 
-只带走需要的内容
-在首页选择“离线导出”。可还原三份带贴图的 GLB 模型和一份总模型，也可将三个页面分别导出成内嵌资源的独立 HTML。单页可独立浏览，跨页跳转需将关联网页放在同一目录并保留原名。
-公开下载的单文件版不包含 Blender 源工程。
-
-场景细节
-三维漫游中，街道车辆、草叶、围栏、玻璃反射、室内陈设和亮灯情况为模拟。GLB 提供基础网格和原有贴图，网页的实时材质、局部街景和光照需要在三维漫游中查看。光追静帧重渲了和兴路校门，其余光追静帧及球面图保留原来的光照。日间天空为通用环境贴图，并非当地实拍天气。
-Poly Haven  ·  Kloofendal 48d Partly Cloudy Puresky  ·  CC0
-https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
-
-建模边界
-校方在 2026 年 6 月及 9 月公开了 A21 基坑气膜影像。这里呈现当时的施工阶段，未确认 12 月是否仍保留气膜。原 2G 地块与仍在使用的 2E 已分别处理。和兴路两处楼顶或高处红字可从影像确认，校门前地面另有大型立体字的情况待核。为给南苑侧坡道留出通行空间，餐厅相对旧底图微调了约 7 米。楼高、背立面、路面细节和绿化存在推估。请勿将模型用作实地导航、测绘或施工依据。
-底图来自 OpenStreetMap 贡献者，按 ODbL 许可使用。https://www.openstreetmap.org/copyright
-公开实拍出处见 resources/科学园影像出处.txt 和三维漫游的影像资料。本项目为独立重建。
+各场景外景依据公开地图和影像估建。可进入的室内只覆盖部分公共区域，尺度、陈设、道路和施工状态均可能与实地有差异。游览路线仅供模型内体验。实地开放情况请以学校和场馆通知为准。

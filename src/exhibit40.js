@@ -1,4 +1,41 @@
-// Two panels of the outdoor exhibit. Colours and lettering follow campus photographs.
+// One horizontal exhibit, with the narrow dark band visible in the campus guide.
+// https://hlj.cnr.cn/hljyw/20210424/t20210424_525470440.shtml
+// https://finance.sina.com.cn/wm/2024-01-03/doc-inaafpka4486554.shtml
+// The rail hides parts of the low green stands. Their spacing is approximate.
+export function displayStands40(T,group,xs,z,axis,radius){
+ const top=2.166,width=radius*.69
+ const profile=new T.Shape()
+ profile.moveTo(-width,0);profile.lineTo(width,0)
+ for(let i=0;i<=24;i++){
+  const u=width*(1-i/12)
+  profile.lineTo(u,radius+.015-Math.sqrt(radius*radius-u*u))
+ }
+ profile.closePath()
+ const cast=(geometry,color,poses)=>{
+  const mesh=new T.InstancedMesh(geometry,new T.MeshStandardMaterial({color,roughness:.65}),poses.length)
+  const transform=new T.Object3D()
+  poses.forEach(([x,y,d,w,h,b],j)=>{
+   transform.position.set(x,y,d);transform.scale.set(w,h,b)
+   transform.updateMatrix();mesh.setMatrixAt(j,transform.matrix)
+  })
+  mesh.castShadow=mesh.receiveShadow=true;group.add(mesh)
+ }
+ const panels=new T.ExtrudeGeometry(profile,{depth:.56,bevelEnabled:false})
+ panels.translate(0,0,-.28).rotateY(Math.PI/2)
+ const feet=[],plinth=[]
+ for(const [x,adjustment=0] of xs){
+  const base=axis-radius+adjustment
+  plinth.push([x,top+.044,z,1.02,.1,width*2+.44])
+  feet.push([x,top+.102,z,.86,.056,width*2+.25],
+   [x,(base+top+.10)/2,z,.49,base-top-.10,width*1.72],
+   [x,base-.034,z,.67,.074,width*2+.032])
+ }
+ const block=new T.BoxGeometry()
+ cast(block,0x848582,plinth)
+ cast(block,0x294638,feet)
+ cast(panels,0x3e5845,xs.map(([x,adjustment=0])=>[x,axis-radius+adjustment,z,1,1,1]))
+}
+
 export function exhibit40(T,root){
  const name='卧震苍穹 · 展陈'
  if(root.getObjectByName(name))return
@@ -39,6 +76,8 @@ export function exhibit40(T,root){
  ;['#e0ded6','#fffef7','#ebeae6','#b5b1a7','#e0ded6'].forEach((color,i)=>tint.addColorStop(i/4,color))
  b.fillStyle=tint;b.fillRect(0,0,W,H)
  const rect=(x,w,col,y=0,h=H)=>{b.fillStyle=col;b.fillRect(u(x),y,w*W/36,h)}
+ // Small red end face seen above the stair rail in the visitor's side view.
+ rect(-17.40,.27,'#ab2728')
  for(const x of [-16.33,-14.81,-10.54,-8.4,-7.3,-5.22,-3.68,-1.75,1.88,4.38,5.1,7.05,9.96,12.49,13.26,14.74,16.23]){
   rect(x-.07,.14,'#65625c17');rect(x,.013,'#686866ac');rect(x+.013,.019,'#ffffffad')
   b.fillStyle='#4c494772'
@@ -71,7 +110,7 @@ export function exhibit40(T,root){
  }
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  const mat=color=>new T.MeshStandardMaterial({color,roughness:.64})
- const enamel=new T.MeshStandardMaterial({map,roughness:.53}),ink=mat(0x191c2c),silver=mat(0xbbbdbe),cement=mat(0x86847b)
+ const enamel=new T.MeshStandardMaterial({map,roughness:.53}),ink=mat(0x191c2c),silver=mat(0xbbbdbe)
  function panel(profile,material){
   const p=[],uv=[],index=[],n=64
   for(let j=0;j<profile.length;j++)for(let k=0;k<=n;k++){
@@ -97,8 +136,5 @@ export function exhibit40(T,root){
  const shape=new T.Shape();shape.moveTo(13.79,1.36);shape.lineTo(15.18,1.99);shape.lineTo(16.98,1.99);shape.lineTo(16.56,1.35);shape.closePath()
  const silhouette=new T.ExtrudeGeometry(shape,{depth:.1,bevelEnabled:false})
  for(const a of [0,pi])add(silhouette,ink).rotation.x=a
- for(const x of [-11,8.96]){
-  add(new T.BoxGeometry(1.36,.79,2.33),cement,x,2.53)
-  add(new T.BoxGeometry(1.59,.13,2.53),silver,x,2.22)
- }
+ displayStands40(T,group,[[-11.55,.05],[-4.34],[-.64],[4.51],[9.24],[14.12,.055]],0,4.14,1.56)
 }

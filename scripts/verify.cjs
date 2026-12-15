@@ -314,3 +314,59 @@ assert(remounted.getObjectByName('东力楼 · 拆前复原').visible)
 assert(!remounted.getObjectByName('东力楼 · 施工现状').visible)
 assert(remounted.getObjectByName('逸夫楼 · 施工现状').visible)
 console.log('Verified the two historic buildings, mid-rise reversal and remount.')
+
+// Exercise the newly connected park with the same Three.js geometry as the
+// viewer. No WebGL canvas, network, or external reference imagery is needed.
+{
+ const source=esbuild.buildSync({
+  stdin:{contents:`export * from './src/bridge53.js'
+   export * from './src/boardwalk53.js'
+   export * from './src/plot52.js'`,resolveDir:process.cwd()},
+  platform:'node',format:'cjs',bundle:true,write:false
+ }).outputFiles[0].text
+ const park={exports:{}},box={children:[],closest:()=>({querySelector:()=>({})}),
+  append(node){this.children.push(node)},replaceChildren(){this.children.length=0}}
+ const doc={getElementById:()=>box,createElement:()=>({dataset:{},setAttribute(){}})}
+ new Function('module','document','matchMedia',source)(park,doc,()=>({matches:false}))
+ const api=park.exports
+ const group=new three.Group(),nav={level:()=>101,obstacle:()=>0}
+ api.bridge53(three,group,2,nav)
+ api.boardwalk53(three,group,2,undefined,nav)
+ const path=api.boardwalkCurve53(three)
+ const lamp=group.getObjectByName('科学园 · 桥头灯').position
+ assert(path.getLength()>95&&path.getLength()<105)
+ assert(path.getPointAt(1).distanceTo(lamp)<2.5)
+ assert.equal(nav.level(lamp.x,lamp.z),0)
+ let prev=101
+ for(const {x,z} of path.getSpacedPoints(1000)){
+  const level=nav.level(x,z)
+  assert(level>=101&&level<=108&&Math.abs(level-prev)<=2)
+  prev=level
+ }
+ // The last 2.4 m of decking already overlap the bridge approach.
+ for(let k=26;k<=400;k++){
+  const t=k/400,x=98.564+38.694*t,z=-56.416-7.622*t
+  const level=nav.level(x,z)
+  assert(level>=101&&Math.abs(level-prev)<=2)
+  if(k===240)assert(level>140)
+  prev=level
+ }
+ const site='A21 公寓建设区',tent=new three.Group()
+ tent.name=site;group.add(tent)
+ api.attachPlot52(three,group)
+ api.panel52(site,group,()=>{})
+ const old=group.getObjectByName('2G 栋')
+ const choose=k=>box.children.find(b=>b.dataset.scene===k).onclick()
+ const advance=d=>api.frame52(group,d)
+ const checkPlot=(a,b,h)=>{
+  assert.equal(tent.visible,a);assert.equal(old.visible,b)
+  assert.equal(api.plotHeight52(28,-220),h)
+ }
+ checkPlot(false,false,0)
+ choose('tent');advance(2);checkPlot(true,false,42.1)
+ choose('old');advance(.8);assert(tent.visible&&!old.visible)
+ advance(.5);advance(2);checkPlot(false,true,20.404)
+ choose('today');advance(.2);choose('old');advance(2);checkPlot(false,true,20.404)
+ choose('today');advance(2);checkPlot(false,false,0)
+ console.log('Verified woodland walk, lamp clearance, bridge and A21 history controls.')
+}

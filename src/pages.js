@@ -5,11 +5,13 @@ let transfer
 // viewer execution, full-size textures or movie fetches on the landing page.
 const warm = new Map()
 function prime(district, entering) {
-  if(!/^[012]$/.test(district))district=0
   const connection = navigator.connection
   if(!entering && (document.hidden || connection?.saveData || /2g/.test(connection?.effectiveType))) return
   const wanted = new Set()
-  for(const id of ['html1','starter','core'+district]){
+  // The regional scenes are built by the viewer itself. Reuse its download
+  // from the home page and cancel any pending Harbin geometry and textures.
+  const ids = /^[012]$/.test(district) ? ['html1','starter','core'+district] : ['htmlRegions']
+  for(const id of ids){
     for(const part of catalog[id].parts.slice(0,entering?undefined:1)){
       const name=part[0]
       wanted.add(name)
@@ -123,6 +125,7 @@ function base64Text(blob) {
 
 async function raw(id) {
   if (id === 'html0') return homeHTML
+  if (id === 'html1' && page === 1 && typeof hash !== 'undefined' && /^#region-/.test(hash)) id = 'htmlRegions'
   if (!Object.hasOwn(catalog, id)) throw Error('未知资源')
   const job = transfer
   // The portal must always receive the full texture pool for local exports.

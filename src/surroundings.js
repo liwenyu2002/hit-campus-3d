@@ -1,3 +1,5 @@
+import {east51} from './east51.js'
+import {schoolHeight51} from './school51.js'
 import {frontages46,facade46,keepTree46} from './exterior46.js'
 const prepared=new WeakSet(),stats={}
  const walls=`
@@ -302,9 +304,10 @@ function mapRoof(i,a){
   }
  }
 }
-export const ceiling37=(i,x,z)=>extra[i].get(key(Math.floor(x*.5),Math.floor(z*.5)))||0
+export const ceiling37=(i,x,z)=>Math.max(extra[i].get(key(Math.floor(x*.5),Math.floor(z*.5)))||0,schoolHeight51(i,x,z))
 export function enhance37(city,blocks,i,detailed,data){
  for(const mesh of city.children)exterior(mesh,i===0)
  if(i===0&&data)data.trees=data.trees.filter(keepTree46)
  if(detailed||i===0)roofs37(city,blocks,i,detailed)
+ if(i===1)east51(city,blocks,mapRoof)
 }

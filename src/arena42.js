@@ -1,3 +1,4 @@
+import {arenaRoute51} from './arena51.js'
 // 一校区风雨操场. Plan registered to the two curved landings at opposite corners.
 // https://cco.hit.edu.cn/info/1056/1507.htm (plan, entrance and courts)
 // https://tv.hit.edu.cn/2026/1103/c32a2239/page.htm (12–14 s, roof profiles)
@@ -17,10 +18,17 @@ export function arenaLevel42(x,z){
  if(Math.abs(x-474.16)<.78&&Math.abs(z+250.8)<.8)return 0
  if(Math.abs(x-478.802)<.89&&Math.abs(z+231.875)<.89)return 101
  if(x<420.9||x>568||z< -449||z> -348)return null
+ // Only the centre doors open. Clear the foyer up to both balustrades.
+ // Keep the flight mask intact above the occupied area.
+ const portal=Math.abs(x-478.5)
+ if(portal<1.36&&z>=-443.4&&z<=-438.6)return 118
+ if(portal<6.29&&z> -441.09&&z< -419.87&&(z< -438.94||portal>2.16))return 118
  if(arenaHeight42(x,z))return 0
  // Keep both escalator comb plates and the original warm-corridor navigation.
  if((x>561&&z> -431&&z< -402)||(x>442&&x<472&&z> -351.2))return null
- if(x>473&&x<484&&z< -443.4&&z> -446.2)return 106+Math.round(Math.min(1,(z+446.2)/1.55)*20)
+ // Match the three 76 mm nosings along the full north portal.
+ if(Math.abs(x-478.5)<5.46&&z<=-443.4&&z>=-445.4)
+   return z< -444.82?111:z< -444.24?114:118
  return 106
 }
 
@@ -186,7 +194,13 @@ export function arena42(T,root,i,winter={value:0}){
  }
  shed(429,446,-440.15,1)
  // Terracotta lobby, inset curtain wall and slanted fins on the street elevation.
- box(478.5,-430.35,25,24.66,.065,7.92,red)
+ // Hollow entrance, with the central north pair held open over the stair.
+ for(const t of [-1,1]){
+  box(478.5+t*12.18,-430.35,.64,24.66,.065,6.081,red)
+  box(478.5+t*6.99,-442.42,11.02,.52,.065,6.081,red)
+ }
+ box(478.5,-442.42,3,.52,3.32,2.825,red)
+ box(478.5,-418.28,24.26,.52,.065,6.081,red)
  box(478.5,-430.35,25.59,25.64,6.14,1.95,red)
  box(478.5,-430.35,24.92,25.01,8.094,.045,0xcbc7bb)
  for(let s of [-1,1]){
@@ -194,14 +208,25 @@ export function arena42(T,root,i,winter={value:0}){
   box(478.5+12.67*s,-430.35,.19,25.39,8.08,.29,brown)
   for(let k=0;k<19;k++)box(466.43+k*1.34,-430.35+s*12.834,.025,.023,6.16,1.91,brown)
  }
- for(let j=0;j<3;j++)box(478.5,-444.51+j*.47,10.92,1.78-j*.22,.093+.136*j,.136,stone)
+ for(let j=0;j<3;j++)box(478.5,-444.51+j*.47,10.92,1.78-j*.22,.115+.076*j,.076,stone)
  for(const side of [-1,1]){
   const z=-430.35+side*12.401
-  box(478.5,z,22.17,.102,.486,5.63,0x38595a)
-  for(let j=0;j<=18;j++)box(467.4+j*1.2333,z+.09*side,.081,.105,.466,5.71,steel)
-  for(const h of [1.16,3.38,5.82])box(478.5,z+.13*side,22.3,.091,h,.093,steel)
+  if(side>0)box(478.5,z,22.17,.102,.346,5.77,0x38595a)
+  else{
+   for(const t of [-1,1])box(478.5+t*6.29,z,9.58,.102,.346,5.77,0x38595a)
+   box(478.5,z,3.01,.102,3.32,2.796,0x38595a)
+  }
+  for(let j=0;j<=18;j++)if(side>0||Math.abs(j-9)>1)box(467.4+j*1.2333,z+.09*side,.081,.105,.466,5.71,steel)
+  for(const h of [1.16,3.38,5.82])if(side>0||h>3)box(478.5,z+.13*side,22.3,.091,h,.093,steel)
   for(const x of [474.8,478.5,482.2]){
-   box(x,z+.176*side,3.37,.071,.52,2.781,0x293e42)
+   if(x===478.5&&side<0){
+    for(const t of [-1,1]){
+     box(x+t*1.53,z+.46,.122,1.52,.346,2.99,0x294347)
+     box(x+t*1.44,z+.92,.055,.058,1.18,.87,0xbcb8aa)
+    }
+    continue
+   }
+   box(x,z+.176*side,3.37,.071,.346,2.954,0x293e42)
    for(const u of [-1.61,0,1.61])box(x+u,z+.22*side,.093,.08,.494,2.792,0x172228)
    for(const u of [-.17,.17])box(x+u,z+.28*side,.034,.125,1.37,.914,0xbfbdba)
   }
@@ -490,6 +515,7 @@ export function arena42(T,root,i,winter={value:0}){
  finish('正心楼 · 北侧双窗与门厅',wing)
 }
 export function arenaRoute42(levels,close){
+ arenaRoute51(levels,close)
  const branch=levels[0].find(o=>o.name==='正心楼暖廊'&&Math.abs(o.y-5.954)<.002)
  if(branch)branch.outer=[[456.76,-229.099],[460.04,-229.099],[460.04,-249.16],[480.674,-249.16],[480.674,-252.44],[460.04,-252.44],[460.04,-255.685],[456.76,-255.685]]
  const pose=close[0].find(o=>o[0]==='X2 支线 · A08 一侧')
