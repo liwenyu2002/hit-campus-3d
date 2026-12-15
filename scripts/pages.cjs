@@ -97,7 +97,7 @@ function store(id, raw) {
 // Serve from the Pages origin so chapter seeks use byte ranges, including on mobile.
 async function publishFilm() {
   const filename = 'seasons.mp4'
-  const expected = 'a042c62d97bed60227e513d3ac951dee51c7c6bb967dd683f48e2dc024f0ca63'
+  const expected = 'b7e737f61331bde028062f3b6d7ca5dbf833b2a15ee06fd870b3961619b4760d'
   const src = 'https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.5/' + filename
   const cache = path.join('dist', filename)
   const matches = buffer => crypto.createHash('sha256').update(buffer).digest('hex') === expected

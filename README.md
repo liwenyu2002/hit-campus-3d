@@ -17,7 +17,7 @@
 
 ## v1.11.5 游览路线 · 2026 年 12 月 15 日
 
-**冬日二校区**　[飞过红球花园](https://liwenyu2002.github.io/hit-campus-3d/film/#t=159)，从图书馆转向寒地实验楼与[文体中心](https://liwenyu2002.github.io/hit-campus-3d/film/#t=171)。沿 H11 暖廊北上，掠过看台和[土木学院楼](https://liwenyu2002.github.io/hit-campus-3d/film/#t=183)，再经过穹顶楼，从[天香餐厅](https://liwenyu2002.github.io/hit-campus-3d/film/#t=192)门前掠过。
+**冬日二校区**　从[二校区主楼](https://liwenyu2002.github.io/hit-campus-3d/film/#t=153)沿中轴飞过红球花园和图书馆，向东经过球场，在水资源工程中心旁转上 [H11 暖廊](https://liwenyu2002.github.io/hit-campus-3d/film/#t=171)。越过体育场东侧，沿[交通学院](https://liwenyu2002.github.io/hit-campus-3d/film/#t=176)、土木学院楼、穹顶楼和天香餐厅一路向西。穿过[学生公寓区](https://liwenyu2002.github.io/hit-campus-3d/film/#t=184)，沿 H02 暖廊南下，经锦绣楼、清泽楼和林荫道回到[阳光大厅](https://liwenyu2002.github.io/hit-campus-3d/film/#t=194)。
 
 **从风雨操场北门走到冰场**　打开[北门台阶](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-194-0)，下楼到[地下大厅](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-195-0)。往西是[冰上运动馆](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-204-0)，往东可沿走廊去[羽毛球馆](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-198-0)和[篮球馆](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-201-0)。在本部点「室内」→「室内空间」，展开楼名即可选机位。各楼只复原了部分公共空间，详见[室内路线和实景对照](docs/实景核对与室内.md)。
 
@@ -56,7 +56,7 @@
 - [一校区与科学园总览](https://liwenyu2002.github.io/hit-campus-3d/#view-0-8-0)可看到马家沟沿线。两区连通，可以步行、飞行或[乘小巴](https://liwenyu2002.github.io/hit-campus-3d/#bus-0-0-0)。二校区单独加载。乘车时点站名选站，按 C 切换内外视角，F 回正，空格暂停或继续，Esc 下车。
 - 进入[主楼北侧](https://liwenyu2002.github.io/hit-campus-3d/#view-0-15-0)，点围挡内的地块或「复原」，可分别查看[逸夫楼](https://liwenyu2002.github.io/hit-campus-3d/#place-0-50)和[东力楼](https://liwenyu2002.github.io/hit-campus-3d/#place-0-48)拆前的外观。再点楼体或「现状」收回。
 - [光追全景](https://liwenyu2002.github.io/hit-campus-3d/#pano-1)提供 12 个预渲染机位。[光影对照](https://liwenyu2002.github.io/hit-campus-3d/#compare-1)有 19 组同机位画面，可拖动分隔线比较。预渲染影像保留制作时的场景，部分建筑和施工状态与实时漫游有差异。
-- [《四季工大》模拟航拍](https://liwenyu2002.github.io/hit-campus-3d/film/)全长 3 分 35 秒，分为 34 个章节。可从[桥头灯](https://liwenyu2002.github.io/hit-campus-3d/film/#t=122)看松林入冬，或跳到[飞越二校区暖廊](https://liwenyu2002.github.io/hit-campus-3d/film/#t=173)和[主楼亮灯](https://liwenyu2002.github.io/hit-campus-3d/film/#t=197)。下载 [4K60 HEVC 版](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.5/HIT-Four-Seasons-4K60-HEVC.mp4)或 [1080p 分享版](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.5/HIT-Four-Seasons-HD.mp4)。另有[主楼及街区对照](https://liwenyu2002.github.io/hit-campus-3d/updates/)和[地面细节对照](https://liwenyu2002.github.io/hit-campus-3d/surfaces/)。
+- [《四季工大》模拟航拍](https://liwenyu2002.github.io/hit-campus-3d/film/)全长 3 分 35 秒，分为 41 个章节。可从[桥头灯](https://liwenyu2002.github.io/hit-campus-3d/film/#t=122)看松林入冬，或跳到[飞越二校区暖廊](https://liwenyu2002.github.io/hit-campus-3d/film/#t=171)和[主楼亮灯](https://liwenyu2002.github.io/hit-campus-3d/film/#t=197)。下载 [4K60 HEVC 版](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.5/HIT-Four-Seasons-4K60-HEVC.mp4)或 [1080p 分享版（约 50 MB）](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.5/HIT-Four-Seasons-HD.mp4)。另有[主楼及街区对照](https://liwenyu2002.github.io/hit-campus-3d/updates/)和[地面细节对照](https://liwenyu2002.github.io/hit-campus-3d/surfaces/)。
 - 在首页的「下载与导出」（离线版为「离线导出」）可导出本部三个片区及合并模型的 GLB。GLB 保留基础网格和贴图，新增园区、动态光照和交互效果请在网页中查看。
 
 ## 从源码运行

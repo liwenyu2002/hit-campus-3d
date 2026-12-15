@@ -87,13 +87,25 @@ A21 公寓建设区　https://liwenyu2002.github.io/hit-campus-3d/#place-2-5
 播放　https://liwenyu2002.github.io/hit-campus-3d/film/
 神舟揽月广场　https://liwenyu2002.github.io/hit-campus-3d/film/#t=42
 从桥头灯进松林　https://liwenyu2002.github.io/hit-campus-3d/film/#t=122
-寒地实验楼　https://liwenyu2002.github.io/hit-campus-3d/film/#t=168
-文体中心　https://liwenyu2002.github.io/hit-campus-3d/film/#t=171
-飞越二校区暖廊　https://liwenyu2002.github.io/hit-campus-3d/film/#t=173
-土木学院楼　https://liwenyu2002.github.io/hit-campus-3d/film/#t=183
-天香餐厅　https://liwenyu2002.github.io/hit-campus-3d/film/#t=192
+二校区主楼　https://liwenyu2002.github.io/hit-campus-3d/film/#t=153
+红球花园　https://liwenyu2002.github.io/hit-campus-3d/film/#t=159
+二校区图书馆　https://liwenyu2002.github.io/hit-campus-3d/film/#t=164
+网球场与文体中心　https://liwenyu2002.github.io/hit-campus-3d/film/#t=167
+水资源工程中心　https://liwenyu2002.github.io/hit-campus-3d/film/#t=169
+飞越 H11 暖廊　https://liwenyu2002.github.io/hit-campus-3d/film/#t=171
+体育场与环境工程楼　https://liwenyu2002.github.io/hit-campus-3d/film/#t=174
+交通学院　https://liwenyu2002.github.io/hit-campus-3d/film/#t=176
+土木学院楼　https://liwenyu2002.github.io/hit-campus-3d/film/#t=178
+穹顶楼　https://liwenyu2002.github.io/hit-campus-3d/film/#t=180
+天香餐厅　https://liwenyu2002.github.io/hit-campus-3d/film/#t=182
+B08 与 B07 公寓　https://liwenyu2002.github.io/hit-campus-3d/film/#t=184
+H02 公寓暖廊　https://liwenyu2002.github.io/hit-campus-3d/film/#t=186
+锦绣楼　https://liwenyu2002.github.io/hit-campus-3d/film/#t=188
+清泽楼　https://liwenyu2002.github.io/hit-campus-3d/film/#t=190
+林荫道　https://liwenyu2002.github.io/hit-campus-3d/film/#t=192
+阳光大厅　https://liwenyu2002.github.io/hit-campus-3d/film/#t=194
 主楼亮灯　https://liwenyu2002.github.io/hit-campus-3d/film/#t=197
-影片需要单独播放。页面下方提供两种 4K60 版本和 1080p 分享版。
+影片需要单独播放。页面下方提供两种 4K60 版本和 1080p 分享版（约 50 MB）。
 
 导出与建模范围
 
