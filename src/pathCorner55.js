@@ -1,4 +1,5 @@
-// The last two straight stones of the survey run through the new entrance.
+import {timberMargin55} from './boardwalk53.js'
+
 // Work in the same rotated metre grid as the park's paving and lawn.
 const c=.9764845,s=.2155876
 const xz=(u,v)=>[8+c*u+s*v,-111-s*u+c*v]
@@ -6,12 +7,35 @@ function openCorner(T,root){
  const curb=root.getObjectByName('路缘石')?.geometry
  if(curb?.index){
   const p=curb.attributes.position,idx=curb.index.array
-  const inside=j=>p.getX(j)>86.96&&p.getX(j)<91.64&&p.getZ(j)>-60.94&&p.getZ(j)<-59.66
+  // The survey stores each stone as four walls and a top, two
+  // triangles each. Remove whole blocks so no detached end faces
+  // survive in the deck, at the road crossings or in the paved turnout.
+  const margin=timberMargin55(T,2.7)
+  const distance=j=>margin(p.getX(j),p.getZ(j),2)
   let end=0
-  for(let k=0;k<idx.length;k+=3){
-   if(inside(idx[k])&&inside(idx[k+1])&&inside(idx[k+2]))continue
-   idx[end++]=idx[k];idx[end++]=idx[k+1];idx[end++]=idx[k+2]
+  for(let k=0;k<idx.length;k+=30){
+   // Each wall starts at a different corner. Pair the corners of the
+   // short faces to keep each end of a dropped kerb level across its width.
+   const a=idx[k],b=idx[k+6]
+   const left=Math.min(distance(a),distance(idx[k+18]))
+   const right=Math.min(distance(b),distance(idx[k+12]))
+   // The small paved turnout and rounded entrance on the east run
+   // need a wider opening to avoid isolated stones in the corners.
+   if(Math.min(left,right)<(p.getX(a)>74?.45:.12))continue
+   if(Math.min(left,right)<1.8){
+    const x=p.getX(a),z=p.getZ(a),dx=p.getX(b)-x,dz=p.getZ(b)-z
+    const half=(dx*dx+dz*dz)*.5
+    const rise=d=>T.MathUtils.smoothstep(d,.64,1.8)
+    for(let j=a;j<a+20;j++){
+     const near=(p.getX(j)-x)*dx+(p.getZ(j)-z)*dz<half
+     const y=p.getY(j)
+     p.setY(j,y<.01?-.014:.011+(y-.011)*rise(near?left:right))
+    }
+   }
+   if(end!==k)idx.copyWithin(end,k,k+30)
+   end+=30
   }
+  p.needsUpdate=true
   if(end<idx.length)curb.setIndex(new T.BufferAttribute(idx.slice(0,end),1))
  }
  // Round the turf distance field before the existing ground shader assigns

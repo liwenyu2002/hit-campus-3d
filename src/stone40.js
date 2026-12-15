@@ -28,13 +28,13 @@ export function stone40(T,root){
  if(!removed)return
  const group=new T.Group()
  group.name='卧震苍穹 · 题石';group.userData.removed40=removed
- group.position.set(328+5*c+7.59*s,0,-221-5*s+7.59*c);group.rotation.y=.94;root.add(group)
+ group.position.set(328+5*c+7.98*s,0,-221-5*s+7.98*c);group.rotation.y=.94;root.add(group)
  const add=(g,m,x=0,y=0,z=0)=>{
   const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;group.add(o);return o
  }
  const slab=(x,y,z,w,h,d,color)=>add(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,roughness:.46}),x,y,z)
- slab(0,.116,0,8.12,.223,1.83,0x242729)
- slab(0,.243,0,8.15,.033,1.86,0x4c4d4c)
+ slab(0,.116,0,8.48,.223,1.72,0x292f32)
+ slab(0,.243,0,8.54,.033,1.79,0x565858)
  const ps=[],uv=[],tri=[],colors=[]
  let seed=19200607
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -83,7 +83,7 @@ export function stone40(T,root){
  const N=168,M=54,row=N+1,side=row*(M+1)
  for(let f=0;f<2;f++)for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){
   const u=i/N,v=j/M,h=u*(peaks.length-1),id=Math.min(peaks.length-2,Math.floor(h)),a=h-id
-  const x=(u-.5)*7.58,y=.251+(peaks[id]*(1-a)+peaks[id+1]*a-.251)*v+.04*Math.sin(Math.PI*v)*Math.sin(x*6.53)
+  const x=(u-.5)*7.99,y=.251+(.925*(peaks[id]*(1-a)+peaks[id+1]*a-.251)+.09*noise(x*5.2,0)+.031*Math.sin(x*11.7))*v+.04*Math.sin(Math.PI*v)*Math.sin(x*6.53)
   const r=ridge(x,y)+.17*noise(x*1.55,y*1.09)
   const fold=(.039*Math.sin(r*15.77+.57*Math.cos(5.6*x))+.018*Math.cos(r*28-.8*x)+.023*noise(x*6,y*8))*(.68+.47*Math.sin(x*1.413+3.74*y))+.073*noise(x*1.75,y*2.74)+.015*noise(x*17,y*10)
   const lip=.327*Math.pow(v,9)+.192*Math.pow(1-v,9)+.22*Math.pow(Math.abs(u-.5)*2,8)
@@ -106,26 +106,7 @@ export function stone40(T,root){
  for(const [name,arr,n] of [['position',ps,3],['color',colors,3],['uv',uv,2]])geo.setAttribute(name,new T.Float32BufferAttribute(arr,n))
  geo.setIndex(tri);geo.computeVertexNormals()
  add(geo,new T.MeshStandardMaterial({map,vertexColors:true,bumpMap:map,bumpScale:.013,roughness:.81,emissive:0x7d6450,emissiveIntensity:.24,emissiveMap:map,side:T.DoubleSide}))
- // Perforated concrete grid on the planted apron immediately behind the stone.
- const bed=document.createElement('canvas');bed.width=512;bed.height=512
- const a=bed.getContext('2d')
- a.fillStyle='#989179';a.fillRect(0,0,512,512)
- for(let r=0;r<4;r++)for(let i=-1;i<5;i++){
-  const mx=(i+.5*(r%2))*128,my=r*128+64
-  a.fillStyle='#514d3e';a.beginPath();a.ellipse(mx,my,54,53,0,0,7);a.fill()
-  a.fillStyle='#535932';a.beginPath();a.ellipse(mx,my+4,50,47,0,0,7);a.fill()
-  for(let k=0;k<440;k++){
-   let theta=rnd()*Math.PI*2,rad=Math.sqrt(rnd())*47
-   a.fillStyle=['#7c903c','#9da957','#c6bc70','#5a782e','#5c6e24'][Math.floor(rnd()*5)]
-   a.fillRect(mx+rad*Math.sin(theta),my+rad*Math.cos(theta),1+rnd()*2,2+rnd()*6)
-  }
- }
- const turf=new T.CanvasTexture(bed)
- turf.colorSpace=T.SRGBColorSpace;turf.anisotropy=8;turf.wrapS=turf.wrapT=T.RepeatWrapping;turf.repeat.set(10,2.5)
- const strip=new T.PlaneGeometry(21.37,5.27).rotateX(-Math.atan2(4.838,2.088))
- const plant=add(strip,new T.MeshStandardMaterial({map:turf,roughness:1,side:T.DoubleSide}),2.71,1.19,-2.54)
- plant.castShadow=false
  const shade=new T.MeshBasicMaterial({color:0x261d11,transparent:true,opacity:.27,depthWrite:false})
- const base=add(new T.PlaneGeometry(8.34,2.09).rotateX(-Math.PI/2),shade,.02,.025,.028)
+ const base=add(new T.PlaneGeometry(8.81,2.11).rotateX(-Math.PI/2),shade,.02,.025,.028)
  base.castShadow=false
 }

@@ -24,11 +24,98 @@ function courtPaving(T,stage){
  }
  const map=new T.CanvasTexture(tile)
  map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace
- map.repeat.set(18,2.5);map.anisotropy=4
- const path=new T.Mesh(new T.PlaneGeometry(45,6.25).rotateX(-Math.PI/2),
-  new T.MeshStandardMaterial({map,roughness:.92}))
- path.position.set(0,.016,10.475)
- path.receiveShadow=true;stage.add(path)
+ // The lower square is wider than the stairs. Use the same joint layout for
+ // both the camera-facing apron and the narrow red band beside the street.
+ const stone=new T.MeshStandardMaterial({map,roughness:.92})
+ const pave=(width,depth,x,y,z,material)=>{
+  const mesh=new T.Mesh(new T.PlaneGeometry(width,depth).rotateX(-Math.PI/2),material)
+  mesh.position.set(x,y,z);mesh.receiveShadow=true;stage.add(mesh)
+ }
+ map.repeat.set(18,3.54)
+ pave(45,7.55,0,.022,11.035,stone)
+ // The small garden court sits beyond the side stair. Approximate the
+ // painted outdoor sculpture as a single solid silhouette.
+ const paving=stone.clone()
+ paving.map=map.clone();paving.map.repeat.set(11,4);paving.map.needsUpdate=true
+ pave(27,8,37.5,.058,-1.1,paving)
+ const border=new T.MeshStandardMaterial({color:0xd6d3c6,roughness:.89})
+ for(const z of [-5.2,3])pave(27.4,.2,37.5,.06,z,border)
+ for(const x of [23.9,51.1])pave(.2,8,x,.06,-1.1,border)
+ pave(1.3,2.3,23.15,.056,-1.1,border)
+ const base=new T.LatheGeometry([[0,0],[1.34,0],[1.34,.08],[1.43,.11],[1.43,.38],[1.39,.43],[0,.43]].map(a=>new T.Vector2(...a)),48)
+ const disks=new T.InstancedMesh(base,new T.MeshStandardMaterial({color:0x989fa5,roughness:.92}),3)
+ const caps=new T.InstancedMesh(new T.CylinderGeometry(1.39,1.41,.065,48),border,3)
+ const stands=new T.InstancedMesh(new T.BoxGeometry(.32,.65,1.08),new T.MeshStandardMaterial({color:0x52584b}),3)
+ for(const [i,x] of [30.5,37.5,44.5].entries()){
+  for(const [mesh,y] of [[disks,.058],[caps,.514],[stands,.86]])mesh.setMatrixAt(i,new T.Matrix4().makeTranslation(x,y,-1.1))
+ }
+ const art=new T.Mesh(new T.LatheGeometry([[0,0],[.83,0],[.87,.14],[.87,14],[.83,15],[.68,16.2],[.4,17.6],[.09,18.85],[0,19]].map(a=>new T.Vector2(...a)),40).rotateZ(-Math.PI/2),new T.MeshStandardMaterial({color:0x515b39,roughness:.67}))
+ art.position.set(27.45,1.9,-1.1)
+ art.name='林侧展区 · 橄榄绿陈列轮廓'
+ for(const part of [disks,caps,stands,art]){part.castShadow=part.receiveShadow=true;stage.add(part)}
+ const strip=tile.cloneNode()
+ const b=strip.getContext('2d')
+ b.fillStyle='#755242';b.fillRect(0,0,512,512)
+ for(let row=0;row<12;row++)for(let col=-1;col<6;col++){
+  const l=Math.round((random()-.5)*24)
+  b.fillStyle='rgb('+(154+l)+','+(92+l)+','+(76+l)+')'
+  b.fillRect((col+row%2*.5)*512/6,row*512/12,83.5,41)
+ }
+ const brick=new T.CanvasTexture(strip)
+ brick.wrapS=brick.wrapT=T.RepeatWrapping;brick.colorSpace=T.SRGBColorSpace
+ brick.repeat.set(33,1);brick.anisotropy=4
+ pave(45,1.3,0,.022,15.46,new T.MeshStandardMaterial({map:brick,roughness:.94}))
+ // Squat stone bollards with a recessed collar and a bevelled top. The central
+ // opening and two access points line up with the flights of steps.
+ const profile=[[0,0],[.179,0],[.186,.042],[.173,.078],[.161,.37],
+  [.143,.383],[.143,.401],[.162,.41],[.162,.466],[.142,.492],[0,.494]]
+ const post=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),12)
+ const line=[-20,-17.5,-15,-12.5,-10,-3,-.5,2,4.5,7,9.5,12,14.5,17,19.5]
+ const posts=new T.InstancedMesh(post,new T.MeshStandardMaterial({color:0x57534f,roughness:.7}),line.length)
+ posts.name='卧震苍穹 · 广场外沿石墩'
+ line.forEach((x,j)=>posts.setMatrixAt(j,new T.Matrix4().makeTranslation(x,.023,15.42)))
+ posts.castShadow=posts.receiveShadow=true;stage.add(posts)
+}
+
+// Two loose rows behind the exhibit, clear of the service walk and the river.
+// Reuse the local broadleaf meshes so their colours change with the park.
+export function plantings57(T,root,nav){
+ if(root.userData.courtTrees57)return
+ const c=Math.cos(.94),s=Math.sin(.94)
+ const planting=[
+  [-19,-10.4,1.02],[-14,-8.7,1.22],[-8.3,-9.6,1.09],[-2.8,-9.4,1.21],
+  [2.4,-8.8,.99],[8.6,-9.8,1.16],[14.5,-9.1,1.03],[20.1,-9.5,1.13],
+  [-21.5,-14.5,1.35],[-16.4,-13.6,1.12],[-10.9,-14.8,1.38],
+  [-5.2,-13.4,1.14],[-.4,-14.8,1.27],[6.9,-14.3,1.23],[12,-13.9,1.32],[17.7,-14.7,1.25]
+ ]
+ const occupied=planting.map(([u,v,f])=>[328+c*u+s*v,-221-s*u+c*v,12*f])
+ for(const style of [1,4]){
+  const stock=new Map()
+  for(const o of root.children)if(o.userData.treeStyle===style&&o.isInstancedMesh)
+   stock.set(o.geometry,o)
+  const indices=planting.map((r,j)=>j).filter(j=>j%2===(style===1?1:0))
+  for(const source of stock.values()){
+   const trees=new T.InstancedMesh(source.geometry,source.material,indices.length)
+   trees.name=source.name;trees.userData.treeStyle=style
+   trees.receiveShadow=source.receiveShadow;trees.castShadow=source.castShadow
+   indices.forEach((j,k)=>{
+    const [x,z]=occupied[j],f=planting[j][2]
+    const m=new T.Matrix4().makeRotationY(j*2.39996).scale(new T.Vector3(f*.93,f,f*.97))
+    trees.setMatrixAt(k,m.setPosition(x,0,z))
+   })
+   trees.computeBoundingSphere();root.add(trees)
+  }
+ }
+ root.userData.courtTrees57=true
+ if(!nav?.level)return
+ const level=nav.level,air=nav.obstacle
+ const near=(x,z)=>Math.abs(x-328)<29&&Math.abs(z+221)<31
+ nav.level=(x,z)=>near(x,z)&&occupied.some(([a,b])=>(x-a)**2+(z-b)**2<.39**2)?0:level(x,z)
+ if(air)nav.obstacle=(x,z)=>{
+  let top=air(x,z)
+  if(near(x,z))for(const [a,b,h] of occupied)if((x-a)**2+(z-b)**2<.58**2)top=Math.max(h,top)
+  return top
+ }
 }
 
 export function court41(T,root,i){
@@ -115,9 +202,13 @@ export function court41(T,root,i){
 
 // The existing ground raster ends at the front terrace. Match the new short stair flights.
 export function courtLevel41(x,z){
- if(Math.abs(x-328)>19||Math.abs(z+221)>23)return null
+ if(Math.abs(x-328)>37||Math.abs(z+221)>46)return null
  const c=Math.cos(.94),s=Math.sin(.94)
  const along=(x-328)*c-(z+221)*s,u=Math.abs(along),v=(x-328)*s+(z+221)*c
+ if(along>23.8&&along<51.2&&v> -5.3&&v<3.1){
+  if(along>27&&along<47&&Math.abs(v+1.1)<1.54)return 0
+  return 104
+ }
  if(v< -5.24||v>2.68||u>22.544)return null
  if(u>=17.74&&v> -2.06&&v< -.11){
   const step=Math.max(0,Math.min(12,Math.floor((u-18.47)/.337)))

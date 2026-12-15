@@ -1,3 +1,7 @@
+import {terrace57} from './terrace57.js'
+import {moon58} from './moon58.js'
+import {ramp57} from './ramp57.js'
+import {river57} from './river57.js'
 import {pathCorner55} from './pathCorner55.js'
 import {understory54} from './understory54.js'
 import {bridge53} from './bridge53.js'
@@ -41,7 +45,7 @@ import {liftHeight,liftLevel} from './chenyiLift.js'
 import {network41} from './network41.js'
 import {honesty41} from './honesty41.js'
 import {twoa41,twoaHeight41} from './twoa41.js'
-import {court41,courtLevel41} from './court41.js'
+import {court41,courtLevel41,plantings57} from './court41.js'
 import {museum41} from './museum41.js'
 import {exhibit40} from './exhibit40.js'
 import {stone40} from './stone40.js'
@@ -6966,6 +6970,7 @@ async function load26(i){
  }
  museum41(THREE,root,i)
  court41(THREE,root,i)
+ terrace57(THREE,root,i,winter)
  twoa41(THREE,root,i)
  honesty41(THREE,root,i,winter)
  network41(THREE,root,i)
@@ -7025,9 +7030,12 @@ addTraffic32(root,i)
  space51(THREE,root,i,nav[i],winter)
  coast51(THREE,root,i,nav[i],winter)
  treeClear51(THREE,root,i,nav[i],winter)
+ ramp57(THREE,root,i,nav[i],winter)
+ moon58(THREE,root,i,nav[i],winter)
  if(i===2){
   attachPlot52(THREE,root)
   bridge53(THREE,root,i,nav[i],winter)
+  plantings57(THREE,root,nav[i])
   forest53(THREE,root,i,nav[i],amber)
   boardwalk53(THREE,root,i,winter,nav[i],blueHour,amber)
   pathCorner55(THREE,root,nav[i],winter)
@@ -7048,6 +7056,7 @@ addTraffic32(root,i)
   ctx.restore();mask.needsUpdate=true
   delete root.userData.larchPositions54
  }
+ river57(THREE,root,i,nav[i],winter)
  terrainMeshes(root)
  if(i===2)understory54(THREE,root,i,winter,amber,grassSurface51(root,i))
  interiorCull51(THREE,root,i,relief)

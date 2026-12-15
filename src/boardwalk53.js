@@ -19,12 +19,12 @@ export function boardwalkCurve53(T){
 
 // The dynamic grass layer uses a survey mask which predates the boardwalk.
 // Bucket its centreline once by metre, outside the per-blade loop.
-export function timberMargin55(T){
+export function timberMargin55(T,reach=1.4){
  const line=boardwalkCurve53(T).getSpacedPoints(256),bins=new Map()
  for(let j=1;j<line.length;j++){
   const a=line[j-1],b=line[j],dx=b.x-a.x,dz=b.z-a.z
   const seg={x:a.x,z:a.z,dx,dz,inv:1/(dx*dx+dz*dz)}
-  for(let key=Math.floor(Math.min(a.x,b.x)-1.4);key<=Math.floor(Math.max(a.x,b.x)+1.4);key++){
+  for(let key=Math.floor(Math.min(a.x,b.x)-reach);key<=Math.floor(Math.max(a.x,b.x)+reach);key++){
    if(!bins.has(key))bins.set(key,[])
    bins.get(key).push(seg)
   }
@@ -32,15 +32,15 @@ export function timberMargin55(T){
  return (x,z,margin)=>{
   const local=bins.get(Math.floor(x))
   if(!local)return margin
-  let best=1.4*1.4
+  let best=reach*reach
   for(const s of local){
    const u=x-s.x,v=z-s.z
-   if(Math.abs(v)>1.8)continue
+   if(Math.abs(v)>reach+.4)continue
    const t=Math.max(0,Math.min(1,(u*s.dx+v*s.dz)*s.inv))
    best=Math.min(best,(u-t*s.dx)**2+(v-t*s.dz)**2)
   }
   // 83 cm half-width, 6 cm for the overhang, then fade the outer tufts.
-  return best<1.4*1.4?Math.min(margin,Math.sqrt(best)-.89):margin
+  return best<reach*reach?Math.min(margin,Math.sqrt(best)-.89):margin
  }
 }
 
@@ -48,38 +48,61 @@ export function boardwalk53(T,root,i,winter={value:0},nav,night={value:0},amber=
  if(i!==2||root.userData.boardwalk53)return
  const curve=boardwalkCurve53(T),n=Math.round(curve.getLength()/.154)
  const vertices=[],uv=[],faces=[],samples=[]
- const cross=(x,z)=>Math.abs(.23162*(x-100)+.97281*(z+86))
+ // The asphalt extends about 3.3 m from this road axis. Finish both
+ // runs on the paved footways, just inside the original turf boundary.
+ const shoulder=4.65
+ const cross=(x,z)=>.23162*(x-100)+.97281*(z+86)
  const height=(x,z,k)=>{
-  const d=cross(x,z)
-  const top=.052+.09*(1-T.MathUtils.smoothstep(d,5.6,7.85))-
-   .017*(1-T.MathUtils.smoothstep(Math.min(k,n-k),2,17))
-  return -.018+(top+.018)*T.MathUtils.smoothstep(d,2.1,3.04)
+  const top=.035+.017*T.MathUtils.smoothstep(Math.min(k,n-k),2,17)
+  return .008+(top-.008)*T.MathUtils.smoothstep(Math.abs(cross(x,z)),shoulder,shoulder+1.15)
  }
- // Shared edges avoid both cracks and overlapping wedges in the tight bends.
- // The terrain shader displaces this mesh together with the survey surface.
+ // Keep the entire walking line, including the stretch over bare asphalt.
  for(let k=0;k<=n;k++){
-  const p=curve.getPointAt(k/n),t=curve.getTangentAt(k/n)
-  const dx=.83*t.z,dz=-.83*t.x
-  // The two runs stop at the curb returns. Let the asphalt itself
-  // show in the carriageway, even where we meet it at an oblique angle.
-  const l=[p.x+dx,p.z+dz],r=[p.x-dx,p.z-dz]
-  const lh=height(...l,k),rh=height(...r,k)
-  if(k%2===0||k===n)samples.push([p.x,p.z,k])
-  const j=vertices.length/3
-  for(const [a,h,u] of [[l,lh,-1],[r,rh,1],[l,lh,-1],[l,-.045,-1],[r,rh,1],[r,-.045,1]]){
-   vertices.push(a[0],h,a[1]);uv.push(u,k)
-  }
-  if(k<n)faces.push(j,j+1,j+6,j+1,j+7,j+6,
-   j+2,j+8,j+3,j+3,j+8,j+9,j+4,j+5,j+10,j+5,j+11,j+10)
+  if(k%2&&k!==n)continue
+  const p=curve.getPointAt(k/n)
+  samples.push([p.x,p.z,k])
  }
- for(const k of [0,n]){
+ const edge=(k,side)=>{
+  const p=curve.getPointAt(k/n),t=curve.getTangentAt(k/n)
+  return [p.x+side*.83*t.z,p.z-side*.83*t.x,k]
+ }
+ // Cut each rail independently at the oblique crossing. Ease the mesh
+ // rows into the cut, keeping the original plank spacing in UV space.
+ const cut=(side,target)=>{
+  let a=0,b=n
+  for(let j=0;j<24;j++){
+   const k=(a+b)*.5
+   if(cross(...edge(k,side))<target)a=k
+   else b=k
+  }
+  return (a+b)*.5
+ }
+ function run(west){
+  const target=west?-shoulder:shoulder
+  const left=cut(1,target),right=cut(-1,target),end=Math.round((left+right)*.5)
+  const first=west?0:end,last=west?end:n
+  const start=vertices.length/3
+  for(let k=first;k<=last;k++){
+   const ease=1-T.MathUtils.smoothstep(Math.abs(k-end),0,18)
+   const l=edge(k+(left-end)*ease,1),r=edge(k+(right-end)*ease,-1)
+   const lh=height(...l),rh=height(...r),j=vertices.length/3
+   for(const [a,h,u] of [[l,lh,-1],[r,rh,1],[l,lh,-1],[l,-.045,-1],[r,rh,1],[r,-.045,1]]){
+    vertices.push(a[0],h,a[1]);uv.push(u,a[2])
+   }
+   if(k<last)faces.push(j,j+1,j+6,j+1,j+7,j+6,
+    j+2,j+8,j+3,j+3,j+8,j+9,j+4,j+5,j+10,j+5,j+11,j+10)
+  }
+  return [start,vertices.length/3-6]
+ }
+ const runs=[run(true),run(false)]
+ for(const [first,last] of runs)for(const row of [first,last]){
   const j=vertices.length/3
   for(const id of [2,3,4,5]){
-   const offset=6*k+id
+   const offset=row+id
    vertices.push(...vertices.slice(3*offset,3*offset+3))
    uv.push(...uv.slice(2*offset,2*offset+2))
   }
-  if(k===0)faces.push(j,j+1,j+2,j+2,j+1,j+3)
+  if(row===first)faces.push(j,j+1,j+2,j+2,j+1,j+3)
   else faces.push(j,j+2,j+1,j+2,j+3,j+1)
  }
  const deck=new T.BufferGeometry()
@@ -105,19 +128,9 @@ export function boardwalk53(T,root,i,winter={value:0},nav,night={value:0},amber=
    float pin53=length(vec2(abs(x53)-.883,(abs(dy53)-.265)*.154));
    float stud53=1.-smoothstep(.004,.008+aa53*.03,pin53);
    diffuseColor.rgb*=mix(.96,wood53*(1.-gap53*.69)*(1.-.53*stud53),near53)*(.54+.46*plank53.z);
-   // Two narrow granite thresholds finish the ends of the deck.
-   float across53=abs(crossing53);
-   float ease53=max(.006,.55*fwidth(crossing53));
-   if(across53<2.53)discard;
-   float edge53=1.-smoothstep(4.24-ease53,4.24+ease53,across53);
-   vec2 joint53=vec2(2.5*x53,crossing53*2.5);
-   joint53.x+=.5*mod(floor(joint53.y),2.);
-   vec2 gapStone53=abs(fract(joint53+.5)-.5);
-   float seam53=1.-smoothstep(.006,.014+ease53*2.5,min(gapStone53.x,gapStone53.y));
-   float chip53=fract(sin(dot(floor(joint53),vec2(25.3,17.1)))*745.19);
-   vec3 slab53=mix(vec3(.161,.168,.17),vec3(.39,.363,.321),smoothstep(3.83,3.87,across53));
-   slab53*=1.+near53*(.132*(chip53-.5)-.27*seam53);
-   diffuseColor.rgb=mix(diffuseColor.rgb,slab53,edge53*max(0.,plank53.z));
+   // The boards meet the paving directly. End the lighting just
+   // inside the diagonal cut without laying a strip over the pavement.
+   float trim53=smoothstep(.035,.085,abs(crossing53)-${shoulder});
    float rim53=smoothstep(.57,.98,abs(x53)+.057*sin(.257*v53)+.08*sin(.124*v53));
    // Short fallen needles lie across independent joints. The seed belongs to
    // a cell in deck space, so camera motion never changes the pattern.
@@ -139,7 +152,7 @@ export function boardwalk53(T,root,i,winter={value:0},nav,night={value:0},amber=
    float led55=abs(abs(x53)-.934),aa55=max(.0006,.55*fwidth(x53));
    float channel55=(1.-smoothstep(.026-aa55,.027+aa55,led55))*near53;
    float strip55=(1.-smoothstep(.013-aa55,.014+aa55,led55))*min(1.,.017/aa55);
-   float top55=max(0.,plank53.z);
+   float top55=max(0.,plank53.z)*trim53;
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.048,.043,.039),channel55*top55);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.37,.354,.31),strip55*top55);
    float dust53=.14+.67*rim53+.062*sin(v53*.12+4.*x53);
@@ -147,7 +160,7 @@ export function boardwalk53(T,root,i,winter={value:0},nav,night={value:0},amber=
   `).replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
    float glow55=exp(-19.*led55)*min(1.,.061/aa55);
-   float lit55=walkNight55*(1.-edge53)*(1.-.65*snow53);
+   float lit55=walkNight55*(1.-.65*snow53);
    totalEmissiveRadiance+=vec3(1.,.684,.335)*(2.52*strip55+.196*glow55)*top55*lit55;
   `)
  }

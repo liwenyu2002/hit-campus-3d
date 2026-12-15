@@ -77,29 +77,42 @@ export function exhibit40(T,root){
  b.fillStyle=tint;b.fillRect(0,0,W,H)
  const rect=(x,w,col,y=0,h=H)=>{b.fillStyle=col;b.fillRect(u(x),y,w*W/36,h)}
  // Small red end face seen above the stair rail in the visitor's side view.
- rect(-17.40,.27,'#ab2728')
+ rect(-17.40,.44,'#cf2024')
  for(const x of [-16.33,-14.81,-10.54,-8.4,-7.3,-5.22,-3.68,-1.75,1.88,4.38,5.1,7.05,9.96,12.49,13.26,14.74,16.23]){
   rect(x-.07,.14,'#65625c17');rect(x,.013,'#686866ac');rect(x+.013,.019,'#ffffffad')
   b.fillStyle='#4c494772'
   for(let y=2;y<H;y+=9)for(const dx of [-5,6])b.fillRect(u(x)+dx,y,1.55,1.55)
  }
- for(const x of [-10.82,-3.41,-2.43,5.02,13.35])rect(x,.295,'#1b1d30')
+ for(const x of [-10.82,-3.41,-2.43,5.02,13.35])rect(x,x===-10.82?.27:.186,'#191e31')
  for(let j=0;j<2;j++){
   b.save()
   if(j){b.translate(W,0);b.rotate(pi)}
   const X=x=>j?W-u(x):u(x)
-  b.fillStyle='#191b2a';b.beginPath();b.roundRect(Math.min(X(5.82),X(13.4)),479,Math.abs(X(13.4)-X(5.82)),49,19);b.fill()
-  b.fillStyle='#bf1822';b.fillRect(X(-13)-64,436,128,127)
-  b.fillStyle='#ffda69'
-  for(const [cx,cy,r] of [[-37,465,14],[-17,446,5],[-8,455,5],[-7,468,5],[-16,480,5]]){
-   b.beginPath();for(let i=0;i<10;i++){const a=pi*(i*.2-.5),z=i%2?r*.39:r;b.lineTo(X(-13)+cx+z*Math.cos(a),cy+z*Math.sin(a))}b.fill()
+  const first=Math.min(X(-10.42),X(-5.3))
+  b.fillStyle='#9da4ac';b.fillRect(first,486,Math.abs(X(-10.42)-X(-5.3)),8)
+  b.fillStyle='#fffef9';b.fillRect(first,493,Math.abs(X(-10.42)-X(-5.3)),3)
+  b.fillStyle='#191b2a';b.beginPath();b.roundRect(Math.min(X(5.82),X(13.4)),491,Math.abs(X(13.4)-X(5.82)),29,11);b.fill()
+  // The flag and lettering share a vertical reading direction when upright.
+  b.save();b.translate(X(-13),505);b.rotate(-pi/2)
+  b.scale(5.24,5.63)
+  b.fillStyle='#d42029';b.fillRect(-15,-10,30,20)
+  b.fillStyle='#ffdc55'
+  for(const [x,y,r] of [[-10,-5,3],[-5,-8,1],[-3,-6,1],[-3,-3,1],[-5,-1,1]]){
+   const start=r===3?-pi/2:Math.atan2(-5-y,-10-x)
+   b.beginPath()
+   for(let j=0;j<10;j++){
+    const a=start+pi*.2*j,length=r*(j%2?.382:1)
+    b.lineTo(x+Math.cos(a)*length,y+Math.sin(a)*length)
+   }
+   b.closePath();b.fill()
   }
+  b.restore()
   b.fillStyle='#151a25';b.textAlign='center';b.textBaseline='middle'
   const lettering=(x,str,font)=>{
    b.save();b.translate(X(x),504);b.rotate(-pi/2);b.font=font;b.fillText(str,0,0);b.restore()
   }
   Array.from('中国航天').forEach((ch,i)=>lettering(-.88+i*.91,ch,'bold 76px "Songti SC","SimSun",serif'))
-  lettering(3.66,'C Z - 1','64px Arial,sans-serif')
+  lettering(3.70,'CZ-1','bold 63px Arial,sans-serif')
   b.strokeStyle='#1c3151';b.lineWidth=5;b.beginPath();b.arc(X(-4.96),510,32,0,2*pi);b.stroke()
   b.beginPath();b.moveTo(X(-4.96)-19,487);b.lineTo(X(-4.96)+15,510);b.lineTo(X(-4.96)-19,533);b.lineTo(X(-4.96)-6,510);b.fill()
   b.restore()
@@ -110,7 +123,7 @@ export function exhibit40(T,root){
  }
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  const mat=color=>new T.MeshStandardMaterial({color,roughness:.64})
- const enamel=new T.MeshStandardMaterial({map,roughness:.53}),ink=mat(0x191c2c),silver=mat(0xbbbdbe)
+ const enamel=new T.MeshStandardMaterial({map,roughness:.53}),silver=mat(0xd0d0cc),ivory=mat(0xf4f3e8)
  function panel(profile,material){
   const p=[],uv=[],index=[],n=64
   for(let j=0;j<profile.length;j++)for(let k=0;k<=n;k++){
@@ -123,18 +136,45 @@ export function exhibit40(T,root){
   g.computeVertexNormals();add(g,material)
  }
  panel([[-17.37,0],[-17.36,.24],[-17.22,.44],[-16.97,.55],[-14.9,1.31],[-14.51,1.4],[-13.15,1.45],[-10.76,1.54],[-10.65,1.56],[-3.36,1.56],[-3.32,1.51],[-3.32,0]],enamel)
- panel([[-2.44,0],[-2.44,1.5],[-2.39,1.56],[13.27,1.56],[13.37,1.54],[16.55,1.46],[16.64,1.4],[16.65,0]],enamel)
- panel([[-3.34,1.17],[-3.01,1.15],[-2.46,1.16],[-2.42,1.16]],mat(0x421922))
+ panel([[-2.44,0],[-2.44,1.5],[-2.39,1.56],[13.27,1.56],[13.37,1.54],[16.55,1.46],[16.64,1.4]],enamel)
+ // The end seen from the lower court is white with four dark round marks.
+ // Paint them on the single closing face so there is no coplanar overlay.
+ const end=document.createElement('canvas')
+ end.width=end.height=512
+ const brush=end.getContext('2d')
+ brush.fillStyle='#fafaf6';brush.fillRect(0,0,512,512)
+ const spot=(x,y,r,color)=>{
+  brush.fillStyle=color;brush.beginPath();brush.arc(x,y,r,0,2*pi);brush.fill()
+ }
+ spot(256,256,256,'#c4c7c8')
+ spot(256,256,251,'#fcfcf8')
+ for(const x of [153,359])for(const y of [153,359]){
+  spot(x,y,75,'#d8d8d3')
+  spot(x,y,71,'#656a79')
+  const paint=brush.createLinearGradient(x,y-70,x,y+70)
+  paint.addColorStop(0,'#080c1c');paint.addColorStop(.8,'#21243b');paint.addColorStop(1,'#383b52')
+  spot(x,y,68,paint)
+ }
+ const endMap=new T.CanvasTexture(end)
+ endMap.colorSpace=T.SRGBColorSpace;endMap.anisotropy=4
+ add(new T.CircleGeometry(1.4,64).rotateY(pi/2),new T.MeshStandardMaterial({map:endMap,roughness:.61}),16.64)
+ panel([[-3.34,1.17],[-3.01,1.15],[-2.46,1.16],[-2.42,1.16]],mat(0x762928))
  for(const x of [-14.51,-10.83,-3.43,-2.27,4.99,13.32,16.47])panel([[x-.03,1.39],[x,Math.abs(x)>14?1.466:1.59],[x+.047,Math.abs(x)>14?1.466:1.59],[x+.067,1.39]],silver)
- const braces=new T.InstancedMesh(new T.CylinderGeometry(.046,.046,1,7),silver,18),o=new T.Object3D()
+ const braces=new T.InstancedMesh(new T.CylinderGeometry(.046,.046,1,7),ivory,18),o=new T.Object3D()
  for(let i=0;i<18;i++){
   const point=k=>new T.Vector3(k%2?-3.37:-2.37,4.14+1.48*Math.sin(k*pi/9),1.48*Math.cos(k*pi/9))
   const a=point(i),d=point(i+1)
   o.position.lerpVectors(a,d,.5);o.scale.y=a.distanceTo(d);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.sub(a).normalize());o.updateMatrix();braces.setMatrixAt(i,o.matrix)
  }
  group.add(braces);braces.castShadow=braces.receiveShadow=true
- const shape=new T.Shape();shape.moveTo(13.79,1.36);shape.lineTo(15.18,1.99);shape.lineTo(16.98,1.99);shape.lineTo(16.56,1.35);shape.closePath()
- const silhouette=new T.ExtrudeGeometry(shape,{depth:.1,bevelEnabled:false})
- for(const a of [0,pi])add(silhouette,ink).rotation.x=a
+ const shape=new T.Shape();shape.moveTo(13.79,1.36);shape.lineTo(15.18,2.04);shape.lineTo(16.93,2.04);shape.lineTo(16.56,1.35);shape.closePath()
+ const silhouette=new T.ExtrudeGeometry(shape,{depth:.086,bevelThickness:.009,bevelSize:.009,bevelSegments:1}).translate(0,0,-.043)
+ const edging=new T.InstancedMesh(silhouette,ivory,4)
+ for(let j=0;j<4;j++){
+  edging.setMatrixAt(j,new T.Matrix4().makeRotationX(pi*(.25+.5*j)).setPosition(0,4.14,0))
+  edging.setColorAt(j,new T.Color(j===0||j===3?0xffffff:0x242a49))
+ }
+ edging.castShadow=edging.receiveShadow=true;group.add(edging)
+ add(new T.BoxGeometry(7.61,.11,.24),mat(0x202636),9.61,5.735)
  displayStands40(T,group,[[-11.55,.05],[-4.34],[-.64],[4.51],[9.24],[14.12,.055]],0,4.14,1.56)
 }
