@@ -334,8 +334,13 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
  api.boardwalk53(three,group,2,undefined,nav)
  const path=api.boardwalkCurve53(three)
  const lamp=group.getObjectByName('科学园 · 桥头灯').position
- assert(path.getLength()>95&&path.getLength()<105)
- assert(path.getPointAt(1).distanceTo(lamp)<2.5)
+ assert(path.getLength()>85&&path.getLength()<91)
+ // Timber stops at the soil edge. The open paved corner leads to the
+ // bridge, and the fixture is mounted on the near stone newel.
+ assert(path.getPointAt(1).distanceTo(new three.Vector3(91.25,0,-60.25))<.01)
+ assert(Math.hypot(lamp.x-102.807802,lamp.z+52.981434)<.01)
+ assert(Math.abs(lamp.y+1.067-1.207)<.001)
+ assert(nav.obstacle(lamp.x,lamp.z)>4)
  assert.equal(nav.level(lamp.x,lamp.z),0)
  let prev=101
  for(const {x,z} of path.getSpacedPoints(1000)){
@@ -343,8 +348,12 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
   assert(level>=101&&level<=108&&Math.abs(level-prev)<=2)
   prev=level
  }
- // The last 2.4 m of decking already overlap the bridge approach.
- for(let k=26;k<=400;k++){
+ for(let k=0;k<=90;k++){
+  const t=k/90
+  assert(nav.level(91.25+7.314*t,-60.25+3.834*t)>0)
+ }
+ prev=101
+ for(let k=0;k<=400;k++){
   const t=k/400,x=98.564+38.694*t,z=-56.416-7.622*t
   const level=nav.level(x,z)
   assert(level>=101&&Math.abs(level-prev)<=2)

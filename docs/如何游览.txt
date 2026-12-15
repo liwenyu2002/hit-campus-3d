@@ -1,8 +1,8 @@
 哈尔滨工业大学三维校园漫游
-v1.11.1　2026 年 12 月 15 日
+v1.11.2　2026 年 12 月 15 日
 
 在线游览　https://liwenyu2002.github.io/hit-campus-3d/
-离线下载　https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.1/HIT-Campus-3D.html
+离线下载　https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.2/HIT-Campus-3D.html
 
 手机和电脑都可直接打开网页版。离线版约 230 MB，保存 HIT-Campus-3D.html 后，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都可离线浏览。打开外部资料需联网。
 
@@ -37,6 +37,8 @@ v1.11.1　2026 年 12 月 15 日
 科学园南苑餐厅　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-64-0
 
 科学园林间步道与旧址
+木道两侧的内嵌灯带　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-71-2
+松果形桥头灯　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-68-2
 落叶松林木栈道　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-70-1
 沿小地图棕色线走向桥头灯，金色圆点标出灯的位置。也可以在「建筑索引」搜「木栈道」。按 L 可切换晴日、夕照、暮蓝和雪后。
 

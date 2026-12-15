@@ -1,4 +1,4 @@
-import {boardwalkCurve53} from './boardwalk53.js'
+import {groveGuide53} from './boardwalk53.js'
 
 // Science Park. The two stands either side of the cross street are based on
 // the university's 2025-10-19 aerial survey at 17.68 s and 24.04 s.
@@ -123,7 +123,7 @@ export function forest53(T,root,i,nav=null,amber={value:0}){
  const spruce=stock(6),larch=stock(7)
  if(!spruce.length||!larch.length)return
  const remove=[],keep=[],plants=[],rows=crownBase.map(()=>[])
- const curve=boardwalkCurve53(T)
+ const curve=groveGuide53(T)
  const walk=curve.getSpacedPoints(128).map(p=>[p.x,p.z])
  // Carry the clearance beyond the deck, across the bridgehead and the
  // junction. The descending approach passes close to the riverside trees.

@@ -1,8 +1,9 @@
+import {pathCorner55} from './pathCorner55.js'
 import {understory54} from './understory54.js'
 import {bridge53} from './bridge53.js'
 import {attachPlot52,plotHeight52,plan52,panel52,frame52,removeOldShade52} from './plot52.js'
 import {forest53} from './forest53.js'
-import {boardwalk53,boardwalkCurve53} from './boardwalk53.js'
+import {boardwalk53,boardwalkCurve53,lantern55} from './boardwalk53.js'
 import {stops51} from './inside51.js'
 import {interiorCull51,clipInteriors51} from './interiorCull51.js'
 import {main51,mainFloor51} from './main51.js'
@@ -179,9 +180,9 @@ arenaRoute42(levels,close)
 unionRoute51(levels)
 const firstIndoor51=close.map(list=>list.length)
 stops51.forEach((rooms,i)=>close[i].push(...rooms.map(room=>room.slice(0,7))))
-const boardwalkView53=close[2].push(['落叶松林木栈道',80.1,1.85,-68.6,-123,-4,68],
- ['科学园桥头灯',97.9,1.85,-56.5,-110,5,71],['林间小道东口',19.4,1.73,-108.8,-127,-5,71],
- ['松林深处',28.6,1.85,-102.1,-126,4,69])-4
+const boardwalkView53=close[2].push(['落叶松林木栈道',80.1,1.77,-68.6,-123,-4,68],
+ ['科学园桥头灯',96.5,1.71,-57.7,-115,6,68],['林间小道东口',19.4,1.73,-108.8,-127,-5,71],
+ ['松林深处',28.6,1.77,-102.1,-126,4,69],['木道灯带',42.7,1.77,-90.8,-117,-10,69])-5
 const roomAt51=(i,j)=>stops51[i]?.[j-firstIndoor51[i]]
 const currentList=()=>mode?close[active]:views[active]
 const shortAngle=x=>((x+180)%360+360)%360-180
@@ -578,7 +579,7 @@ function mapPaths(q,ox,oz,unit,area=active){
   q.strokeStyle='#fff9eb';q.lineWidth=4.4;q.stroke()
   q.strokeStyle='#986b39';q.lineWidth=2.3;q.stroke()
   q.fillStyle='#ffca66';q.strokeStyle='#7b4b1f';q.lineWidth=1.2
-  q.beginPath();q.arc(102,-55,2.4,0,Math.PI*2);q.fill();q.stroke()
+  q.beginPath();q.arc(...lantern55,2.4,0,Math.PI*2);q.fill();q.stroke()
   q.restore()
  }
  q.lineJoin='round';q.strokeStyle='#296d78';q.lineWidth=expanded?1.24:1.55
@@ -1780,7 +1781,7 @@ function makeLampField(i,root){
  }
  for(let o of root.children)if(o.userData.reuse&&/路灯|庭院灯|高灯/.test(o.userData.reuse))
   for(let b of o.transforms26)paint(b.position.x,b.position.z,13.6,.93)
- if(i===2)paint(102,-55,5.6,.93)
+ if(i===2)paint(...lantern55,6.1,.94)
  const lights=makeLuminousLayer(i,root,ct,x,z,s)
  const t=new THREE.CanvasTexture(surface);t.flipY=false
  lampTex[i]=t
@@ -2563,6 +2564,8 @@ function detail(mat,i,special=''){
       float verge54=length(grove54-vec2(.833,.552)*trail54);
       float shade54=1.-smoothstep(8.,22.,verge54+(patch37-.4)*6.);
       float litter54=smoothstep(.22,.74,blade37+patch37*.27);
+      float mat55=shade54*smoothstep(.18,.72,blade37+.43*patch37+.1)*(1.-frost);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.385,.283,.159)*(.74+.74*blade37),mat55*twilight*.89);
       paving37*=mix(vec3(1.),mix(vec3(.83,.71,.64),vec3(1.11,.76,.53),litter54),shade54*(1.-frost));
      `:''}
     }else if(road){
@@ -7025,6 +7028,7 @@ addTraffic32(root,i)
   bridge53(THREE,root,i,nav[i],winter)
   forest53(THREE,root,i,nav[i],amber)
   boardwalk53(THREE,root,i,winter,nav[i],blueHour,amber)
+  pathCorner55(THREE,root,nav[i],winter)
   // Reuse the building occlusion map. A maximum in the red channel
   // darkens the foot of each tree without adding another texture or draw.
   const mask=scanned.light2,frame=charts29[2]
@@ -9091,12 +9095,12 @@ function index(){
    const text=name.replaceAll(' ','').toLowerCase()
    if(('室内'+text+(text.endsWith('冰上运动馆')?'冰场滑冰':'')+text.replace('科技创新大厦','科创大厦')).includes(q))rooms.push(j)
   })
-  const path53=i===2&&q&&'落叶松林木栈道林间小道东口树林科学园秋色科学园桥头灯三号桥科学园松林深处'.includes(q)
+  const path53=i===2&&q&&'落叶松林木栈道林间小道东口树林科学园秋色科学园桥头灯三号桥科学园松林深处木道灯带灯条松果灯'.includes(q)
   if(!results.length&&!rooms.length&&!path53)continue
   let t=document.createElement('h3');t.textContent=META[i].title+'　'+(results.length+rooms.length+Number(!!path53));root.append(t)
   if(path53){
    const b=document.createElement('button')
-   const start=boardwalkView53+(/[桥灯]/.test(q)?1:/东口/.test(q)?2:/深处|科学园松林/.test(q)?3:0)
+   const start=boardwalkView53+(/灯带|灯条/.test(q)?4:/[桥灯]/.test(q)?1:/东口/.test(q)?2:/深处|科学园松林/.test(q)?3:0)
    b.textContent=close[2][start][0]
    b.onclick=()=>jump51(2,start-firstIndoor51[2]).catch(fail);root.append(b)
   }
