@@ -1,7 +1,8 @@
+import {understory54} from './understory54.js'
 import {bridge53} from './bridge53.js'
 import {attachPlot52,plotHeight52,plan52,panel52,frame52,removeOldShade52} from './plot52.js'
 import {forest53} from './forest53.js'
-import {boardwalk53} from './boardwalk53.js'
+import {boardwalk53,boardwalkCurve53} from './boardwalk53.js'
 import {stops51} from './inside51.js'
 import {interiorCull51,clipInteriors51} from './interiorCull51.js'
 import {main51,mainFloor51} from './main51.js'
@@ -179,7 +180,8 @@ unionRoute51(levels)
 const firstIndoor51=close.map(list=>list.length)
 stops51.forEach((rooms,i)=>close[i].push(...rooms.map(room=>room.slice(0,7))))
 const boardwalkView53=close[2].push(['落叶松林木栈道',80.1,1.85,-68.6,-123,-4,68],
- ['科学园桥头灯',97.9,1.85,-56.5,-110,5,71],['林间小道东口',19.4,1.73,-108.8,-127,-5,71])-3
+ ['科学园桥头灯',97.9,1.85,-56.5,-110,5,71],['林间小道东口',19.4,1.73,-108.8,-127,-5,71],
+ ['松林深处',28.6,1.85,-102.1,-126,4,69])-4
 const roomAt51=(i,j)=>stops51[i]?.[j-firstIndoor51[i]]
 const currentList=()=>mode?close[active]:views[active]
 const shortAngle=x=>((x+180)%360+360)%360-180
@@ -561,9 +563,24 @@ async function readNav(i,air46){
    return a<0||a>=nx||b1<0||b1>=nz?0:map[a+nx*b1]
   }}
 }
+const woodlandPlan54=boardwalkCurve53(THREE).getSpacedPoints(52)
 function mapPaths(q,ox,oz,unit,area=active){
  if(active<0)return
  q.save()
+ if(area===2&&unit>.32){
+  q.save();q.translate(ox,oz);q.scale(unit,unit);q.lineCap=q.lineJoin='round'
+  q.beginPath()
+  q.moveTo(98.564,-56.416);q.lineTo(137.258,-64.038)
+  q.strokeStyle='#f8f6e5';q.lineWidth=6.2;q.stroke()
+  q.strokeStyle='#96764c';q.lineWidth=4.4;q.stroke()
+  q.beginPath()
+  for(const p of woodlandPlan54)q.lineTo(p.x,p.z)
+  q.strokeStyle='#fff9eb';q.lineWidth=4.4;q.stroke()
+  q.strokeStyle='#986b39';q.lineWidth=2.3;q.stroke()
+  q.fillStyle='#ffca66';q.strokeStyle='#7b4b1f';q.lineWidth=1.2
+  q.beginPath();q.arc(102,-55,2.4,0,Math.PI*2);q.fill();q.stroke()
+  q.restore()
+ }
  q.lineJoin='round';q.strokeStyle='#296d78';q.lineWidth=expanded?1.24:1.55
  for(let d of levels[area]){
   if(d.arena51&&(!lift?.d.arena51||area!==active))continue
@@ -923,6 +940,7 @@ function renderMini(){
  for(const {i,grid,dx,dz,a,b} of tiles){
   q.drawImage(grid.thumb,ox+a*unit,oz+b*unit,grid.w*unit,grid.h*unit)
   mapPaths(q,ox+dx*unit,oz+dz*unit,unit,i)
+  if(i===2&&unit>.48&&!expanded)sites.push(['桥头灯',dx+102,dz-43,0,0],['松林小道',dx+47,dz-102,0,1])
   if(full&&!expanded)sites.push([i===0?'一校区':'科学园',dx+(i===0?136:22),dz+(i===0?-296:-100),0,1])
   else for(const it of META[i].items){
    const site=i===0&&siteName47(it[0])
@@ -1762,6 +1780,7 @@ function makeLampField(i,root){
  }
  for(let o of root.children)if(o.userData.reuse&&/路灯|庭院灯|高灯/.test(o.userData.reuse))
   for(let b of o.transforms26)paint(b.position.x,b.position.z,13.6,.93)
+ if(i===2)paint(102,-55,5.6,.93)
  const lights=makeLuminousLayer(i,root,ct,x,z,s)
  const t=new THREE.CanvasTexture(surface);t.flipY=false
  lampTex[i]=t
@@ -2537,6 +2556,15 @@ function detail(mat,i,special=''){
      float blade37=textureGrad(clay,vec3(field37*.58,4.),fieldDx48*.58,fieldDy48*.58).g;
      vec3 straw37=mix(vec3(.879,1.,1.065),vec3(1.19,.946,.77),smoothstep(.18,.69,patch37+.19*(1.-surround37)));
      paving37=straw37*(.864+.136*surround37)*clamp(.51+.46*patch37+.74*blade37,.73,1.32);
+     ${i===2?`
+      // Shade and a brown needle bed beneath the interlocking crowns.
+      vec2 grove54=place.xz-vec2(19.4,-108.8);
+      float trail54=clamp(dot(grove54,vec2(.833,.552)),0.,94.);
+      float verge54=length(grove54-vec2(.833,.552)*trail54);
+      float shade54=1.-smoothstep(8.,22.,verge54+(patch37-.4)*6.);
+      float litter54=smoothstep(.22,.74,blade37+patch37*.27);
+      paving37*=mix(vec3(1.),mix(vec3(.83,.71,.64),vec3(1.11,.76,.53),litter54),shade54*(1.-frost));
+     `:''}
     }else if(road){
      float pits37=textureGrad(clay,vec3(place.zx*.58,0.),dx.yx*2.33,dy.yx*2.33).r-.51;
      paving37*=clamp(1.+pits37*.62,.809,1.181);
@@ -6997,8 +7025,25 @@ addTraffic32(root,i)
   bridge53(THREE,root,i,nav[i],winter)
   forest53(THREE,root,i,nav[i],amber)
   boardwalk53(THREE,root,i,winter,nav[i],blueHour,amber)
+  // Reuse the building occlusion map. A maximum in the red channel
+  // darkens the foot of each tree without adding another texture or draw.
+  const mask=scanned.light2,frame=charts29[2]
+  const ctx=mask.image.getContext('2d')
+  ctx.save()
+  const sx=mask.image.width/(frame.w*frame.p),sz=mask.image.height/(frame.h*frame.p)
+  ctx.setTransform(sx,0,0,sz,-frame.x*sx,-frame.z*sz)
+  ctx.globalCompositeOperation='lighten'
+  for(const [x,z] of root.userData.larchPositions54||[]){
+   const shade=ctx.createRadialGradient(x,z,0,x,z,1.76)
+   shade.addColorStop(0,'#ff0000');shade.addColorStop(.22,'#ba0000')
+   shade.addColorStop(.55,'#430000');shade.addColorStop(1,'#000000')
+   ctx.fillStyle=shade;ctx.fillRect(x-1.8,z-1.8,3.6,3.6)
+  }
+  ctx.restore();mask.needsUpdate=true
+  delete root.userData.larchPositions54
  }
  terrainMeshes(root)
+ if(i===2)understory54(THREE,root,i,winter,amber,grassSurface51(root,i))
  interiorCull51(THREE,root,i,relief)
  performance.mark('model'+i)
  if(active<0&&typeof renderer.compileAsync==='function'){
@@ -9046,12 +9091,12 @@ function index(){
    const text=name.replaceAll(' ','').toLowerCase()
    if(('室内'+text+(text.endsWith('冰上运动馆')?'冰场滑冰':'')+text.replace('科技创新大厦','科创大厦')).includes(q))rooms.push(j)
   })
-  const path53=i===2&&q&&'落叶松林木栈道林间小道东口树林科学园秋色科学园桥头灯三号桥'.includes(q)
+  const path53=i===2&&q&&'落叶松林木栈道林间小道东口树林科学园秋色科学园桥头灯三号桥科学园松林深处'.includes(q)
   if(!results.length&&!rooms.length&&!path53)continue
   let t=document.createElement('h3');t.textContent=META[i].title+'　'+(results.length+rooms.length+Number(!!path53));root.append(t)
   if(path53){
    const b=document.createElement('button')
-   const start=boardwalkView53+(/[桥灯]/.test(q)?1:/东口/.test(q)?2:0)
+   const start=boardwalkView53+(/[桥灯]/.test(q)?1:/东口/.test(q)?2:/深处|科学园松林/.test(q)?3:0)
    b.textContent=close[2][start][0]
    b.onclick=()=>jump51(2,start-firstIndoor51[2]).catch(fail);root.append(b)
   }

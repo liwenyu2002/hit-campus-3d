@@ -1,8 +1,8 @@
 哈尔滨工业大学三维校园漫游
-v1.11.0　2026 年 12 月 15 日
+v1.11.1　2026 年 12 月 15 日
 
 在线游览　https://liwenyu2002.github.io/hit-campus-3d/
-离线下载　https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.0/HIT-Campus-3D.html
+离线下载　https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.1/HIT-Campus-3D.html
 
 手机和电脑都可直接打开网页版。离线版约 230 MB，保存 HIT-Campus-3D.html 后，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都可离线浏览。打开外部资料需联网。
 
@@ -37,8 +37,8 @@ v1.11.0　2026 年 12 月 15 日
 科学园南苑餐厅　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-64-0
 
 科学园林间步道与旧址
-落叶松林木栈道　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-67-0
-从桥头灯旁出发，沿木栈道穿过落叶松林。也可以在「建筑索引」搜「木栈道」。按 L 可切换晴日、夕照、暮蓝和雪后。
+落叶松林木栈道　https://liwenyu2002.github.io/hit-campus-3d/#walk-2-70-1
+沿小地图棕色线走向桥头灯，金色圆点标出灯的位置。也可以在「建筑索引」搜「木栈道」。按 L 可切换晴日、夕照、暮蓝和雪后。
 
 A21 公寓建设区　https://liwenyu2002.github.io/hit-campus-3d/#place-2-5
 在「建筑索引」搜「A21」或「2G」，点「A21 公寓建设区」。默认显示移除气膜后的「现状平地」。点「施工气膜」或「原 2G 栋」查看两个历史阶段，点「现状平地」返回。后方的 2E 生命科学楼在三种状态下都保留。
@@ -83,6 +83,6 @@ A21 公寓建设区　https://liwenyu2002.github.io/hit-campus-3d/#place-2-5
 
 导出与建模范围
 
-在首页点「下载与导出」（离线版为「离线导出」），可保存本部各片区的 GLB、合并模型或单独网页。GLB 只包含基础模型和贴图。若从源码压缩包运行，请完整解压后打开 index.html，保留四个网页和 resources 文件夹的相对位置。
+在首页点「下载与导出」（离线版为「离线导出」），可保存本部各片区的 GLB、合并模型或单独网页。GLB 只包含基础模型和贴图。若从源码压缩包运行，请完整解压后打开 index.html，保留四个网页、src 和 resources 文件夹的相对位置。
 
 各场景外景依据公开地图和影像估建。可进入的室内只覆盖部分公共区域，尺度、陈设、道路和施工状态均可能与实地有差异。游览路线仅供模型内体验。实地开放情况请以学校和场馆通知为准。
