@@ -388,3 +388,37 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
  choose('today');advance(2);checkPlot(false,false,0)
  console.log('Verified woodland walk, lamp clearance, bridge and A21 history controls.')
 }
+
+// Cast through the actual meshes so these close-ups can be checked without WebGL.
+{
+ const scene={exports:{}}
+ const code=esbuild.buildSync({
+  stdin:{contents:"export {coach} from './src/bus/vehicle.js'; export {anniversary} from './src/anniversary.js'",resolveDir:process.cwd()},
+  platform:'node',format:'cjs',bundle:true,write:false
+ }).outputFiles[0].text
+ new Function('module','exports',code)(scene,scene.exports)
+ const ray=new three.Raycaster()
+ const bus=new three.Mesh(scene.exports.coach(),new three.MeshBasicMaterial({side:three.DoubleSide}))
+ // Both rear pillars must stay behind the livery, including the flat part of the fillet.
+ for(const side of [-1,1])for(const z of [2.382,2.4])for(const y of [.86,1.08]){
+  ray.set(new three.Vector3(2*side,y,z),new three.Vector3(-side,0,0))
+  const [panel,pillar]=ray.intersectObject(bus)
+  assert(Math.abs(panel.point.x*side-.958)<.0001)
+  assert(pillar.distance-panel.distance>.005)
+ }
+ const root=new three.Group(),old=new three.Group()
+ old.name='校庆景观'
+ root.add(old)
+ scene.exports.anniversary({...three,TextureLoader:class {load(){return new three.Texture()}}},root,0)
+ const rings=root.getObjectByName('106周年 · 红白飘带')
+ rings.updateMatrixWorld(true)
+ // The centre and both sides of the circular cutout are open, with metal beyond them.
+ const angle=Math.atan2(109,-72)
+ for(const dr of [-18,-12,0,12,18]){
+  const x=(466+(132.5+dr)*Math.cos(angle)-624)/128
+  const y=.166+(1026-306+(132.5+dr)*Math.sin(angle))/128
+  ray.set(rings.localToWorld(new three.Vector3(x,y,2)),new three.Vector3(0,0,-1))
+  assert.equal(ray.intersectObject(rings).length===0,Math.abs(dr)<14.5)
+ }
+ console.log('Verified shuttle panel clearance and the through-hole in the anniversary sculpture.')
+}

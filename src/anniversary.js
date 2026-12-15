@@ -114,7 +114,20 @@ export function anniversary(T,root,i){
  // from the right side of the ring. Radial cuts keep a constant stroke.
  function ring(cx,cy,outer,inner,start,end,z,depth,c=face){
   const a=start*Math.PI/180,b=end*Math.PI/180,s=new T.Shape()
-  const arc=(r,from,to,clock)=>s.absarc(X(cx),Y(cy),r/128,from,to,clock)
+  function arc(r,from,to,clock){
+   const rim=(u,v)=>s.absarc(X(cx),Y(cy),r/128,u,v,clock)
+   if(cx!==466||(r!==140&&r!==125))return rim(from,to)
+   // One circular opening centred in the gap between the two red strokes.
+   // Split each facing edge at its two intersections with the same circle.
+   const angle=Math.atan2(109,-72),gap=132.5,hole=14.5
+   const x0=X(cx)+gap*Math.cos(angle)/128,y0=Y(cy)+gap*Math.sin(angle)/128
+   const delta=Math.acos((r*r+gap*gap-hole*hole)/(2*r*gap))*(clock?-1:1)
+   const start=angle-delta,end=angle+delta
+   const bearing=t=>Math.atan2(Y(cy)+r*Math.sin(t)/128-y0,X(cx)+r*Math.cos(t)/128-x0)
+   rim(from,start)
+   s.absarc(x0,y0,hole/128,bearing(start),bearing(end),true)
+   rim(end,to)
+  }
   s.moveTo(X(cx)+outer/128*Math.cos(a),Y(cy)+outer/128*Math.sin(a))
   arc(outer,a,b,false)
   s.lineTo(X(cx)+inner/128*Math.cos(b),Y(cy)+inner/128*Math.sin(b))
@@ -132,9 +145,6 @@ export function anniversary(T,root,i){
  ring(730,314,116,84,0,360,.022,.26)
  cut(outline([[623,268],[705,74],[754,68],[688,207],[661,235]]),face,.017,.24,.007)
  cut(outline([[687,208],[753,72],[783,68],[728,198]]),red,-.055,.223,.006)
- // Small unpainted circular insert on the upper-left quadrant.
- add(new T.CylinderGeometry(.105,.105,.257,24),ivory,X(394),Y(197),.008,
-   new Q().setFromAxisAngle(new V(1,0,0),Math.PI/2))
  for(const [u,v,U,VV] of [[319,310,351,310],[480,160,480,189],[465,424,465,453],[554,251,579,257],
    [592,273,623,280],[603,369,628,350],[597,400,651,437],[737,424,737,460],[837,318,873,325]])
   bar(side,[X(u),Y(v),-.012],[X(U),Y(VV),-.012],.048,.098)

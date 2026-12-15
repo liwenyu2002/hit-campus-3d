@@ -11,7 +11,7 @@ const uv=(x=1820,y=986)=>[x/2048,1-y/1024]
 
 // Bake the shell, trim, lights, axles and wheel treads into one indexed buffer.
 // The last attribute encodes the axle pivot or the optical material.
-function coach(){
+export function coach(){
  const xyz=[],vertices=[],normals=[],uvs=[],types=[],idx=[]
  function vertex(p,n,color,tag,tex=uv()){
   vertices.push(...color);xyz.push(...p);normals.push(...n);uvs.push(...tex);types.push(tag)
@@ -208,8 +208,8 @@ function coach(){
   }
  }
  for(const s of [-1,1]){
-  box(s*.932,2.306,0,.051,.16,4.738,0x172739)
-  box(s*.932,1.214,0,.052,.045,4.73,0x161c28)
+  box(s*.926,2.306,0,.051,.16,4.738,0x172739)
+  box(s*.926,1.214,0,.052,.045,4.73,0x161c28)
   const widths=[-2.42,2.42]
   for(const z of axles){
    widths.push(z-.412,z+.412)
@@ -273,7 +273,10 @@ function coach(){
  }
  disc(.99,1.098,-1.083,.047,.025,0xe3b645,0,0)
  for(const s of [-1,1]){
-  box(.876*s,1.311,2.395,.164,2.094,.228,white,0,.081)
+  // The former outer face at 0.958 coincided with the printed side
+  // and cut through the curved glazing above it. Recess the return.
+  box(.866*s,1.311,2.395,.164,2.094,.228,white,0,.081)
+  box(.952*s,.745,2.417,.014,.923,.012,ink)
  }
  // Rear fascia, ventilation, top brake repeater.
  box(0,1.367,2.39,1.873,2.182,.29,white,0,.103)

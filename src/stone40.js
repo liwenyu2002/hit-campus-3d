@@ -39,8 +39,8 @@ export function stone40(T,root){
  let seed=19200607
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const W=1536,H=512,canvas=document.createElement('canvas')
- canvas.width=W;canvas.height=H
- const ctx=canvas.getContext('2d',{willReadFrequently:true}),img=ctx.createImageData(W,H)
+ canvas.width=2*W;canvas.height=H
+ const ctx=canvas.getContext('2d',{willReadFrequently:true}),img=ctx.createImageData(2*W,H)
  const mask=document.createElement('canvas')
  mask.width=W;mask.height=H
  const brush=mask.getContext('2d',{willReadFrequently:true})
@@ -71,10 +71,13 @@ export function stone40(T,root){
   const striation=track[(Math.floor(r*213+t*2)+1024)%H]
   const l=188+striation+noise(i*.012,j*.028)*18+noise(i*.002,j*.009)*31+noise(i*.123,j*.085)*15+(rnd()-.5)*23+Math.sin(r*19.1+t*.51)*9+Math.sin(49*r+.41*t)*4
   const ink=A[k+3]/255,bevel=(A[k+7]-A[k-1]+A[k+4*W+3]-A[k-4*W+3]||0)/255
-  img.data[k]=(l+12)*(1-ink)+(190+8*t)*ink+bevel*23
-  img.data[k+1]=(l+7)*(1-ink)+(16+4*t)*ink+bevel*24
-  img.data[k+2]=(l-5)*(1-ink)+(29+3*t)*ink+bevel*25
-  img.data[k+3]=255
+  // Reserve the right half of the atlas for uninterrupted stone grain.
+  const pixel=k+j*W*4,bare=pixel+W*4
+  img.data[bare]=l+12;img.data[bare+1]=l+7;img.data[bare+2]=l-5;img.data[bare+3]=255
+  img.data[pixel]=(l+12)*(1-ink)+(190+8*t)*ink+bevel*23
+  img.data[pixel+1]=(l+7)*(1-ink)+(16+4*t)*ink+bevel*24
+  img.data[pixel+2]=(l-5)*(1-ink)+(29+3*t)*ink+bevel*25
+  img.data[pixel+3]=255
  }
  ctx.putImageData(img,0,0)
  const map=new T.CanvasTexture(canvas)
@@ -89,7 +92,7 @@ export function stone40(T,root){
   const lip=.327*Math.pow(v,9)+.192*Math.pow(1-v,9)+.22*Math.pow(Math.abs(u-.5)*2,8)
   const z=f?-.646+lip*.87+.069*Math.sin(x*3.21+y*4.2):.751+fold-lip+.043*Math.sin(x*4.2+.44*y)
   ps.push(x,y,z)
-  uv.push(u,f?.075:(y-.23)/2.42)
+  uv.push(.005+.49*u,f?.075:(y-.23)/2.42)
   const o=1-.35*Math.pow(1-v,8)+fold*.47-(f?.13:0)
   colors.push(o,o,o)
   const b=ps.length/3-1
@@ -100,7 +103,18 @@ export function stone40(T,root){
   }
  }
  function join(a,b){tri.push(a,b,a+side,b,b+side,a+side)}
- for(let i=0;i<N;i++){join(i+1,i);join(M*row+i,M*row+i+1)}
+ // Duplicate the rim so the cap never interpolates through the inscription.
+ const cap=ps.length/3
+ for(let f=0;f<2;f++)for(let i=0;i<=N;i++){
+  const j=f*side+M*row+i
+  ps.push(...ps.slice(3*j,3*j+3));colors.push(...colors.slice(3*j,3*j+3))
+  uv.push(.505+.49*i/N,.48+ps[3*j+2]*.38)
+ }
+ for(let i=0;i<N;i++){
+  join(i+1,i)
+  const a=cap+i,b=a+row
+  tri.push(a,a+1,b,a+1,b+1,b)
+ }
  for(let j=0;j<M;j++){join(j*row,(j+1)*row);join((j+1)*row+N,j*row+N)}
  const geo=new T.BufferGeometry()
  for(const [name,arr,n] of [['position',ps,3],['color',colors,3],['uv',uv,2]])geo.setAttribute(name,new T.Float32BufferAttribute(arr,n))

@@ -1,8 +1,8 @@
 哈尔滨工业大学三维校园漫游
-v1.11.4　2026 年 12 月 15 日
+v1.11.5　2026 年 12 月 15 日
 
 在线游览　https://liwenyu2002.github.io/hit-campus-3d/
-离线下载　https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.4/HIT-Campus-3D.html
+离线下载　https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.5/HIT-Campus-3D.html
 
 手机和电脑都可直接打开网页版。离线版约 230 MB，保存 HIT-Campus-3D.html 后，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都可离线浏览。打开外部资料需联网。
 
@@ -87,9 +87,13 @@ A21 公寓建设区　https://liwenyu2002.github.io/hit-campus-3d/#place-2-5
 播放　https://liwenyu2002.github.io/hit-campus-3d/film/
 神舟揽月广场　https://liwenyu2002.github.io/hit-campus-3d/film/#t=42
 从桥头灯进松林　https://liwenyu2002.github.io/hit-campus-3d/film/#t=122
+寒地实验楼　https://liwenyu2002.github.io/hit-campus-3d/film/#t=168
+文体中心　https://liwenyu2002.github.io/hit-campus-3d/film/#t=171
 飞越二校区暖廊　https://liwenyu2002.github.io/hit-campus-3d/film/#t=173
+土木学院楼　https://liwenyu2002.github.io/hit-campus-3d/film/#t=183
+天香餐厅　https://liwenyu2002.github.io/hit-campus-3d/film/#t=192
 主楼亮灯　https://liwenyu2002.github.io/hit-campus-3d/film/#t=197
-影片需要单独播放。页面下方提供 4K60 HEVC 和 1080p 下载。
+影片需要单独播放。页面下方提供两种 4K60 版本和 1080p 分享版。
 
 导出与建模范围
 

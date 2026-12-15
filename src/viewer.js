@@ -6960,6 +6960,20 @@ async function load26(i){
    if(q.material.map)q.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
   }
  })
+ // H11's baked vertex tints varied across the long roof diagonals.
+ if(i===1)root.children.find(q=>q.userData.label==='H11 文体中心暖廊'||q.name==='H11_文体中心暖廊')?.traverse(o=>{
+  const g=o.geometry,c=g?.attributes.color,p=g?.attributes.position
+  if(!c||!g.index)return
+  const idx=g.index.array
+  let changed=false
+  for(let k=0;k<idx.length;k+=3){
+   const a=idx[k],b=idx[k+1],d=idx[k+2]
+   if([a,b,d].some(j=>Math.abs(p.getY(j)-9.816)>.001))continue
+   changed=true
+   for(const j of [a,b,d])c.setXYZ(j,.294,.306,.298)
+  }
+  if(changed)c.needsUpdate=true
+ })
  anniversary(THREE,root,i)
  if(i===0){addPortico(root);firstTrack(root);removeTrackPaint(root);main51(THREE,root,i);mainReveal39(root)}
  if(i===2)hexingLeaves27(root)
