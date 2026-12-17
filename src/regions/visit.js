@@ -1,5 +1,5 @@
 import {prepareMaterials,weather} from './materials.js'
-import {contactPass,sunlight,reflection} from './optics.js'
+import {surveyDepth,contactPass,sunlight,reflection} from './optics.js'
 import * as T from 'three'
 import {sky} from './sky.js'
 import {buildKit} from './kit.js'
@@ -8,17 +8,19 @@ import {build as sz} from './sz/index.js'
 import {build as sim} from './sim/index.js'
 import {shoreX} from './wh/terrain.js'
 import {riverAxis} from './sz/water.js'
+import {lakes} from './sz/town.js'
+import {S} from './sz/precinct.js'
 const D=Math.PI/180,clamp=T.MathUtils.clamp
 export const sites={wh:'威海校区',sz:'深圳校区',sim:'松北 · 空间环境地面模拟装置'}
 export const inside={
- wh:[6,9,12,13,14,17],sz:[2,5,6,7,11,13,16,20],sim:[6,7,16,17]
+ wh:[6,9,12,13,14,17],sz:[2,5,6,7,11,13,16,20,42],sim:[6,7,16,17]
 }
 // Scene content only. The common viewer owns the renderer, navigation,
 // gestures, performance controls, timeline, map and the animation loop.
 export function createRegion(code,renderer,small,env){
  const previous=[renderer.toneMapping,renderer.toneMappingExposure]
  renderer.toneMapping=T.ACESFilmicToneMapping
- renderer.toneMappingExposure=1.02
+ renderer.toneMappingExposure=1.0
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
@@ -26,7 +28,7 @@ export function createRegion(code,renderer,small,env){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(63,1,.2,8500)
  const root=new T.Group()
  scene.add(root)
- scene.fog=new T.FogExp2(0xc7d7e2,.00038)
+ scene.fog=new T.FogExp2(0xc7d7e2,.00031)
  const skyTime=sky(scene,code,env)
  const world=buildKit(root,code,{wh,sz,sim}[code])
  const {stops,bounds:[x0,z0,x1,z1],floor,blocked}=world
@@ -45,16 +47,17 @@ export function createRegion(code,renderer,small,env){
  function illuminate(n,[,dir,color,power,top,ground,fill,haze]){
   const light=new T.Vector3(...dir).normalize()
   sun.position.copy(mid).addScaledVector(light,1450)
-  sun.color.set(color);sun.intensity=power*.665
-  hemi.color.set(top);hemi.groundColor.set(ground);hemi.intensity=fill*1.22
+  sun.color.set(color);sun.intensity=power*.685
+  hemi.color.set(top);hemi.groundColor.set(ground);hemi.intensity=fill*1.055
   scene.fog.color.set(haze)
   weather.value=n
   skyTime(n,light)
   for(const o of root.children)o.userData.sunlight?.(light,n)
   sun.shadow.needsUpdate=renderer.shadowMap.needsUpdate=true
  }
- const focus=sunlight(renderer,scene,sun,small),draw=contactPass(renderer)
+ const focus=sunlight(renderer,scene,sun,small),draw=contactPass(renderer,small)
  const reflect=reflection(renderer,scene,small)
+ surveyDepth(root)
  const eye=camera.position
  let index=0,walking=false
  const base=document.createElement('canvas')
@@ -86,7 +89,7 @@ export function createRegion(code,renderer,small,env){
    l.position.copy(nodes[j])
    l.distance=tall?18:11
    l.color.set(dark?(j%2?0x48d8dd:0x698eff):j<2?0xffe5c2:0xffeddb)
-   l.intensity=(tall?35:dark?11:13)*(1-T.MathUtils.smoothstep(nearest,tall?13:8,tall?21:13))
+   l.intensity=(tall?32:dark?9:10.4)*(1-T.MathUtils.smoothstep(nearest,tall?13:8,tall?21:13))
   })
  }
  const scale=Math.min((W-52)/(x1-x0),(H-52)/(z1-z0))
@@ -104,6 +107,14 @@ export function createRegion(code,renderer,small,env){
    c.beginPath();c.lineWidth=37*scale;c.strokeStyle='#87b9ca'
    for(let x=x0;x<=x1;x+=8)c.lineTo(X(x),Z(riverAxis(x)))
    c.stroke()
+   c.fillStyle='#87b9ca'
+   for(const [x,z,w,d] of lakes){
+    c.beginPath();c.ellipse(X(x*S),Z(z*S),w*S*scale,d*S*scale,0,0,Math.PI*2);c.fill()
+   }
+   for(const [x,z,u,v,width] of [[153,341,153,402,23],[413,340,413,406,14],[671,261,671,329,14],[853,298,832,350,8]]){
+    c.strokeStyle='#fffef6';c.lineWidth=Math.max(2,width*scale);c.beginPath()
+    c.moveTo(X(x*S),Z(z*S));c.lineTo(X(u*S),Z(v*S));c.stroke()
+   }
   }
   c.lineJoin='round'
   for(const [pts,w] of world.roads){
@@ -138,7 +149,7 @@ export function createRegion(code,renderer,small,env){
   tags=[]
   stops.forEach(({name,eye:[x,,z]},i)=>{
    if(!expanded&&(indoor(i)||air(i)))return
-   const label=name.split(' · ').pop()
+   const label=code==='sz'&&i===25?'清华深圳':code==='sz'&&i===32?'北大深圳':name.split(' · ').pop()
    const px=X(x)*r.width/W,py=Z(z)*r.height/H
    const width=ctx.measureText(label).width+8,tx=clamp(px,width/2+2,r.width-width/2-2),ty=py>24?py-14:py+14
    if(width>r.width-4||Math.hypot(tx-cx,ty-cy)<24)return
@@ -162,9 +173,26 @@ export function createRegion(code,renderer,small,env){
   index=(i+stops.length)%stops.length
   const stop=stops[index]
   eye.fromArray(stop.eye)
-  const f=new T.Vector3().fromArray(stop.target).sub(eye).normalize()
+  const target=new T.Vector3().fromArray(stop.target)
+  // Compose the tower below the map, the lake between the banks, and the
+  // PHBS galleries clear of the entrance soffit on narrow screens.
+  if(code==='sz'&&innerWidth<innerHeight){
+   if(index===27){
+    eye.set(316*S,31,258*S)
+    target.y=55
+   }else if(index===35){
+    eye.set(894*S,1.77,271.4*S)
+    target.set(890*S,10.4,224*S)
+   }else if(index===42){
+    eye.x-=5.4*Math.sin(Math.PI/9);eye.z-=5.4*Math.cos(Math.PI/9)
+    target.x+=3.4*Math.cos(Math.PI/9)
+    target.z-=3.4*Math.sin(Math.PI/9)
+    target.y=8.65
+   }
+  }
+  const f=target.sub(eye).normalize()
   walking=Math.abs(eye.y-floor(eye.x,eye.z,eye.y-1.68)-1.7)<.39
-  return [...stop.eye,1,Math.atan2(-f.x,-f.z)/D,Math.asin(f.y)/D,innerWidth<innerHeight?79:code==='wh'&&index===17?71:indoor(index)?58:63]
+  return [...eye.toArray(),1,Math.atan2(-f.x,-f.z)/D,Math.asin(f.y)/D,innerWidth<innerHeight?79:code==='wh'&&index===17?71:indoor(index)?58:63]
  }
  function move(state,dt,f,r,y,fast){
   const yaw=-state[4]*D
@@ -206,6 +234,7 @@ export function createRegion(code,renderer,small,env){
  }
  function dispose(){
   draw.dispose()
+  root.userData.shelter.map.dispose()
   const items=new Set()
   scene.traverse(o=>{
    if(o.isInstancedMesh)items.add(o)

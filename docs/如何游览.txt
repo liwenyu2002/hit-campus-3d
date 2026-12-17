@@ -1,8 +1,8 @@
 哈尔滨工业大学三维校园漫游
-v1.12.0　2026 年 12 月 17 日
+v1.13.0　2026 年 12 月 17 日
 
 在线游览　https://liwenyu2002.github.io/hit-campus-3d/
-离线下载　https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.12.0/HIT-Campus-3D.html
+离线下载　https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.13.0/HIT-Campus-3D.html
 
 手机和电脑都可直接打开网页版。离线版约 234 MB，保存 HIT-Campus-3D.html 后，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都可离线浏览。打开外部资料需联网。
 
@@ -72,6 +72,14 @@ A21 公寓建设区　https://liwenyu2002.github.io/hit-campus-3d/#place-2-5
 
 深圳校区　https://liwenyu2002.github.io/hit-campus-3d/#region-sz-0
 从中轴广场进入 H 栋大厅，沿中央楼梯上二层回廊。想看老校区，可搜「教学楼Ⅰ」。
+搜「大学城」「清华」「北大」或「汇丰」，可在原地图里直接选机位。步行时沿春华路过河去清华，沿秋实路过河去北大，也可以从东侧彩虹桥过河。
+大学城三校全景　https://liwenyu2002.github.io/hit-campus-3d/#region-sz-23
+清华信息大楼　https://liwenyu2002.github.io/hit-campus-3d/#region-sz-27
+清华学术长廊　https://liwenyu2002.github.io/hit-campus-3d/#region-sz-29
+北大校友林　https://liwenyu2002.github.io/hit-campus-3d/#region-sz-34
+北大镜湖　https://liwenyu2002.github.io/hit-campus-3d/#region-sz-35
+大沙河彩虹桥　https://liwenyu2002.github.io/hit-campus-3d/#region-sz-37
+北大汇丰商学院中庭　https://liwenyu2002.github.io/hit-campus-3d/#region-sz-42
 主楼大厅　https://liwenyu2002.github.io/hit-campus-3d/#region-sz-2
 大沙河畔　https://liwenyu2002.github.io/hit-campus-3d/#region-sz-21
 

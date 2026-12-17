@@ -90,7 +90,9 @@ const paneFragment = /* glsl */ `
     vec3 sky = vec3(.32,.44,.54);
     if (hasSky) {
       vec2 uv = vec2(atan(r.z,r.x)*.15915494, asin(clamp(r.y,-1.,1.))*.31830989)+.5;
-      sky = texture2D(skyMap,uv).rgb;
+      vec2 dx=dFdx(uv),dy=dFdy(uv);
+      dx.x-=round(dx.x);dy.x-=round(dy.x);
+      sky = textureGrad(skyMap,uv,dx,dy).rgb;
     }
     // Break the bright equirectangular horizon with a subdued treeline.
     float horizon = .026 + .031*sin(21.*r.x+9.*r.z) + .014*sin(78.*r.z-43.*r.x);
@@ -127,7 +129,7 @@ const paneFragment = /* glsl */ `
     vec3 reflection = reflectedLight(reflect(ray,bent));
     vec3 tint = vTint.rgb;
     vec3 coat = reflection * (vec3(.31,.43,.48)+tint*.9);
-    vec3 room = tint*(.27+.38*seed) + vec3(.003,.006,.009);
+    vec3 room = tint*(.18+.53*seed) + vec3(.003,.006,.009);
 
     // Project the blind/curtain onto a plane behind the glazing, letting
     // it slide behind the fixed frame as the visitor walks past.
@@ -149,7 +151,7 @@ const paneFragment = /* glsl */ `
       room += ceiling*vec3(.033,.039,.045)*close;
       room = mix(room,linen*mix(.81,pleats,detail),fabric*close*(.76-.38*wall));
     }
-    float strength = .28+.145*wall+.45*fresnel;
+    float strength = .34+.18*wall+.36*fresnel+.073*(seed-.5);
     if(siteWeather==2.){
       float lit=step(.52,fract(seed*29.07+.18*floor(p.x)+.31*floor(p.y)));
       room=room*.24+vec3(.76,.47,.218)*lit*(.28+.79*seed);

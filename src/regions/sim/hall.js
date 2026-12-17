@@ -16,8 +16,11 @@ export function hall(k) {
   }
   function face(x,z,yaw=0) {
     const c=Math.cos(yaw), s=Math.sin(yaw)
-    return (u,y,offset,width,height,depth,color) =>
+    const panel=(u,y,offset,width,height,depth,color) =>
       k.box(x+c*u+s*offset,y,z-s*u+c*offset,width,height,depth,color,yaw)
+    panel.glass=(u,y,width,height,count,tint)=>
+      k.windows(x+c*u+s*.132,y,z-s*u+c*.132,width,height,count,1,yaw,tint,.97,.95)
+    return panel
   }
   // Square metal cladding joints, with the wider bands and coping modelled in relief.
   function joints(f, span, low, top, pitch=1.83) {
@@ -71,15 +74,27 @@ export function hall(k) {
   volume(-55,-1,19.5,upper,split,24,wall)
   volume(-7,-1,15.2,left,-15,split,wall)
   terrace(-55,-1,-15,24,upper,'#b3bec3')
+  // Recessed service screens and rooftop vent caps, behind the coping.
+  for(const [x,z,y] of [[-42,3,upper],[33,-26,right],[-30,-33,left]]){
+    k.box(x,y+.92,z,14,1.6,6.3,'#9fa9ae',0,9)
+    k.box(x,y+1.79,z,14.4,.15,6.55,'#c7cdd0',0,9)
+    for(const dir of [-1,1])for(let i=0;i<5;i++)
+      k.box(x,y+.47+i*.22,z+dir*3.23,13.2,.094,.17,'#5d6c77',0,9)
+    for(let i=-1;i<=1;i++){
+      k.cyl(x+3.46*i,y+2,z,1.18,1.18,.34,'#5c6872',16)
+      k.cyl(x+3.46*i,y+2.21,z,.57,.99,.14,'#939fa5',16)
+    }
+  }
 
   function band(f,x,y,width,height,count,thick=0) {
     f(x,y,.049,width,height,.068,steel)
-    f(x,y,.094,width-.14,height-.19,.049,glass[(count+1)%4])
+    f.glass(x,y,width-.14,height-.19,count,glass[(count+1)%4])
     for (let i=1;i<count;i++) {
       const heavy = thick && i%thick===0
       f(x+width*(i/count-.5),y,.138,heavy ? .47 : .09,height,.098,heavy?wall:basalt)
     }
-    f(x,y-height/2,.132,width+.1,.098,.25,rail)
+    f(x,y-height/2,.18,width+.1,.128,.39,rail)
+    f(x,y+height/2,.19,width+.14,.105,.48,trim)
   }
   for (const dir of [-1,1]) {
     const f=face(-28,dir===1?24:-15,dir===1?0:pi)

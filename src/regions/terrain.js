@@ -127,7 +127,7 @@ function addMesh(root,data,kind) {
   mat.color.setScalar(255/182)
   if(kind==='grass') mat.onBeforeCompile=grassFinish
   if(kind==='aggregate') mat.onBeforeCompile=roadFinish
-  groundFinish(mat,kind)
+  groundFinish(mat,kind,root.userData.shelter)
   const mesh=new T.Mesh(g,mat)
   mesh.name='landscape / '+kind
   mesh.receiveShadow=true
@@ -403,7 +403,32 @@ function layRoads(root,roads,grid,g) {
   for(const [key,data] of Object.entries(batches)) addMesh(root,data,key)
 }
 
-export function landscape(k,root,bounds,color,roads,region) {
+// A top-down visibility mask gives the paving and grass a soft, stable
+// falloff at the base of walls, under eaves and beneath the canopy. Its
+// mip levels represent different distances, independent of screen size.
+function shelter([x,z,X,Z],buildings,trees){
+  const c=document.createElement('canvas'),n=1024
+  c.width=c.height=n
+  const ctx=c.getContext('2d')
+  ctx.scale(n/(X-x),n/(Z-z))
+  ctx.translate(-x,-z)
+  ctx.fillStyle='#fff'
+  for(const [u,v,w,d,a] of buildings){
+    ctx.save();ctx.translate(u,v);ctx.rotate(-a)
+    ctx.fillRect(-w/2,-d/2,w,d)
+    ctx.restore()
+  }
+  ctx.fillStyle='rgba(255,255,255,.48)'
+  for(const [u,v,h] of trees){
+    ctx.beginPath();ctx.arc(u,v,h*.36,0,Math.PI*2);ctx.fill()
+  }
+  const map=new T.CanvasTexture(c)
+  map.flipY=false
+  return {map,uv:new T.Vector4(x,z,1/(X-x),1/(Z-z))}
+}
+
+export function landscape(k,root,bounds,color,roads,region,buildings,trees) {
+  root.userData.shelter=shelter(bounds,buildings,trees)
   const grid=terrainGrid(k,bounds,color,region)
   const g=addMesh(root,grid.data,'grass')
   layRoads(root,roads,grid,g)

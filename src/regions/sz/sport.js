@@ -134,11 +134,13 @@ function courts(c,fill,line,arc){
   for(const s of [-1,1])c.strokeRect(20,14*s-1.6,4,3.2)
 }
 
-export function build(k){
-  const X=200.5*1.84,Z=522*1.84,Y=k.h(X,Z)+.105
-  const A=263.5*1.84,B=487*1.84,H=k.h(A,B)+.11
-  const white='#e8e7dd',steel='#5a6e72',blue='#326286'
+export function field(k,x,z,u,v,title,blue){
+  const X=x*1.84,Z=z*1.84,Y=k.h(X,Z)+.105
+  const A=u*1.84,B=v*1.84,H=k.h(A,B)+.11
+  const white='#e8e7dd',steel='#5a6e72'
   ground(k,X,Z,Y,101,181,1024,2048,track,'#c7c1af')
+  k.floor(X,Z,101,181,Y)
+  k.floor(A-4,B,72,44,H)
   ground(k,A-4,B,H,72,44,768,512,courts,'#407969')
   const solid=(x,y,z,w,h,d,color)=>{
     k.box(x,y+h/2,z,w,h,d,color)
@@ -170,7 +172,7 @@ export function build(k){
   }
   k.box(X-57.5,top+5.42,Z,11.3,.25,46,white)
   k.box(X-51.85,top+5.14,Z,.13,.69,46,blue)
-  k.sign('哈尔滨工业大学（深圳）',X-51.76,top+5.14,Z,10,.63,Math.PI/2,white)
+  k.sign(title,X-51.76,top+5.14,Z,10,.63,Math.PI/2,white)
   // Portable goals, side bracing, net ropes and corner flags.
   for(const s of [-1,1]){
     const z=Z+52.5*s
@@ -233,5 +235,9 @@ export function build(k){
     for(const z of [-62,62])light(X+s*48.5,Y,Z+z,17,-s)
     for(const z of [-19,19])light(A-4+s*35,H,B+z,9,-s)
   }
+  return [X,Z,Y,top]
+}
+export function build(k){
+  const [X,Z,Y,top]=field(k,200.5,522,263.5,487,'哈尔滨工业大学（深圳）','#326286')
   k.stop('西田径场 · 看台',[X-59,top+1.5,Z+26.1],[X+8,Y,Z-12],'从西看台望向草坪和砖红跑道。场地轮廓参考校园地图及公开地图，看台层数和分道按尺度估算。')
 }

@@ -258,6 +258,23 @@ export function build(k) {
       plant(x,z,9.3+rand()*5.4)
     }
   }
+  // North of the river, plant from the survey footprint masks, including
+  // both sports grounds, the water, the open-air courts and view corridors.
+  for(const [x,z,w,d] of [[326,255,86,76],[894,246,64,43],[204,294,57,100],[1019,259,57,100],
+    [265,315,41,26],[1067,277,41,26],[911,549,92,103]])
+    reserve(x*scale,z*scale,w*scale,d*scale)
+  for(const [cx,cz,rx,rz,count] of [
+    [797,238,62,34,258],[867,231,20,28,44],[941,235,54,76,108],[665,244,34,43,52],
+    [313,255,71,68,337],[429,286,62,68,155],[548,243,79,59,114],[206,186,52,54,93],
+    [498,458,68,57,76],[889,473,63,59,80],[935,587,104,89,143],[1043,582,57,68,85],
+    [650,395,104,45,95],[621,544,67,46,89],[814,408,52,82,73]
+  ])for(let i=0;i<count;i++){
+    const a=6.28*rand(),r=Math.sqrt(rand())
+    const x=(cx+Math.cos(a)*rx*r)*scale,z=(cz+Math.sin(a)*rz*r)*scale
+    if(!free(x,z,3.84,2.3)||Math.abs(z-riverAxis(x))<47||k.h(x,z)<-.05)continue
+    plant(x,z,5.4+rand()*6.2,rand()<.085?'palm':'leaf')
+    if(rand()<.24)flowers(x,z,.92,rand()<.4?'#ca758e':'#d99b58')
+  }
   finish()
   woodland(k,free,rand)
   occupied.delete(k)
@@ -299,7 +316,7 @@ function woodland(k,free,rand) {
   // Bounds in visitor-map units. Coarser northern and southern ridgelines;
   // smaller trees on the slopes between the park and the historic precinct.
   for(const [x0,z0,x1,z1,step,density] of [
-    [34,48,1116,202,9.3,.76], [34,202,704,345,9.8,.34],
+    [34,48,1116,121,7.9,.87], [388,121,614,167,8.1,.68],
     [33,401,147,563,7.8,.4], [345,528,515,624,6.1,.42],
     [667,426,851,613,6.8,.72], [856,447,1114,680,9.5,.45],
     [43,848,1102,913,10,.64], [44,608,333,830,9,.48],
@@ -311,10 +328,17 @@ function woodland(k,free,rand) {
       const x=u*scale,z=v*scale
       const field=.21*Math.sin(u*.081+v*.036)+.19*Math.sin(v*.12-u*.055)+.09*Math.cos(v*.21+u*.16)
       if(rand()>density+field||Math.abs(z-riverAxis(x))<54||!free(x,z,7,5)) continue
-      const h=step*(1.12+.78*rand()),r=h*(.47+.21*rand())
+      const h=step*(.96+.86*rand()),r=h*(.43+.22*rand())
+      if(v<173&&v>104+13*Math.sin(.056*u)+9*rand()||v>390&&v<690&&u>340&&u<855){
+        k.tree(x,z,h*.83,rand()<.07?'palm':'leaf')
+        continue
+      }
       const cell=Math.floor(x/450)+16*Math.floor(z/420)
       if(!cells.has(cell)) cells.set(cell,[])
-      cells.get(cell).push([x,k.h(x,z),z,r,h,field])
+      const group=cells.get(cell),ground=k.h(x,z)
+      group.push([x,ground,z,r,h,field])
+      // Offset the silhouette with a shorter companion crown, sharing one batch.
+      if(rand()<.74)group.push([x+r*(rand()-.5),ground,z+r*.53,r*.77,h*(.58+rand()*.28),field])
     }
   }
   const hues=[0x426b41,0x577d42,0x426939,0x567d50,0x658842,0x457647]

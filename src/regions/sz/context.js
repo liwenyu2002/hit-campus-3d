@@ -1,3 +1,4 @@
+import {frame,iron,zinc} from './precinct.js'
 import * as T from 'three'
 
 // Map units for footprints, metres for vertical dimensions. Window bays are
@@ -81,33 +82,6 @@ export function build(k){
     }
     return y
   }
-  // Opposite bank, west to east: Heyuan, the research tower and low
-  // teaching courtyards, Ocean Center, then the PKU academic precinct.
-  for(const [x,z] of [[221,235],[195,221],[179,196],[188,163],[221,145]])
-    tower(x,z,15,13,11,3,0,36,'#eee5d9')
-  tower(208,181,23,17,3,0,.18)
-  tower(261,203,28,21,22,1,0,99.6)
-  for(const [x,z,w,d,a] of [
-    [302,195,19,10,0],[331,201,23,10,-.3],[342,174,34,11,.12],
-    [356,215,22,9,.22],[388,201,25,11,.3],[396,237,22,12,.32],
-    [439,225,17,11,.33],[449,282,13,39,-.08],[456,317,21,17,.14],
-    [337,320,31,11,.21],[360,306,11,26,.14],[378,295,13,33,.12],
-    [632,226,31,20,.18],[696,234,37,14,.1],[743,229,32,14,.04],
-    [711,190,57,15,.07],[780,185,66,16,-.03],[856,195,60,14,-.17],
-    [690,210,11,16,0],[805,166,10,19,0],[884,216,11,16,0]
-  ])tower(x,z,w,d,5,0,a,21.8)
-  const ocean=tower(469,247,26,17,14,2,0,60)
-  for(const h of [13,29,46]){
-    k.box(469*S,ocean+h,247*S,49,3.8,33,'#527687')
-    k.box(469*S,ocean+h-1.9,247*S,50,.44,34,'#dbdcd8')
-  }
-  for(const [x,z,a] of [[864,270,.95],[890,282,.9],[917,275,.37],[938,257,.07],[946,233,0]])
-    tower(x,z,23,8,7,3,a,24,'#eddbd0')
-  // HSBC Business School and the Energy & Environment tower share a
-  // diagonal axis beside the library. Stagger the wings around a courtyard.
-  for(const [x,z,w,d] of [[513,431,10,36],[543,420,10,36],[524,408,25,9],[533,442,22,8]])
-    tower(x,z,w,d,7,1,-.38,29.8)
-  tower(567,468,29,24,21,1,-.38,89.3)
   // Western street blocks and the Pingshan street frontage.
   for(const [x,z,f] of [
     [54,225,18],[85,230,18],[123,219,18],[54,284,16],[91,283,16],[127,282,16],
@@ -190,8 +164,16 @@ function conference(k,wall){
       slab(0,-15,6.54,36,.12,30,stone)
       slab(0,3.3,5.25,28,.46,7,stone)
       slab(0,6.73,5.32,28,.36,.15,metal)
-      const [sx,sz]=at(0,.98)
-      slab(0,.83,8.48,28,2.4,.22,wood)
+      const [px,pz]=at(0,10.86)
+      slab(0,10.86,-.073,48,.346,22.17,'#c9bfb1')
+      k.floor(px,pz,48,22.17,base+.1,yaw)
+      for(const s of [-1,1])for(const v of [3,11,19]){
+        const [x,z]=at(20.3*s,v)
+        k.tree(x,z,8.7,'palm')
+        slab(20.3*s,v,.28,2.84,.49,2.84,stone,true)
+      }
+      const [sx,sz]=at(0,1.46)
+      slab(0,1.31,8.48,28,2.4,.22,wood)
       k.sign('深圳大学城国际会议中心',sx,base+8.48,sz,25,1.93,yaw,'#fff9e6')
       for(const side of [-1,1]){
         slab(side*11,5.8,2.6,.58,5.2,.58,stone,true)
@@ -234,10 +216,6 @@ function eastDistrict(k,tower){
     }
   }
   k.sign('哈尔滨工业大学（深圳）重点实验室集群',1019*S,k.h(1019*S,455*S)+14,473*S+.42,43,2.6,0,'#1c4961','#ecf2f4')
-  for(const [x,z,w,d,f] of [[1026,572,14,48,6],[1053,621,66,12,24],[1075,569,18,55,24],[1050,570,30,13,8]]){
-    const y=tower(x,z,w,d,f,0,0,f*3.7,'#f9eee8')
-    k.box(x*S,y+3,z*S,w*S+.8,6,d*S+.8,'#a46553')
-  }
   // Standing seam roofs on the two covered halls.
   for(const [x,z,w,d,h] of [[900,431,59,46,19],[958,665,42,60,15]]){
     const X=x*S,Z=z*S,W=w*S,D=d*S,y=tower(x,z,w,d,3,1,0,h)
@@ -266,11 +244,22 @@ function eastDistrict(k,tower){
   k.road([[X-33,Z],[X+33,Z]],.29,'#eef2dc',.079)
   for(const side of [-1,1])for(let j=-6;j<=6;j++){
     const t=j*.09,a=-side*t
-    const x=X+side*(58-j*j*.2),z=Z+10*j,y=k.h(x,z)
+    const x=X+side*(64-j*j*.16),z=Z+10*j,y=k.h(x,z)
     const cap=19+6*Math.cos(t*2.7)
     k.box(x,y+5,z,16,13,10.4,'#aab4bb',a)
     k.block(x,z,16,10.4,y-2,y+11.5,a)
     k.box(x+side*6.3,y+cap/2,z,1.2,cap,1.2,'#aeb4ac',a)
-    k.box(x-side*3,y+cap,z,24,1.1,11.1,'#e0e7e9',a)
+    const f=frame(k,x/S,z/S,-a*180/Math.PI)
+    for(let i=0;i<10;i++){
+      const u=side*(i*1.41-7.1)
+      f.box(u,11.68+.46*i,0,1.47,.45,9.85,'#a9abaa',4)
+      if(j%4!==0)for(let h=-4;h<=4;h++)
+        f.box(u,12.04+.46*i,h,.87,.41,.81,i<4?'#5f859b':(i+j)%3?'#3f6984':'#dae4e0')
+    }
+    f.box(-3*side,cap,0,24,.47,10.46,'#bbc7ce',9)
+    f.box(-14.97*side,cap-.12,0,.32,.82,10.42,'#527489',9)
+    f.beam([side*6.3,cap-6,0],[-13*side,cap-.36,0],.22,zinc)
+    f.beam([side*6.3,cap-7,0],[side*9,cap-.36,0],.27,zinc)
+    for(const v of [-4,0,4])f.box(-3*side,cap+.27,v,23.91,.158,.092,iron,9)
   }
 }

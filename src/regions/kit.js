@@ -1,3 +1,4 @@
+import {separateFinishes} from './joints.js'
 import {architecture,classify} from './materials.js'
 import * as T from 'three'
 import {landscape} from './terrain.js'
@@ -6,7 +7,7 @@ import {facade} from './facade.js'
 
 // Geometry is batched in local cells. Only the visible cells go through the
 // renderer, and the walk solver queries the smaller collision grid below.
-function spatial(){
+export function spatial(){
  const cells=new Map(),key=(x,z)=>Math.floor(x/16)+Math.floor(z/16)*65536
  function add(x,z,w,d,lo,hi,a,level){
   const c=Math.cos(a),s=Math.sin(a),b={x,z,w:Math.abs(w)*.5,d:Math.abs(d)*.5,lo,hi,c,s,level}
@@ -39,7 +40,7 @@ function spatial(){
 }
 
 export function buildKit(root,region,build){
- const mapBlocks=[]
+ const mapBlocks=[],groundBlocks=[]
  const batches=new Map(),geometry=new Map(),collisions=spatial(),windows=[],signs=[],roads=[],trees=[],lamps=[],stops=[]
  const m=new T.Matrix4(),v=new T.Vector3(),u=new T.Vector3(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),tint=new T.Color()
  const poly={p:[],i:[],c:[]}
@@ -91,16 +92,21 @@ export function buildKit(root,region,build){
   tree(x,z,h=8,type='leaf'){trees.push([x,z,h,type])},
   lamp(x,z,h=5){lamps.push([x,z,h])},
   sign(...a){signs.push(a)},windows(...a){windows.push(a)},
-  block(x,z,w,d,lo,hi,a=0){if(w*d>25&&hi-lo>2.8)mapBlocks.push([x,z,w,d,a]);collisions.add(x,z,w,d,Math.min(lo,hi),Math.max(lo,hi),a,false)},
+  block(x,z,w,d,lo,hi,a=0){if(w*d>25&&hi-lo>2.8){
+    mapBlocks.push([x,z,w,d,a])
+    if(lo<k.h(x,z)+3.6)groundBlocks.push([x,z,w,d,a])
+   }
+   collisions.add(x,z,w,d,Math.min(lo,hi),Math.max(lo,hi),a,false)},
   floor(x,z,w,d,h,a=0){collisions.add(x,z,w,d,h,h,a,true)},
   stop(name,eye,target,note=''){stops.push({name,eye,target,note})}
  }
  build(k)
  if(!bounds||!stops.length)throw Error('缺少场地或起始机位')
- const surface=root.userData.surface=landscape(k,root,bounds,color,roads,region)
+ const surface=root.userData.surface=landscape(k,root,bounds,color,roads,region,groundBlocks,trees)
  for(const [x,z,height] of trees){const w=Math.min(.42,height*.025);k.block(x,z,w,w,surface(x,z),surface(x,z)+height*.48)}
  plant(k,root,trees,lamps,region)
  facade(k,root,windows,signs,region)
+ separateFinishes(batches)
  const material=architecture()
  for(const {kind,matrices,colors,finishes} of batches.values()){
   const geo=geometry.get(kind).clone()

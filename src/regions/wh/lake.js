@@ -78,19 +78,43 @@ function water(k,y,ponds) {
   g.setIndex(indices)
   g.computeVertexNormals()
   const mat = new T.MeshStandardMaterial({
-    color:'#38736f',roughness:.19,metalness:.08,envMapIntensity:1.03,
-    normalMap:rippleMap(),normalScale:new T.Vector2(.11,.12)
+    color:'#3c7062',roughness:.235,metalness:.08,envMapIntensity:.91,
+    normalMap:rippleMap(),normalScale:new T.Vector2(.186,.202)
   })
+  // Store the bank distance in plan coordinates. The shallows stay in
+  // exactly the same place when the viewing angle changes.
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+  canvas.width=1024;canvas.height=512
+  ctx.setTransform(5,0,0,5,512,-310)
+  ctx.lineJoin='round'
+  for(const path of ponds){
+    ctx.beginPath()
+    for(const [x,z] of path)ctx.lineTo(x,z)
+    ctx.closePath()
+    ctx.fillStyle='#153125';ctx.fill()
+    for(let i=16;i>0;i--){
+      ctx.strokeStyle='rgba(225,206,142,.108)'
+      ctx.lineWidth=i*.82
+      ctx.stroke()
+    }
+  }
+  const bankMask=mat.bankMask=new T.CanvasTexture(canvas)
+  bankMask.flipY=false
   // Reflect the two nearest landmarks with a cylinder and two cone profiles.
   // Use the perturbed PBR normal, preserving the sky, fog and sun glints
   // without a second scene render or a full-size mobile reflection target.
   mat.onBeforeCompile=shader=>{
-    const header='varying vec2 lakeXZ;\n'
+    shader.uniforms.bankMask={value:bankMask}
+    const header='uniform sampler2D bankMask; varying vec2 lakeXZ;\n'
     shader.vertexShader=header+shader.vertexShader.replace('#include <project_vertex>',`
       #include <project_vertex>
       lakeXZ = position.xz;
     `)
     shader.fragmentShader=header+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      vec2 bankUV=(lakeXZ*5.+vec2(512.,-310.))/vec2(1024.,512.);
+      float coast=texture2D(bankMask,bankUV).r;
+      outgoingLight*=vec3(.82,.93,.95);
+      outgoingLight=mix(outgoingLight,vec3(.159,.211,.119),coast*.55);
       vec3 lakeR=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
       if(lakeR.y>0.0 && lakeR.y<0.76){
         float invDist=inversesqrt(max(dot(lakeR.xz,lakeR.xz),.001));

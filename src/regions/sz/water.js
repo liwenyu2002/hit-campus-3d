@@ -27,7 +27,7 @@ export function riverBed(x,z) {
   return lowWalk - Math.min(1,(20-d)/3.2) * (6 + lowWalk)
 }
 
-function ripples() {
+export function ripples() {
   // Tileable capillary slopes, mip-filtered to avoid sparkling in flight.
   const n=128, h=new Float32Array(n*n)
   for(let i=0;i<14;i++){
@@ -126,7 +126,7 @@ function channel(k) {
   }
 }
 
-function crossing(k,u,width) {
+export function crossing(k,u,width) {
   const x=u*scale, z=riverAxis(x), length=72*scale, span=84
   const edge=width/2+2.55, deck=.08
   const box=(dx,y,dz,w,h,d,c)=>k.box(x+dx,y,z+dz,w,h,d,c)
@@ -194,7 +194,7 @@ function riparianPlants(k,rand){
 
 function nearBridge(x) {
   const u=x/scale
-  return Math.abs(u-153)<13 || Math.abs(u-413)<10 || (u>502 && u<608)
+  return Math.abs(u-153)<13 || Math.abs(u-413)<10 || Math.abs(u-671)<9 || Math.abs(u-843)<16 || (u>502 && u<608)
 }
 
 // Low, stepped reading garden. The two shorter stair runs follow the

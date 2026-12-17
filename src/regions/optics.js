@@ -57,10 +57,33 @@ export function sunlight(renderer,scene,main,small){
  }
 }
 
+// One depth scale for all regional colour draws, including custom glass,
+// trees, water and sign shaders. Only the perspective views use it. Keeping
+// this local leaves the shared renderer and orthographic shadow maps alone.
+export function surveyDepth(root){
+ const seen=new Set()
+ root.traverse(obj=>{
+  if(!obj.material)return
+  for(const m of [].concat(obj.material)){
+   if(seen.has(m))continue
+   seen.add(m)
+   const hook=m.onBeforeCompile,key=m.customProgramCacheKey()
+   const layer=m.polygonOffset?m.polygonOffsetUnits:0
+   m.customProgramCacheKey=()=>key+'/survey/'+layer
+   m.onBeforeCompile=function(shader,renderer){
+    hook.call(this,shader,renderer)
+    shader.fragmentShader=shader.fragmentShader.replace(/void\s+main\s*\([^)]*\)\s*\{/,start=>start+`
+     gl_FragDepth=log2(1.+1./max(gl_FragCoord.w,1.e-6))/14.+(${layer.toFixed(2)})*.00000031;
+    `)
+   }
+  }
+ })
+}
+
 // Deferred contact shading in camera space. Nearest one-sided derivatives
 // avoid dark outlines on silhouettes. Keep all render targets off phones
 // in standard mode and release them when switching out of high quality.
-export function contactPass(renderer){
+export function contactPass(renderer,small){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const u={contact:{value:1},pic:{value:null},depthTex:{value:null},lens:{value:new T.Vector4()},pixel:{value:new T.Vector2()}}
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
@@ -74,7 +97,7 @@ export function contactPass(renderer){
    uniform vec2 pixel;
    vec3 pointAt(vec2 p) {
     float d=texture2D(depthTex,p).x;
-    float z=lens.x*lens.y/(lens.y-d*(lens.y-lens.x));
+    float z=exp2(d*14.)-1.;
     return vec3((p*2.-1.)*z*lens.zw,-z);
    }
    void main(){
@@ -115,17 +138,17 @@ export function contactPass(renderer){
  const size=new T.Vector2(),hdr=renderer.extensions.has('EXT_color_buffer_float')
  const draw=(world,eye,full,width,height)=>{
   renderer.getDrawingBufferSize(size)
-  if(!hdr||size.x*size.y>8700000||(!full&&(!width||width>=size.x))){
+  if(!hdr||size.x*size.y>8700000||(small&&!full&&(!width||width>=size.x))){
    if(target){target.dispose();target=null}
    renderer.render(world,eye)
    return
   }
-  u.contact.value=full?1:0
+  u.contact.value=full||!small?1:0
   const w=width||size.x,h=height||size.y
   if(!target){
    target=new T.WebGLRenderTarget(w,h,{
     type:T.HalfFloatType,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType),
-    samples:Math.min(2,renderer.capabilities.maxSamples)
+    samples:Math.min(small||size.x*size.y>3300000?2:4,renderer.capabilities.maxSamples)
    })
   }
   target.setSize(w,h)
@@ -165,10 +188,11 @@ export function reflection(renderer,scene,small){
     vec2 st=shoreUV.xy/shoreUV.w*.5+.5;
     vec2 margin=min(st,1.-st);
     float fade=smoothstep(.0,.046,min(margin.x,margin.y));
-    vec2 wave=(normal-nonPerturbedNormal).xy*vec2(.027,.084);
+    vec2 wave=(normal-nonPerturbedNormal).xy*vec2(.051,.114);
+    wave.y+=.00135*sin(shoreUV.x*3.7+sin(shoreUV.y*5.2));
     float angle=1.-max(0.,dot(normal,normalize(vViewPosition)));
     vec3 coast=texture2D(shoreline,st+wave).rgb;
-    outgoingLight=mix(outgoingLight,coast*vec3(.83,.925,.978),fade*waterBlend*(.26+.57*angle*angle));
+    outgoingLight=mix(outgoingLight,coast*vec3(.83,.925,.978),fade*waterBlend*(.245+.51*angle*angle));
    }
    #include <opaque_fragment>
   `)

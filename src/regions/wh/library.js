@@ -52,12 +52,17 @@ export function build(k) {
     const a=bay*(i+.5), side=i>=3 && i<69
     function pane(radius,y,height,color) {
       const r=radius*Math.cos(bay/2)+.052
-      k.windows(...polar(a,r,y),2*radius*Math.sin(bay/2),height,1,1,a,color,.971,.94)
+      k.windows(...polar(a,r,y),2*radius*Math.sin(bay/2),height,2,1,a,color,.954,.921)
+      // A central pressure cap and a shadow gap beneath each sunshade.
+      if(height>3.1){
+        k.box(...polar(a,r+.103,y),.073,height-.062,.122,0xaab7be,a,9)
+        k.box(...polar(a,r+.12,y+height*.31),2*radius*Math.sin(bay/2)-.08,.063,.151,0x354f60,a,9)
+      }
     }
     pane(35.4,1.94,2.77,0x335264)
-    if (side) pane(35.9,6.42,4.2,0x49778b)
-    pane(36.75,11.22,4.35,0x4a7489)
-    pane(37.6,15.92,4.35,0x426b80)
+    if (side) pane(35.9,6.42,4.2,i%4===0?0x3e6579:0x49778b)
+    pane(36.75,11.22,4.35,i%3===0?0x507987:0x3d6478)
+    pane(37.6,15.92,4.35,i%5===0?0x4f7587:0x426b80)
     const b=bay*i
     if (i>=3 && i<=69) {
       k.beam(polar(b,36.16,4.08),polar(b,38.94,18.57),i%3===0?.285:.145,white,6)
@@ -352,6 +357,6 @@ export function build(k) {
 
   k.stop('图书馆正门',at(12,foot+5.25,66),at(0,9.3,34),
     '图书馆新馆于2018年6月开放，共五层。沿宽阶走上二层，正中的玻璃门通向阅览大厅。')
-  k.stop('图书馆圆形中庭',at(1.03,deck+1.71,14.21),at(-1.35,14.682,-3.5),
+  k.stop('图书馆圆形中庭',at(1.03,deck+1.71,9.3),at(-1.35,12.4,-5.7),
     '抬头可看采光顶和环形回廊。二层设总服务台、工具书区和中华文化书区，桌椅与书架位置为示意。')
 }

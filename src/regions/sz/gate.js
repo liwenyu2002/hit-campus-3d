@@ -219,7 +219,7 @@ function entrance(k, u, v, yaw, name, modern) {
     box(x,.104,0,.25,.238,5.1,edge)
     floor(x,0,.25,5.1,.223)
   }
-  if(modern) k.stop(name+' · 新校区',point(-7,2.24,21),point(-3.3,1.77,0),
+  if(modern) k.stop(name+' · 新校区',point(-8.1,2.51,25),point(-3.3,2.95,0),
     '平山二路一侧通往新校区教学楼群。入口位置参照校园导览，雨棚与校名墙按街道尺度估绘。')
 }
 

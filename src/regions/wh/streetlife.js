@@ -1,3 +1,4 @@
+import {sedan} from '../traffic.js'
 import * as T from 'three'
 
 // Light steel frames, fenders and simple cut-out spokes form one static
@@ -66,6 +67,13 @@ function racks(k){
 
 export function build(k) {
   racks(k)
+  // Side streets to the west and north of the lake. Leave the university's
+  // central pedestrian axis clear, including the approaches to the steps.
+  const traffic=['#e0e2e0','#465a75','#9d645c','#596370','#c6d0cc']
+  for(const [i,z] of [-684,-552,-408,-297,-168,-54,23].entries())
+    sedan(k,(v,q)=>[-265.5+q,v],z,i%2?1:-1,1.76,traffic[i%5])
+  for(const [i,x] of [-264,-231,-188,-152,-82,87,135,174].entries())
+    sedan(k,(u,q)=>[u,52.5+q],x,i%2?-1:1,2.24,traffic[(i+2)%5])
   for(const [x,z,s] of [[-198,-345,-1],[-241,-595,1],[-74,-119,-1],
     [-62,-119,-1],[23,-125,1],[-304,232,1],[-62,209,1],[29,268,-1],[-50,267,-1]]) {
     const y=k.h(x,z)

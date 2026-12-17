@@ -62,7 +62,7 @@ function lounge(v, x, z) {
 }
 
 function lightRing(v, z, top) {
-  const y = top - .465, r = 1.59, count = 36
+  const y = top - .283, r = 1.59, count = 36
   // The narrow luminous edge is exposed below the dark outer frame.
   for (let i=0; i<count; i++) {
     const t = 2*pi*i/count, x = r*Math.sin(t), zz = z + r*Math.cos(t)

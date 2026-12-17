@@ -1,3 +1,5 @@
+import {skyline} from '../skyline.js'
+import {build as town,lakeBed} from './town.js'
 import {build as oldTeaching} from './abc.js'
 import {build as courtyards} from './cde.js'
 import {build as academic} from './fg.js'
@@ -30,13 +32,14 @@ function elevation(x,z) {
   const u=x/m, v=z/m
   const ridge=rise(u,v,765,535,111,85)*34+rise(u,v,823,551,94,58)*22+
     rise(u,v,712,555,47,45)*10 + rise(u,v,701,465,52,55)*12
-  const north=ease((204-v)/115), south=ease((v-827)/116)
+  // The northern ridge recedes at both campus gates along Lishui Road.
+  const north=ease((94+77*ease(1-((u-534)/192)**2)-v)/63), south=ease((v-827)/116)
   const grain=1+.071*Math.sin(x*.024+z*.018)+.045*Math.sin((x-z)*.018)
   // Soft ramps into the new precinct and the hillside above the lychee grove.
   const link=ease((v-530)/48)*ease((u-345)/15)
   const terrace=Math.max(link,ease((v-631)/8)*ease((u-329)/14),
-    ease((u-464)/32)*ease((v-428)/26)*ease((644-u+(v-520)*1.5)/35))
-  return riverBed(x,z) + terrace*3 + grain*(ridge+4.4*rise(u,v,341,551,47,25)
+    ease((u-464)/32)*ease((v-448)/18)*ease((644-u+(v-520)*1.5)/35))
+  return riverBed(x,z) + lakeBed(u,v) + terrace*3 + grain*(ridge+4.4*rise(u,v,341,551,47,25)
     + 6.7*rise(u,v,404,565,53,24)+north*(32+9*Math.sin(x*.008)+14*Math.sin(x*.0041))
     +south*(9+5*Math.cos(x*.009)))
 }
@@ -66,6 +69,8 @@ export function build(kit) {
   river(k)
   city(k)
   streets(k)
+  town(k)
   gardens(k)
+  skyline(k,'sz')
   for(const segment of paving.sort((a,b)=>b[3]-a[3])) kit.road(...segment)
 }

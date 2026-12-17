@@ -321,7 +321,7 @@ function avenues(k,tree) {
   for (const [i,points] of streets.entries()) {
     if (i===4 || (i>=18 && i!==28 && i!==29)) continue
     const width = widths.get(points) || 10.45
-    const step = i<11?16:21
+    const step = i<11?13:17
     let along = step*.6
     for (let j=1; j<points.length; j++) {
       const [x,z] = points[j-1], [ex,ez] = points[j]
@@ -331,7 +331,7 @@ function avenues(k,tree) {
       for (; along<len; along+=step) {
         for (const side of sides) {
           if (i>=8 && i!==10 && side!==(i%2 ? -1 : 1)) continue
-          const dist = side*(width/2+1.8)
+          const dist = side*(width/2+1.55+rand()*1.08)
           const px = x+u*along-v*dist, pz = z+v*along+u*dist
           if (px>-86 && px<92 && pz>65 && pz<=170) continue
           if (px>-285 && px<-95 && pz>60 && pz<252) continue
@@ -421,4 +421,17 @@ export function build(k) {
   finish()
   hills(k,tree)
   avenues(k,tree)
+  // Small coastal pine groups shelter the lawn. Check plan reserves before
+  // planting, so neither the shore path nor the main stair is obstructed.
+  const rand=random(817)
+  for(const [u,v,w,d] of [[114,107,49,38],[-110,203,51,43],[129,252,95,85],
+    [-342,-277,47,104],[166,-323,77,91],[-351,-574,68,56],[18,-678,64,59],
+    [-121,353,51,47],[106,377,75,38],[-209,331,47,68]]){
+    for(let i=0;i<58;i++){
+      const a=rand()*6.28,r=Math.sqrt(rand())
+      const x=u+w*r*Math.cos(a),z=v+d*r*Math.sin(a)
+      if(!free(x,z)||!free(x+3,z)||!free(x-3,z)||!free(x,z+3)||!free(x,z-3))continue
+      tree(x,z,4.7+rand()*6.4,rand()<.49?'pine':'leaf')
+    }
+  }
 }

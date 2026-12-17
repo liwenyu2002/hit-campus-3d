@@ -76,6 +76,12 @@ export function architecture(){
     #include <color_fragment>
     vec3 baseN=abs(buildN);
     vec2 plane=baseN.y>.67?buildPos.xz:(baseN.x>.64?buildPos.zy:buildPos.xy);
+    if(buildKind==10.) {
+     vec3 look=normalize(vViewPosition);
+     float fres=pow(1.-abs(dot(look,normalize(vNormal))),3.);
+     float density=.5+.5*sin(1.7*buildPos.y+.21*buildPos.x);
+     diffuseColor.rgb*=mix(vec3(.71,.81,.82),vec3(.97,1.,1.05),density*.39+.47*fres);
+    }
     bool timber=buildKind==0.;
     bool stone=buildKind==1.||buildKind==2.;
     float coverage=1.-smoothstep(68.,295.,length(vViewPosition));
@@ -92,43 +98,48 @@ export function architecture(){
       intensity=coverage*amount;
       diffuseColor.rgb*=mix(vec3(1.),albedo,intensity);
       if((stone&&baseN.y>.9) || buildKind==3. || buildKind==4.){
-        vec2 grid=stone?plane/1.2:plane/vec2(1.55,.82);
-        float joint=seamWidth(grid,vec2(.0024,.0031));
-        diffuseColor.rgb*=1.-coverage*joint*(stone?.57:.29);
+        vec2 grid=stone?plane/.89:plane/vec2(1.55,.82);
+        float joint=seamWidth(grid,vec2(.0016,.0019));
+        diffuseColor.rgb*=1.-coverage*joint*(stone?.28:.24);
       }
     }
    `).replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
      float specFinish=timber?.416:stone?.332:buildKind==4.?.55:.79;
-     roughnessFactor=clamp(specFinish+.33*(relief.b-.5),.26,.94);
+     roughnessFactor=clamp(specFinish+.28*(relief.b-.5),.26,.94);
      if(buildKind==9.)roughnessFactor=.284;
      if(buildKind==10.)roughnessFactor=.156;
    `).replace('#include <metalnessmap_fragment>',`
      #include <metalnessmap_fragment>
      if(buildKind==9.)metalnessFactor=.63;
-     if(buildKind==10.)metalnessFactor=.4;
+     if(buildKind==10.)metalnessFactor=.58;
    `).replace('#include <normal_fragment_maps>',`
     #include <normal_fragment_maps>
     if(intensity>0.)normal=detailNormal(normal,-vViewPosition,tile,(relief.rg*2.-1.)*intensity*(stone?.23:.53));
    `).replace('#include <emissivemap_fragment>',`
     #include <emissivemap_fragment>
     if(buildKind==10. && siteWeather==2.)totalEmissiveRadiance+=vec3(.22,.122,.068);
-    if(buildKind==11.)totalEmissiveRadiance+=vec3(1.12,.922,.62);
+    if(buildKind==11.)totalEmissiveRadiance+=vec3(.92,.76,.53);
    `)
  }
  return m
 }
 
-export function groundFinish(m,kind){
+export function groundFinish(m,kind,shelter){
  const hook=m.onBeforeCompile
  const lawn=kind==='grass',road=kind==='aggregate'
  m.onBeforeCompile=s=>{
   hook(s)
   Object.assign(s.uniforms,textures)
-  const varying='uniform float siteWeather; varying vec2 surveyXZ;\n'
+  s.uniforms.shelterMask={value:shelter.map}
+  s.uniforms.shelterUV={value:shelter.uv}
+  const varying='uniform sampler2D shelterMask; uniform vec4 shelterUV; uniform float siteWeather; varying vec2 surveyXZ;\n'
   s.vertexShader=varying+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n surveyXZ=position.xz;')
   s.fragmentShader=varying+finishGLSL+s.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
+   vec2 plan=(surveyXZ-shelterUV.xy)*shelterUV.zw;
+   float shade=.42*textureLod(shelterMask,plan,.45).a+.31*textureLod(shelterMask,plan,1.81).a+.24*textureLod(shelterMask,plan,3.54).a;
+   diffuseColor.rgb*=1.-shade*vec3(.69,.63,.54);
    vec2 landUV=surveyXZ*${lawn?'.367':road?'.274':'.31'};
    float detail=1.-smoothstep(75.,364.,length(vViewPosition));
    vec3 coord=vec3(landUV,${lawn?'5.':road?'7.':'6.'});
@@ -138,14 +149,16 @@ export function groundFinish(m,kind){
    ${lawn?`
      vec3 patches=surfaceGrain(vec3(mat2(.048,.061,-.061,.048)*surveyXZ,5.));
      vec3 field=surfaceGrain(vec3(mat2(.0071,.0084,-.0084,.0071)*surveyXZ,5.));
-     float variation=sin(.017*surveyXZ.x+.68*sin(surveyXZ.y*.061))*sin(surveyXZ.y*.043-.027*surveyXZ.x);
-     diffuseColor.rgb*=mix(vec3(.88,.96,.996),vec3(1.122,1.051,.852),.5+.48*variation);
+     vec2 farm=surveyXZ*.0053;
+     float noise=texture(finishRelief,vec3(farm,5.)).b-.53;
+     float variation=clamp(2.1*noise+.54*sin(farm.x*2.7+1.6*sin(farm.y*3.4))*cos(farm.y*6.2-farm.x*3.3),-1.,1.);
+     diffuseColor.rgb*=mix(vec3(.72,.86,.946),vec3(1.186,1.057,.811),.5+.48*variation);
      float age=clamp(.51+(patches.g-.99)*.55+(field.g-1.)*.68,0.,1.);
      vec3 tint=mix(vec3(.67,.71,.67),vec3(1.09,1.015,.852),age);
-     diffuseColor.rgb*=tint*mix(vec3(1.),response,.79*detail)*mix(vec3(1.),patches,.36);
+     diffuseColor.rgb*=tint*mix(vec3(1.),response,.79*detail)*mix(vec3(1.),patches,.22);
    `:`
      diffuseColor.rgb*=mix(vec3(1.),response,.773*detail);
-     diffuseColor.rgb*=.95+.14*(surfaceGrain(vec3(surveyXZ*.071,coord.z)).r-1.);
+     diffuseColor.rgb*=.922+.23*(surfaceGrain(vec3(surveyXZ*.071,coord.z)).r-1.);
    `}
   `).replace('#include <normal_fragment_maps>',`
     #include <normal_fragment_maps>

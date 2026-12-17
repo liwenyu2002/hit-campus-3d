@@ -9182,12 +9182,14 @@ function drawSite(input){
  regional.plan(inset,expanded,mapPointer)
  $('needle').setAttribute('transform','rotate('+(regional.north+state[4])+' 28 28)')
  const occupied=[],v=new V(),cam=regional.camera
+ const joystick=mob&&labels&&!tour?pad.getBoundingClientRect():null
  for(const {el,index,pos} of visiblePins){
   const range=pos.distanceTo(cam.position)
   v.copy(pos).project(cam)
   const x=(v.x+1)*W/2,y=(1-v.y)*H/2
   let visible=labels&&!tour&&index!==regional.view()&&regional.air(regional.view())&&
    v.z>=-1&&v.z<=1&&range<Math.max(240,state[1]*5)&&x>95&&x<W-130&&y>132&&y<H-153&&
+   !(joystick?.width&&x<joystick.right+90&&y>joystick.top-47)&&
    !(x<330&&y<364)&&!occupied.some(([u,t])=>Math.abs(u-x)<176&&Math.abs(t-y)<39)
   el.hidden=!visible
   if(visible){
@@ -9203,7 +9205,8 @@ function siteRows(root,q='',rooms=false,first=false){
   names.forEach((name,i)=>{
    const indoor=siteRooms[key].includes(i)
    if(rooms&&!indoor)return
-   const search=sites[key]+(key==='sim'?'地面空间站大科学工程':'')+(indoor?'室内':'')+name
+   const area=key==='sz'&&i>=23?'深圳大学城'+(name.includes('北大')?'北京大学南燕PKU':name.includes('清华')?'清华大学THU':''):''
+   const search=sites[key]+area+(key==='sim'?'地面空间站大科学工程':'')+(indoor?'室内':'')+name
    if(q&&!search.toLowerCase().replaceAll(' ','').includes(q))return
    const b=document.createElement('button')
    b.className=rooms?'galleryRow room51':''

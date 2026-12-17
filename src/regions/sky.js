@@ -22,7 +22,10 @@ export function sky(scene,region,env){
    void main(){
     vec3 d=normalize(ray);
     vec2 uv=vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);
-    vec3 cloudy=texture2D(skyPhoto,uv).rgb;
+    // Use a continuous derivative across the longitude seam.
+    vec2 du=dFdx(uv),dv=dFdy(uv);
+    du.x-=round(du.x);dv.x-=round(dv.x);
+    vec3 cloudy=textureGrad(skyPhoto,uv,du,dv).rgb;
     float l=dot(cloudy,vec3(.21,.72,.07));
     vec3 col=cloudy*tint*vec3(.89,1.,1.12)*(1.08+.41*l);
     col=mix(col,tint*vec3(l*1.22),.54*smoothstep(.49,.91,l));

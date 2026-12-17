@@ -486,3 +486,57 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
  shadow.map.dispose()
  console.log('Verified sunlight directions, shadow projection and night lighting.')
 }
+
+// Exercise the actual bridge decks, arcades and room footprints without
+// a canvas. Browser checks additionally include trees and sampled terrain.
+{
+ const source=esbuild.buildSync({
+  stdin:{contents:`export {spatial} from './src/regions/kit.js'
+   export {build,lakeBed} from './src/regions/sz/town.js'
+   export {S} from './src/regions/sz/precinct.js'
+   export {riverBed} from './src/regions/sz/water.js'
+   export {separateFinishes} from './src/regions/joints.js'`,resolveDir:process.cwd()},
+  platform:'node',format:'cjs',bundle:true,write:false
+ }).outputFiles[0].text
+ const town={exports:{}}
+ new Function('module','exports',source)(town,town.exports)
+ const {build,S,riverBed,lakeBed,spatial,separateFinishes}=town.exports
+ const grid=spatial(),stops=[],noop=()=>{}
+ const h=(x,z)=>riverBed(x,z)+lakeBed(x/S,z/S)
+ build({
+  h,box:noop,cyl:noop,beam:noop,ball:noop,tree:noop,mesh:noop,road:noop,lamp:noop,windows:noop,sign:noop,
+  block:(x,z,w,d,b,t,a=0)=>grid.add(x,z,w,d,b,t,a,false),
+  floor:(x,z,w,d,y,a=0)=>grid.add(x,z,w,d,y,y,a,true),
+  stop:(name,eye,target)=>{
+   assert([...eye,...target].every(Number.isFinite),name)
+   assert(!grid.blocked(...eye),name)
+   stops.push(name)
+  }
+ })
+ assert.deepEqual(stops,JSON.parse(read('src/data/site-stops.json')).sz.slice(23))
+ function walk(name,path){
+  let y
+  for(let i=1;i<path.length;i++){
+   const [u,v]=path[i-1],[x,z]=path[i]
+   const n=Math.ceil(S*Math.hypot(x-u,z-v)/.11)
+   for(let j=0;j<=n;j++){
+    const a=S*(u+(x-u)*j/n),b=S*(v+(z-v)*j/n)
+    const base=h(a,b)+.045
+    const next=grid.floor(a,b,y??base,base)
+    assert(Math.abs(next-(y??next))<.22&&next>-.1&&!grid.blocked(a,next+1.7,b),name+' at '+a+', '+b)
+    y=next
+   }
+  }
+ }
+ walk('清华学术长廊',[[241,176],[313,176],[385,218],[443,251],[488,277]])
+ walk('秋实路、校友林与彩虹桥',[[671,330],[671,267],[769,268],[853,298],[832,350]])
+ walk('汇丰商学院中庭',[45,17.85,0,-36].map(d=>[529+d*Math.sin(Math.PI/9)/S,425+d*Math.cos(Math.PI/9)/S]))
+ const slab=(x,w)=>[w,0,0,0,0,3,0,0,0,0,1,0,x,2,0,1]
+ const wall=slab(0,8),trim=slab(0,1),adjacent=slab(5,2)
+ const matrices=wall.concat(trim,adjacent)
+ separateFinishes([{kind:'box',matrices}])
+ assert.deepEqual(matrices.slice(0,16),wall)
+ assert.deepEqual(matrices.slice(32),adjacent)
+ assert(matrices[26]>1&&matrices[26]<1.03)
+ console.log('Verified University Town links, two river crossings, PHBS, the promenade and facade depth.')
+}

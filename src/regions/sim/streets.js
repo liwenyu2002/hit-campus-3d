@@ -1,5 +1,5 @@
 import {plots,lanes,walks} from './plan.js'
-import {sedan} from './city.js'
+import {sedan} from '../traffic.js'
 
 const asphalt='#676b6c',stone='#c3bdb3',edge='#e1ddd2', paver='#bc9181'
 function paving(k,x,z,w,d,tone=stone,level=.038){
@@ -119,6 +119,18 @@ export function publicRealm(k) {
   }
   for(const x of [-154,-105,-57,-26,44,74]) k.lamp(x,-298,5.7)
   for(const [x,z] of [[75,63],[107,63],[139,63],[171,63],[174,29],[174,-18],[174,-68],[174,-172],[174,-220]]) k.lamp(x,z,5.3)
+  // The crossing remains open on the north-south approach to the gallery.
+  for(const [x,side,paint] of [[-117,1,'#476479'],[-42,-1,'#eee8dc'],[49,1,'#374653'],[138,-1,'#9b6157']]){
+    sedan(k,(x,q)=>[x,-120+q],x,side,2.7,paint)
+  }
+  for(const x of [-157,-111,-51,-20,32,63,131]){
+    const z=-130.22
+    k.box(x,.25,z,6.1,.48,1.3,'#a9a69d')
+    for(let i=0;i<5;i++){
+      k.ball(x-2.27+i*1.14,.72,z,.81,.41+.054*(i%2),.61,i%2?'#657e36':'#567341')
+    }
+    k.block(x,z,6.14,1.3,0,1.04)
+  }
   northCourt(k)
   wayfinding(k,16,-131,'↑ 空间科普展厅','← 访客大厅')
   wayfinding(k,-73,-105,'访客大厅 ↑','丁香花径 ←',Math.PI)

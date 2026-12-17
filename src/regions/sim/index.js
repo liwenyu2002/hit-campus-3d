@@ -1,3 +1,4 @@
+import {skyline} from '../skyline.js'
 import {Matrix4} from 'three'
 import {plots,tilt} from './plan.js'
 import {garden} from './garden.js'
@@ -85,6 +86,7 @@ export function build(k) {
   visitor(frame(plots.center,true))
   publicRealm(site)
   city(site)
+  skyline(site,'sim')
   site.stop('俯瞰智谷街区',[-288,294,352],[8,0,-12],
     '从智谷三街上空回望橙泽路和智谷大街。住宅楼高度与远处天际线为估算。')
 }

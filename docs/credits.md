@@ -8,6 +8,10 @@
 
 松北原创展厅的地球仪采用 [Natural Earth 1:110m Land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/) 海岸线，按等距圆柱投影量化为 2048 × 1024 网格并存入 `src/data/coast.json`，不含行政区划。数据属于[公有领域](https://www.naturalearthdata.com/about/terms-of-use/)。极光和云带为程序绘制。
 
+## 深圳大学城
+
+清华、北大和公共区域参照[哈工大校图](https://www.hitsz.edu.cn/33/list.htm)、[清华校园相册](https://www.sigs.tsinghua.edu.cn/xy_8084/list2.htm)与[北大校园地图](https://www.pkusz.edu.cn/zjny/xydt1.htm)。地名与用地相对位置参考 [OpenFreeMap](https://openfreemap.org/) 和 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 提供的数据。各建筑来源及范围见[深圳校区说明](深圳校区.md)。
+
 ## 地势
 
 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) · [原始数据与署名](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)。模型使用 Terrarium 12/3488/1461 与 12/3489/1461。以街区尺度滤波，按主楼平台、运动场和马家沟河道约束调整。存储的 20 米间距网格属于插值结果，不代表实测精度。
