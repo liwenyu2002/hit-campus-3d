@@ -74,14 +74,14 @@ export function museum41(T,root,i){
  {
   b.save();b.translate(384,H)
   b.fillStyle='#154c86';b.textAlign='center';b.textBaseline='middle'
-  b.font='bold 66px "PingFang SC","Microsoft YaHei",sans-serif'
+  b.font='bold 66px CampusSans,CampusSong,"PingFang SC","Microsoft YaHei",sans-serif'
   for(const [k,ch] of [...'中国航天'].entries()) b.fillText(ch,0,-17.1*100+k*107)
   b.font='bold 68px Arial,sans-serif'
   for(const [k,ch] of [...'CZ-2F'].entries())b.fillText(ch,0,-1080+k*87)
   b.strokeStyle='#235592';b.lineWidth=5;b.beginPath();b.arc(0,-1827,34,0,2*Math.PI);b.stroke()
   b.beginPath();b.moveTo(0,-1860);b.lineTo(-22,-1809);b.lineTo(0,-1831);b.lineTo(22,-1809);b.fill()
   b.fillStyle='#a37d33';b.font='bold 53px serif';b.fillText('神',0,-2060);b.fillText('舟',0,-2000)
-  b.fillStyle='#bf2433';b.fillRect(-55,-2340,110,67);b.fillStyle='#ffdd72';b.font='29px serif';b.fillText('★',-33,-2321)
+  b.fillStyle='#bf2433';b.fillRect(-55,-2340,110,67);b.fillStyle='#ffdd72';b.font='29px CampusSong,serif';b.fillText('★',-33,-2321)
   for(let j=0;j<4;j++)b.fillRect(-18+6*Math.sin(j*1.08),-2337+j*9,4,4)
   b.strokeStyle='#6a747d';b.lineWidth=2
   for(let j=-1;j<=1;j++)b.strokeRect(j*98-21,-2480,42,44)

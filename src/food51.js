@@ -274,7 +274,7 @@ function menus(T,parent,labels){
   ctx.fillStyle=['#475955','#964931','#203943'][theme]
   ctx.fillRect(0,n*80,512,80)
   ctx.fillStyle=theme===2?'#bdeaf4':'#fff3d8'
-  ctx.font='600 51px "PingFang SC","Microsoft Yahei",sans-serif'
+  ctx.font='600 51px CampusSans,CampusSong,"PingFang SC","Microsoft Yahei",sans-serif'
   ctx.textAlign='center'
   ctx.fillText(name,256,80*n+58,428)
   const j=4*n

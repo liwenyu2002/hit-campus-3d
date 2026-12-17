@@ -262,7 +262,7 @@ export function libraryEast51(T,root,i,nav,winter){
   const ctx=canvas.getContext('2d')
   const rect=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
   const word=(text,x,y,size,col)=>{
-   ctx.fillStyle=col;ctx.font='600 '+size+'px "PingFang SC","Microsoft YaHei",sans-serif'
+   ctx.fillStyle=col;ctx.font='600 '+size+'px CampusSans,CampusSong,"PingFang SC","Microsoft YaHei",sans-serif'
    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y)
   }
   const label=(x,d,y,w,h,area,back=false)=>{

@@ -329,7 +329,7 @@ function lettering(T,room){
  for(const [j,label] of labels.entries()){
   const w=2048/6
   ctx.fillStyle='#f9d4a2';ctx.fillRect(w*j+2,8,2,47)
-  ctx.fillStyle='#fff7df';ctx.font='600 35px "PingFang SC","Microsoft Yahei",sans-serif'
+  ctx.fillStyle='#fff7df';ctx.font='600 35px CampusSans,CampusSong,"PingFang SC","Microsoft Yahei",sans-serif'
   ctx.fillText(label,w*(j+.5),34)
  }
  const map=new T.CanvasTexture(image)

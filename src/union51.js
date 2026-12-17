@@ -389,7 +389,7 @@ function signs(T,parent,labels){
   ctx.fillStyle=['#ebe1cf','#543a30','#254357','#254357','#795343','#254357'][j]
   ctx.fillRect(0,0,768,b)
   ctx.textAlign='center';ctx.fillStyle=j?'#fff3cf':'#593f39'
-  ctx.font='600 '+(j?86:82)+'px "PingFang SC","Microsoft YaHei",sans-serif'
+  ctx.font='600 '+(j?86:82)+'px CampusSans,CampusSong,"PingFang SC","Microsoft YaHei",sans-serif'
   ctx.fillText(title,j?384:180,j?101:158,623)
   if(!j){
    ctx.font='34px Georgia,serif';ctx.fillText('TIME HOME',180,213)

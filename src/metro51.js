@@ -323,7 +323,7 @@ function signs(T,root){
  const ctx=canvas.getContext('2d')
  ctx.textAlign='center';ctx.textBaseline='middle'
  function type(t,x,y,size,color,w){
-  ctx.font='bold '+size+'px "PingFang SC","Microsoft YaHei",sans-serif'
+  ctx.font='bold '+size+'px CampusSans,CampusSong,"PingFang SC","Microsoft YaHei",sans-serif'
   ctx.fillStyle=color;ctx.fillText(t,x,y,w)
  }
  ctx.save()

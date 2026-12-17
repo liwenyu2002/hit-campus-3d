@@ -45,7 +45,7 @@ function grain(kind){
 function markings(){
  return surface(1024,512,c=>{
   const fill=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
-  const text=(t,x,y,n,col)=>{c.fillStyle=col;c.font='600 '+n+'px Arial, "PingFang SC", sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y)}
+  const text=(t,x,y,n,col)=>{c.fillStyle=col;c.font='600 '+n+'px CampusSans,CampusSong,Arial, "PingFang SC", sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y)}
   function arc(x,y,r,a,b,d,col){
    c.beginPath();c.strokeStyle=col;c.lineWidth=d;c.arc(x,y,r,a,b);c.stroke()
   }

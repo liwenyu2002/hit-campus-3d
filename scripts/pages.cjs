@@ -60,6 +60,9 @@ function store(id, raw) {
     const pack=JSON.stringify({...require('../src/data/regional-finishes.json'),canopy:require('../src/data/canopy.json')})
     viewer=replaceOnce(viewer,'window.siteMaterials='+pack+';','')
     store('regionalFinishes',Buffer.from(pack))
+    const lettering=JSON.stringify(require('../src/data/lettering.json'))
+    viewer=replaceOnce(viewer,'window.siteLettering='+lettering+';','')
+    store('lettering',Buffer.from(lettering))
     const rooms=JSON.stringify(require('../src/data/interior-finishes.json'))
     viewer=replaceOnce(viewer,'window.roomMaterials='+rooms+';','')
     store('roomFinishes',Buffer.from(rooms))
@@ -123,9 +126,9 @@ async function publish() {
     if (id === 'textures' || id.startsWith('district')) inputs[id]=raw
     pos = stop + close.length
   }
-  assert.equal(Object.keys(manifest).length, 66) // 65 embedded, minus home, plus two material packs
+  assert.equal(Object.keys(manifest).length, 67) // 65 embedded, minus home, plus two material packs and sign faces
   await require('./stream.cjs')(store,inputs)
-  assert(home && manifest.c19 && manifest.roomFinishes && manifest.regionalFinishes && manifest.html1 && manifest.textures)
+  assert(home && manifest.c19 && manifest.lettering && manifest.roomFinishes && manifest.regionalFinishes && manifest.html1 && manifest.textures)
   for(const id of ['c16','c17','c18','c19']){
     await require('sharp')(base+'/a/'+manifest[id].parts[0][0]).resize({width:1920,withoutEnlargement:true}).webp({quality:87}).toFile(base+'/cover-'+id+'.webp')
   }
@@ -165,13 +168,13 @@ async function publish() {
   }
   console.log('Pages shell', Buffer.byteLength(shell), 'bytes, cover image', manifest.c19.size, 'bytes.')
   console.log('Static assets', total, 'bytes. 3D downloads by district (including shared textures):')
-  for (let i = 0; i < 3; i++) console.log(i, manifest.html1.size + manifest.textures.size + manifest['district' + i].size)
+  for (let i = 0; i < 3; i++) console.log(i, manifest.html1.size + manifest.lettering.size + manifest.textures.size + manifest['district' + i].size)
 
   console.log('Pages first draw, including viewer:')
   for (let i = 0; i < 3; i++) {
-    const initial=manifest.html1.size + manifest.starter.size + manifest['core'+i].size
+    const initial=manifest.html1.size + manifest.lettering.size + manifest.starter.size + manifest['core'+i].size
     console.log(i, initial)
-    assert(initial < 0.36*(manifest.html1.size + manifest.textures.size + manifest['district'+i].size))
+    assert(initial < 0.36*(manifest.html1.size + manifest.lettering.size + manifest.textures.size + manifest['district'+i].size))
   }
 
 }

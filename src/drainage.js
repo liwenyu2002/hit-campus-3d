@@ -39,7 +39,7 @@ function castings(){
   ctx.restore()
  }
  for(const [r,c] of [[55,'#222121'],[52,'#87837b'],[48,'#464646']])disk(0,0,r,c)
- ctx.font='bold 58px "PingFang SC","Microsoft YaHei",sans-serif'
+ ctx.font='bold 58px CampusSans,CampusSong,"PingFang SC","Microsoft YaHei",sans-serif'
  ctx.textAlign='center';ctx.textBaseline='middle'
  ctx.fillStyle='#25231e';ctx.fillText('雨',0,5)
  ctx.fillStyle='#959087';ctx.fillText('雨',0,1)

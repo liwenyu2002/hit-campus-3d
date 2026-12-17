@@ -1,4 +1,5 @@
 import {plots,lanes,walks} from './plan.js'
+import {supports} from './ground.js'
 import {sedan} from '../traffic.js'
 
 const asphalt='#676b6c',stone='#c3bdb3',edge='#e1ddd2', paver='#bc9181'
@@ -75,6 +76,7 @@ function siteBand(k) {
   }
   for(const x of [-59,-48,-32,-20,32,43,60,72]){
     k.tree(x,-141.6,4.9+Math.cos(x))
+    supports(k,x,-141.6)
     k.box(x,.035,-141.6,1.69,.06,1.69,'#7c7568')
     for(const i of [-1,1]) {
       k.box(x+i*.82,.072,-141.6,.089,.092,1.72,edge)

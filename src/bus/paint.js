@@ -67,7 +67,7 @@ export function livery(){
  if(school){
   c.save();c.fillStyle='#e5f6ff';c.translate(538,469);c.scale(.149,.149)
   c.fill(new Path2D(school.getAttribute('d')),'evenodd');c.restore()
- }else text(695,496,'哈尔滨工业大学','bold 42px STKaiti, KaiTi, serif','#deefff')
+ }else text(695,496,'哈尔滨工业大学','bold 42px CampusBrush,CampusSans,STKaiti,KaiTi,serif','#deefff')
  text(693,550,'HARBIN INSTITUTE OF TECHNOLOGY','600 15px Arial','#daeeff')
  for(const t of [502,510,525]){
   c.beginPath();c.arc(478,509,t-474,0,2*Math.PI)
@@ -82,13 +82,13 @@ export function livery(){
  c.restore()
  // Plate, LED destination panel, fleet emblem and rear lettering.
  rect(0,780,492,134,'#076856');rect(6,786,480,122,'#a4d8c3');rect(9,789,474,116,'#0c7462')
- text(246,851,'校园巴士 · 008','bold 68px sans-serif','#f4fff5')
+ text(246,851,'校园巴士 · 008','bold 68px CampusSans,CampusSong,sans-serif','#f4fff5')
  rect(516,780,836,137,'#081419')
- text(934,854,'师生优先乘车','bold 101px sans-serif','#52f8b3')
+ text(934,854,'师生优先乘车','bold 101px CampusSans,CampusSong,sans-serif','#52f8b3')
  for(let j=520;j<1352;j+=6)rect(j,780,2,137,'#061019ab')
  for(let j=782;j<917;j+=6)rect(516,j,836,2,'#061019ab')
  rect(1372,779,656,151,'#10223f')
- text(1700,834,'校园巴士','bold 82px sans-serif','#eff6ff')
+ text(1700,834,'校园巴士','bold 82px CampusSans,CampusSong,sans-serif','#eff6ff')
  text(1700,901,'C A M P U S     S H U T T L E','bold 26px Arial','#badffc')
  rect(1720,0,328,765,'#162b4d')
  for(let j=0;j<80;j++)dot(1720+326*random(),760*random(),random()*2.4,'#b1cff9')

@@ -430,7 +430,7 @@ function foyer51(box,face) {
 
 function foyerMaterial51(T) {
   // Redraw the two inscriptions from the photographs. All lettering and the
-  // simplified line drawing are baked once. No images or web fonts are loaded.
+  // simplified line drawing are baked once. The lettering pack is local.
   const canvas=document.createElement('canvas')
   canvas.width=1024;canvas.height=704
   const ctx=canvas.getContext('2d')
@@ -439,9 +439,9 @@ function foyerMaterial51(T) {
   ctx.textAlign='center';ctx.textBaseline='middle'
   const ink='#a32f22'
   ctx.fillStyle=ink;ctx.strokeStyle=ink
-  const brush='STKaiti, KaiTi, "Kaiti SC", "Songti SC", serif'
+  const brush='CampusBrush,CampusSans,STKaiti, KaiTi, "Kaiti SC", "Songti SC", serif'
   ctx.shadowOffsetX=2;ctx.shadowOffsetY=3;ctx.shadowBlur=3;ctx.shadowColor='#5c291653'
-  ctx.font='bold 101px '+brush
+  ctx.font='101px '+brush
   for(const [text,x,y] of [['规格严格',324,78],['功夫到家',189,135]])
     for(let j=0;j<4;j++)ctx.fillText(text[j],x,y+117*j)
   ctx.shadowBlur=ctx.shadowOffsetX=ctx.shadowOffsetY=0
@@ -475,7 +475,7 @@ function foyerMaterial51(T) {
   ctx.font='bold 22px serif';ctx.fillText('HIT',662,247)
   ctx.font='bold 92px Georgia,serif';ctx.fillText('100',870,181)
   tower(870,275,.483)
-  ctx.font='bold 56px '+brush
+  ctx.font='56px '+brush
   ctx.fillText('哈尔滨工业大学',768,375,435)
   ctx.font='bold 20px Arial,sans-serif'
   ctx.fillText('HARBIN INSTITUTE OF TECHNOLOGY',768,429,437)

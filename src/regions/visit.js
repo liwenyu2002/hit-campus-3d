@@ -126,7 +126,7 @@ export function createRegion(code,renderer,small,env){
   for(const [x,z,w,d,a] of world.mapBlocks){
    c.save();c.translate(X(x),Z(z));c.rotate(-a);c.fillRect(-w*scale/2,-d*scale/2,w*scale,d*scale);c.restore()
   }
-  c.fillStyle='#1f4452';c.font='bold 34px sans-serif';c.save();c.translate(W-52,47);c.rotate(code==='wh'?-Math.PI/6:0);c.fillText('N',-13,12);c.restore()
+  c.fillStyle='#1f4452';c.font='bold 34px CampusSans,CampusSong,sans-serif';c.save();c.translate(W-52,47);c.rotate(code==='wh'?-Math.PI/6:0);c.fillText('N',-13,12);c.restore()
   for(const {eye:[x,,z]} of stops){
    c.beginPath();c.arc(X(x),Z(z),8,0,Math.PI*2);c.fillStyle='#b51d33';c.fill()
    c.lineWidth=2;c.strokeStyle='#fff';c.stroke()
@@ -145,7 +145,7 @@ export function createRegion(code,renderer,small,env){
   ctx.drawImage(base,0,0)
   ctx.setTransform(k,0,0,k,0,0)
   const cx=X(eye.x)*r.width/W,cy=Z(eye.z)*r.height/H
-  ctx.font='600 '+(small?10:11)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle'
+  ctx.font='600 '+(small?10:11)+'px CampusSans,CampusSong,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle'
   tags=[]
   stops.forEach(({name,eye:[x,,z]},i)=>{
    if(!expanded&&(indoor(i)||air(i)))return
@@ -180,6 +180,11 @@ export function createRegion(code,renderer,small,env){
    if(index===3){
     eye.set(481*S-7,eye.y+.15,701*S+30)
     target.set(481*S-11.3,target.y+.53,701*S)
+   }else if(index===4){
+    // Face the full inscription from the far end of the stepping stones.
+    const angle=Math.atan2(60,43)
+    eye.set(target.x+11.38*Math.sin(angle),eye.y,target.z+11.38*Math.cos(angle))
+    target.y+=.06
    }else if(index===33){
     eye.set(717.98*S,2.74,268.54*S)
     target.set(714*S,8.06,246*S)
@@ -195,10 +200,24 @@ export function createRegion(code,renderer,small,env){
     target.y=8.65
    }
   }
+  if(code==='wh'&&index===1&&innerWidth<innerHeight){
+   eye.set(1.75,world.surface(1.75,407.8)+1.81,407.8)
+  }
+  if(code==='sim'&&index===21&&innerWidth<innerHeight){
+   const a=-14*D,c=Math.cos(a),s=Math.sin(a)
+   eye.set(-134*c-144*s,1.76,-144*c+134*s)
+   target.set(-131*c-163*s,5.32,-163*c+131*s)
+  }
   const f=target.sub(eye).normalize()
   walking=Math.abs(eye.y-floor(eye.x,eye.z,eye.y-1.68)-1.7)<.39
   const portrait=innerWidth<innerHeight
   let fov=portrait?79:code==='wh'&&index===17?71:indoor(index)?58:63
+  if(portrait){
+   const fit=ratio=>clamp(2*Math.atan(ratio*innerHeight/innerWidth)/D,69,103)
+   if(code==='sz'&&index===4)fov=clamp(2*Math.atan(6.38/11.38*innerHeight/innerWidth)/D,63,112)
+   if(code==='wh'&&index===1)fov=fit(.487)
+   if(code==='sim'&&index===21)fov=fit(.615)
+  }
   if(code==='sz'&&index===27)fov=portrait?49:39
   if(code==='sz'&&portrait&&(index===33||index===35))fov=83
   return [...eye.toArray(),1,Math.atan2(-f.x,-f.z)/D,Math.asin(f.y)/D,fov]

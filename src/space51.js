@@ -166,7 +166,7 @@ export function space51(T,root,i,nav){
  let seed=2107
  const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
  const type=(s,x,y,size,color='#fff',weight=500)=>{
-  ctx.fillStyle=color;ctx.font=weight+' '+size+'px "PingFang SC","Microsoft YaHei",sans-serif';ctx.fillText(s,x,y)
+  ctx.fillStyle=color;ctx.font=weight+' '+size+'px CampusSans,CampusSong,"PingFang SC","Microsoft YaHei",sans-serif';ctx.fillText(s,x,y)
  }
  function graphic(j,title,year,subtitle){
   ctx.save();ctx.translate(j%2*1024,Math.floor(j/2)*512)

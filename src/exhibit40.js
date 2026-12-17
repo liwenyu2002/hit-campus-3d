@@ -111,7 +111,7 @@ export function exhibit40(T,root){
   const lettering=(x,str,font)=>{
    b.save();b.translate(X(x),504);b.rotate(-pi/2);b.font=font;b.fillText(str,0,0);b.restore()
   }
-  Array.from('中国航天').forEach((ch,i)=>lettering(-.88+i*.91,ch,'bold 76px "Songti SC","SimSun",serif'))
+  Array.from('中国航天').forEach((ch,i)=>lettering(-.88+i*.91,ch,'bold 76px CampusSong,CampusSans,"Songti SC","SimSun",serif'))
   lettering(3.70,'CZ-1','bold 63px Arial,sans-serif')
   b.strokeStyle='#1c3151';b.lineWidth=5;b.beginPath();b.arc(X(-4.96),510,32,0,2*pi);b.stroke()
   b.beginPath();b.moveTo(X(-4.96)-19,487);b.lineTo(X(-4.96)+15,510);b.lineTo(X(-4.96)-19,533);b.lineTo(X(-4.96)-6,510);b.fill()

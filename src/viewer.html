@@ -37,6 +37,11 @@ header{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-
 #detail h2{font-size:18px;padding-right:23px}.x{position:absolute;top:12px;right:11px;padding:6px;border-radius:5px}.x:hover{background:#eceeea}
 #sheet{position:fixed;right:16px;top:92px;bottom:18px;width:min(410px,calc(100vw - 32px));background:var(--paper);box-shadow:0 10px 36px #17253430;padding:21px 22px 0;border-radius:15px;display:flex;flex-direction:column;z-index:6;border:1px solid #d9ded9}
 #sheet h2{font-size:19px}#sheet .x{top:17px;right:15px}#query{border-radius:9px;padding:10px 12px;border:1px solid #c7d0d5;background:#fafbf9;margin-top:14px;width:100%;outline-color:#a44643}
+#rows .streetGuide>div{display:flex;border-bottom:1px solid #e2e7e5;align-items:stretch}
+#rows .streetGuide button{flex:1;min-width:0;display:block;border:0;font-weight:600;line-height:1.6}
+#rows .streetGuide button span{display:block;color:#53686f;font-weight:400}
+#rows .streetGuide a{width:auto;flex:none;border:0;color:#1d625d;white-space:nowrap;font-size:13px;padding-inline:10px}
+#rows .streetGuide p{font-size:12px;line-height:1.65;color:#5a696f}
 #rows{overflow-y:auto;overscroll-behavior:contain;padding:9px 6px 17px 0;margin-right:-6px;scrollbar-width:thin;flex:1}#rows h3{font-size:13px;color:var(--red);margin:14px 0 6px}#rows a,#rows button{display:flex;text-decoration:none;justify-content:space-between;align-items:center;line-height:1.55;padding:11px 5px;gap:10px;border-bottom:1px solid #e7e8e5;color:var(--ink);width:100%;text-align:left}#rows button:hover,#rows a:hover{background:#f1f4ef;color:#a12028}#rows span{font-size:12px;color:#63737b}#rows a b{display:block;font-size:14px;font-weight:600}#rows a svg,#rows button svg{width:16px}#rows p{font-size:13px;line-height:1.75;color:var(--soft);margin:7px 0}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#e9eee9df;backdrop-filter:blur(7px);z-index:145}#loading>div{width:230px;text-align:center;color:var(--ink);font-size:15px}#loading span{display:block;background:#cdceca;height:3px;overflow:hidden;margin:14px}#loading i{display:block;background:#a42b32;height:3px;width:50%;animation:load 1.5s ease-in-out infinite alternate}@keyframes load{from{transform:translateX(-20%)}to{transform:translateX(120%)}}
 @media(max-width:1100px){#foot{font-size:9px;bottom:3px;left:8px}.dock button{padding:0 10px}.brand p{letter-spacing:.15em}header{padding:0 17px}.toplinks button{padding:8px}.toplinks button span{display:none}.toplinks button svg{width:22px;height:22px}#hintScale{display:none}}
@@ -191,7 +196,11 @@ body:has(#world.view) #labels{display:none}
 .touch28 #tour{width:40px;padding:0}
 .touch28 #tour span,.touch28 .dock .rule{display:none}
 .touch28 #views{border-left:1px solid #20364323;gap:2px;min-width:0;touch-action:pan-x;overflow:auto;scrollbar-width:none;padding-right:7px;mask-image:linear-gradient(to left,transparent,#000 12px)}
-.touch28 #views button{touch-action:pan-x}
+.touch28 #views button{touch-action:pan-x;scroll-snap-align:center}
+@media(max-width:500px){
+ .touch28 #views{flex:1;padding:0;scroll-snap-type:x mandatory;mask-image:none}
+ .touch28 #views button{flex:0 0 100%;min-width:0;white-space:normal;line-height:1.25;padding:0 4px;justify-content:center}
+}
 .touch28 #foot{left:50%;transform:translateX(-50%);bottom:1px;font-size:9px;line-height:14px;white-space:nowrap;padding:0 5px;max-width:100%;letter-spacing:0}
 .touch28 #pad{width:108px;height:108px;left:21px;bottom:calc(var(--dock28) + 24px);background:radial-gradient(#172c39a1,#19384888);border-color:#ffffffa8;z-index:2}
 .touch28 #pad i{pointer-events:none}
@@ -211,7 +220,7 @@ body:has(#world.view) #labels{display:none}
 .touch28 #profile28 :is(#close28,.p28choices button),.touch28 #sheet .x,.touch28 #detail .x{height:40px;min-width:40px}
 .touch28 #guide28{display:none}
 .touch28 #profile28 .p28title{position:sticky;top:-12px;padding:5px 0;background:#fffefb;z-index:1}
-.touch28 #sheet{padding:14px 16px 0;height:calc(var(--phoneH28) - var(--head28) - 14px)}
+.touch28 #sheet{padding:14px 16px 0;height:calc(var(--phoneH28) - var(--head28) - 25px)}
 .touch28 #sheet .x,.touch28 #detail .x{right:7px;top:5px}
 .touch28 #query{font-size:16px;margin-top:10px;padding:8px}
 .touch28 #rows{min-height:0;touch-action:pan-y}
@@ -451,7 +460,7 @@ body{position:fixed;inset:0;transform-origin:0 0}
 <button id="hideUI" aria-label="显示或隐藏界面" title="显示或隐藏界面 · H"><i data-i="PanelLeftClose"></i></button><div id="busy" hidden></div><div id="foot">暖廊与光影版 · 模型示意　·　© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 贡献者</a>　·　2026.12</div>
 <div id="hintScale"><div id="number"></div><div id="scale"></div></div>
 <aside id="detail" hidden><button class="x" aria-label="关闭" id="hideDetail"><i data-i="X"></i></button><h2></h2><p></p><div id="proof"></div><div id="plot52" hidden aria-label="地块时期" role="group"></div><button id="restore47" hidden></button><button id="inside51" hidden></button><button id="enter"><i data-i="Footprints"></i>到附近步行</button></aside>
-<aside id="sheet" hidden><button class="x" aria-label="关闭" id="hideSheet"><i data-i="X"></i></button><h2></h2><input type="search" id="query" autocomplete="off" placeholder="搜楼名、室内机位或场馆" aria-label="搜索建筑"><div id="rows"></div></aside>
+<aside id="sheet" hidden><button class="x" aria-label="关闭" id="hideSheet"><i data-i="X"></i></button><h2></h2><input type="search" id="query" autocomplete="off" placeholder="搜楼名、室内机位或「街景」" aria-label="搜索建筑"><div id="rows"></div></aside>
 <div id="loading"><div><b>正在载入校园模型</b><span><i></i></span></div></div>
 <script>const META=__META__,BIN=__BINS__,REFS=__REFS__;</script>
 <script>__BUNDLE__</script>

@@ -35,7 +35,7 @@ function nameAtlas(keys) {
   }
   function print(value,y,size,weight=600,width=318,x=180,alignment='center'){
     ctx.fillStyle='#103e89'
-    ctx.font=weight+' '+size+'px Arial, "PingFang SC", "Microsoft YaHei", sans-serif'
+    ctx.font=weight+' '+size+'px CampusSans,CampusSong,Arial, "PingFang SC", "Microsoft YaHei", sans-serif'
     ctx.textAlign=alignment
     ctx.textBaseline='middle'
     ctx.fillText(value,x,y,width)

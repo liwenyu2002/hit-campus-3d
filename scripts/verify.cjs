@@ -37,6 +37,7 @@ for (let i = 0; i < 4; i++) {
     for(const id of ['world','tabs','radar','query','views','light','campusChoice'])
       assert.equal(app.split('id="'+id+'"').length,2,'one shared '+id)
     for(const plant of require('../src/data/canopy.json'))assert(app.includes(plant.src))
+    assert(app.includes('window.siteLettering=') && app.includes('loadLettering()'))
     assert(app.includes('window.roomMaterials=') && app.includes('window.siteMaterials='))
     assert(!app.includes('id="tour52"') && !app.includes('area52'))
     assert(app.includes('rise29') && app.includes('sink29'))
@@ -493,6 +494,9 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
 {
  const source=esbuild.buildSync({
   stdin:{contents:`export {spatial} from './src/regions/kit.js'
+   export {streetStops} from './src/streetGuide.js'
+   export {streetLevel} from './src/regions/sim/ground.js'
+   export {plasma} from './src/regions/sim/plasma.js'
    export {build,lakeBed} from './src/regions/sz/town.js'
    export {S} from './src/regions/sz/precinct.js'
    export {riverBed} from './src/regions/sz/water.js'
@@ -501,8 +505,36 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
  }).outputFiles[0].text
  const town={exports:{}}
  new Function('module','exports',source)(town,town.exports)
- const {build,S,riverBed,lakeBed,spatial,separateFinishes}=town.exports
+ const {build,S,riverBed,lakeBed,spatial,separateFinishes,streetStops,streetLevel,plasma}=town.exports
  const grid=spatial(),stops=[],lakes=[],noop=()=>{}
+ const regional=JSON.parse(read('src/data/site-stops.json'))
+ const local=JSON.parse(read('src/viewer.js').split('const close=')[1].split('\n')[0])
+ assert.deepEqual([...new Set(streetStops.map(a=>a[0]))],[0,1,2,'wh','sz','sim'])
+ const sources=new Set()
+ for(const [id,n,name,,source] of streetStops){
+  const target=(typeof id==='number'?local[id][n][0]:regional[id][n]).replaceAll(' ','')
+  const short=name.split(' · ')[1].replaceAll(' ','')
+  assert(target.includes(short)||short.includes(target.replace('·','')),name+' needs a matching stop')
+  assert(!sources.has(source));sources.add(source)
+ }
+ const entries=spatial(),alphabet=new Set(read('scripts/fonts/signs.txt'))
+ const kit={
+  h:()=>0,box:noop,cyl:noop,beam:noop,ball:noop,tree:noop,mesh:noop,road:noop,lamp:noop,poly:noop,windows:noop,
+  block:(x,z,w,d,a,b,r=0)=>entries.add(x,z,w,d,a,b,r,false),
+  floor:(x,z,w,d,y,r=0)=>entries.add(x,z,w,d,y,y,r,true),
+  sign:text=>{for(const c of text)assert(alphabet.has(c),'Missing character '+c)},
+  stop:noop
+ }
+ plasma(kit)
+ streetLevel({...kit,stop:title=>assert.equal(title,regional.sim[21])},kit,{...kit,block:noop})
+ let previous=.04
+ for(let x=22;x>=9.8;x-=.05){
+  const y=entries.floor(x,16.81,previous,.04)
+  assert(!entries.blocked(x,y+1.7,16.81)&&Math.abs(y-previous)<.04,'B entrance ramp at '+x)
+  previous=y
+ }
+ assert(Math.abs(previous-.61)<.01)
+ console.log('Verified all street references and the B entrance ramp through to the landing.')
  const h=(x,z)=>riverBed(x,z)+lakeBed(x/S,z/S)
  build({
   h,box:noop,cyl:noop,beam:noop,ball:noop,tree:noop,

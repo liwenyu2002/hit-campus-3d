@@ -292,18 +292,20 @@ const wordmark = [
 
 const school = '哈尔滨工业大学'
 const inscription = line => line.replace(/\s/g,'').replace(/^哈爾濱工業大學/,school)
-const font = '650 100px "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif'
+const font = '600 100px CampusSans,CampusSong,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif'
 const bounds = (value,min,max) => Math.max(min,Math.min(value,max))
 
 function label(text,w,h,backed) {
+  const name = inscription(String(text))
   let lines = String(text).replace(/\r/g,'').split('\n')
   if (lines.length === 1 && h > 1.65*w && /[\u3400-\u9fff]/.test(text))
     lines = [...text.replace(/\s/g,'')]
   const ratio = w/h
-  const mark = lines.some(t=>inscription(t).startsWith(school))
-  const height = Math.round(bounds((mark ? 176 : h>1.3 ? 108 : 76)*lines.length,54,1024))
+  const vertical = name===school && lines.length===school.length
+  const mark = vertical || lines.some(t=>inscription(t).startsWith(school) || inscription(t)==='规格严格功夫到家')
+  const height = Math.round(bounds((mark ? 196 : h>1.3 ? 144 : 100)*lines.length,54,1024))
   const width = Math.round(bounds(height*ratio,56,2000))
-  return { lines, width, height, ratio, backed, entries:[] }
+  return { lines, width, height, ratio, backed, vertical, entries:[] }
 }
 
 function paint(ctx, item, glyphs) {
@@ -321,12 +323,15 @@ function paint(ctx, item, glyphs) {
   for (let i=0;i<lines.length;i++) {
     const line = lines[i]
     if (!line) continue
-    if(line==='清'||line==='華')ctx.font='bold 100px "STKaiti","KaiTi","Kaiti SC",serif'
     const compact = inscription(line)
     const brand = glyphs && (compact.startsWith(school) || compact==='哈工大')
     ctx.save()
     ctx.translate(0,(i-(lines.length-1)/2)*lineHeight)
-    if (brand) {
+    if (item.vertical && glyphs) {
+      const em = Math.min(h,w)/381
+      ctx.scale(em,em)
+      ctx.fill(glyphs[i],'evenodd')
+    } else if (brand) {
       // A suffix such as （威海） shares the baseline without imitating the
       // brush lettering. The glyphs keep the spacing of the campus monument.
       const phrase = compact==='哈工大' ? compact : school
@@ -343,29 +348,36 @@ function paint(ctx, item, glyphs) {
       }
       if (suffix) {
         const step = (w-span)/suffix.length
-        const sx = Math.min(step,.82*em)/100
+        const sx = Math.min(.97*step,.79*em)/100
         ctx.translate(span/2,0)
-        ctx.scale(sx,.74*em/100)
+        ctx.scale(sx,sx)
         for (let j=0;j<suffix.length;j++)
           ctx.fillText(suffix[j],(j-(suffix.length-1)/2)*step/sx,35)
       }
     } else {
-      const metrics = ctx.measureText(line)
-      const ascent = metrics.actualBoundingBoxAscent || 83
-      const descent = metrics.actualBoundingBoxDescent ?? 9
-      const sy = h/(ascent+descent)
-      const sx = w/Math.max(1,metrics.width)
-      const y = (ascent-descent)/2
-      const track = sx>1.13*sy && /^[\u3400-\u9fff]{2,}$/.test(line)
-      if (track) {
-        const letter = Math.min(w/line.length,sy*105)
-        const step = (w-letter)/(line.length-1)
-        ctx.scale(letter/100,sy)
-        for (let j=0;j<line.length;j++)
-          ctx.fillText(line[j],(j-(line.length-1)/2)*step*100/letter,y)
+      const motto = /^(规格严格功夫到家|爱国求是团结奋进|哈工大精神)$/.test(compact)
+      if (motto) ctx.font = '100px CampusBrush,CampusSans,STKaiti,KaiTi,serif'
+      if (line==='清'||line==='華') ctx.font = '100px CampusSong,STKaiti,KaiTi,serif'
+
+      // Preserve the shape of the ink. On long fascias distribute whole
+      // ideographs across the available span and keep the motto's caesura.
+      const spaced = /^[\u3400-\u9fff]{2,}$/.test(compact) && (motto || !/\s/.test(line) || /^[\u3400-\u9fff](\s+[\u3400-\u9fff])+$/.test(line))
+      const text = spaced ? compact : line
+      const m = ctx.measureText(text)
+      const asc = m.actualBoundingBoxAscent ?? 83
+      const desc = m.actualBoundingBoxDescent ?? 9
+      const center = (asc-desc)/2
+      const heightFit = h/Math.max(1,asc+desc)
+      const advance = Math.max(1,m.width,(m.actualBoundingBoxLeft+m.actualBoundingBoxRight)||0)
+      const split = motto && compact.length===8 ? 54 : 0
+      const scale = Math.min(heightFit,w/(advance+split))
+      ctx.scale(scale,scale)
+      if (spaced && (motto || heightFit*advance < w*.96)) {
+        const pitch = Math.min(238,(w/scale-100-split)/(text.length-1))
+        for (let j=0;j<text.length;j++)
+          ctx.fillText(text[j],(j-(text.length-1)/2)*pitch+(j<4?-.5:.5)*split,center)
       } else {
-        ctx.scale(Math.min(sx,sy*(line.length>1 ? 1.45 : 1.16)),sy)
-        ctx.fillText(line,0,y)
+        ctx.fillText(text,((m.actualBoundingBoxLeft-m.actualBoundingBoxRight)||0)/2,center)
       }
     }
     ctx.restore()
@@ -417,7 +429,7 @@ function signPage(root, items, width, height, glyphs) {
   map.magFilter = T.LinearFilter
   map.minFilter = T.LinearMipmapLinearFilter
   map.generateMipmaps = true
-  map.anisotropy = 4
+  map.anisotropy = 8
   map.needsUpdate = true
   const material = new T.ShaderMaterial({
     name:'标牌 · 题字', transparent:true, depthWrite:false, fog:true, toneMapped:false,
@@ -479,7 +491,7 @@ function signPage(root, items, width, height, glyphs) {
   root.add(mesh)
 }
 
-function lettering(root,signs) {
+export function lettering(root,signs) {
   const labels = new Map()
   for (const entry of signs) {
     const [text,x,y,z,w,h,yaw=0,,bg] = entry

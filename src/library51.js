@@ -217,7 +217,7 @@ export function library51(T,root,i,nav){
  const c=atlas.getContext('2d')
  const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
  const label=(text,x,y,size,col)=>{
-  c.fillStyle=col;c.font='600 '+size+'px "PingFang SC","Microsoft YaHei",sans-serif'
+  c.fillStyle=col;c.font='600 '+size+'px CampusSans,CampusSong,"PingFang SC","Microsoft YaHei",sans-serif'
   c.textAlign='center';c.textBaseline='middle';c.fillText(text,x,y)
  }
  function panel(x,y,z,w,h,dir,left,top,width,height){

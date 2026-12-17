@@ -346,7 +346,7 @@ export function arena51(T,root,i){
    const a=penX,b=penY;penX+=W
    labels.set(id,[a,b,W]);text.fillStyle=bg;text.fillRect(a,b,W,64)
    text.fillStyle=fg;text.textAlign='center';text.textBaseline='middle'
-   text.font='bold 48px "PingFang SC",sans-serif'
+   text.font='bold 48px CampusSans,CampusSong,"PingFang SC",sans-serif'
    text.save();text.translate(a+W/2,b+33)
    text.scale(Math.min((W-12)/text.measureText(txt).width,W*h/(64*w)),1)
    text.fillText(txt,0,0);text.restore()
@@ -794,7 +794,7 @@ export function arena51(T,root,i){
  ice.fillStyle=red;ice.fillRect(-16,-.12,32,.24)
  ice.strokeStyle=navy;ice.lineWidth=.063
  ice.beginPath();ice.arc(0,0,4.5,0,7);ice.stroke()
- ice.fillStyle=navy;ice.textAlign='center';ice.font='bold .81px sans-serif';ice.fillText('H I T   1920',0,2.08)
+ ice.fillStyle=navy;ice.textAlign='center';ice.font='bold .81px CampusSans,CampusSong,sans-serif';ice.fillText('H I T   1920',0,2.08)
  ice.lineWidth=.075
  ice.strokeRect(-3.28,-.41,6.56,1.36)
  ice.strokeRect(-.81,-1.62,1.62,1.22)

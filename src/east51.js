@@ -239,10 +239,10 @@ export function garden51(T,root){
  ctx.fillStyle='white';ctx.fillRect(0,0,512,320)
  ctx.fillStyle='#ca1831';ctx.fillRect(0,0,512,261)
  ctx.fillStyle='#ffdc65';ctx.textAlign='center'
- ctx.font='bold 31px "Songti SC","SimSun",serif'
+ ctx.font='bold 31px CampusSong,CampusSans,"Songti SC","SimSun",serif'
  ctx.fillText('红色校园行  见学微党课',256,70,437)
  ctx.fillRect(43,84,426,3)
- ctx.font='900 62px "PingFang SC","Microsoft YaHei",sans-serif'
+ ctx.font='900 62px CampusSans,CampusSong,"PingFang SC","Microsoft YaHei",sans-serif'
  ctx.fillText('重器之志',256,141)
  ctx.fillRect(110,151,292,4)
  ctx.beginPath()

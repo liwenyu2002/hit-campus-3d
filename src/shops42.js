@@ -120,7 +120,7 @@ export function shops42(T,root,i){
   print.id.push(j,j+1,j+2,j,j+2,j+3);cx+=pixels
  }
  function word(text,x,y,size,color='#fff5dc',max=1800,font='sans-serif'){
-  ctx.fillStyle=color;ctx.font='bold '+size+'px '+font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y,max)
+  ctx.fillStyle=color;ctx.font='bold '+size+'px CampusSans,CampusSong,'+font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y,max)
  }
  const frame=0x444846,black=0x1e2425,chrome=0xcecbc0
  function pane(x,z,w,h,y,door=false,tone=0x384958){

@@ -159,13 +159,14 @@ export function plasma(k) {
     const x = entrance + dir * (span / 2 - .095)
     const p = (height, z) => [x, height, front + z]
     for (const [height, z] of [[.61, .22], [.61, 1.49], [.16, 2.535]]) {
+      if(dir===1 && z===.22) continue
       k.beam(p(height - .025, z), p(height + .91, z), .026, anodized, 8)
     }
     for (const offset of [0, .4]) {
-      k.beam(p(1.52 - offset, .22), p(1.52 - offset, 1.49), .025, anodized, 8)
+      if(dir<0)k.beam(p(1.52 - offset, .22), p(1.52 - offset, 1.49), .025, anodized, 8)
       k.beam(p(1.52 - offset, 1.49), p(1.07 - offset, 2.535), .025, anodized, 8)
     }
-    k.block(x, front + 1.37, .1, 2.42, 0, 1.53)
+    k.block(x, front + (dir<0 ? 1.37 : 2.052), .1, dir<0 ? 2.42 : 1.076, 0, 1.53)
   }
   const logoX = w * .294, logoY = h * .803
   circle(k, logoX, logoY, front, 1.72)

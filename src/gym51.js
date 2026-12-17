@@ -323,7 +323,7 @@ export function gym51(T,root,i,nav){
   const ctx=canvas.getContext('2d')
   ctx.fillStyle='#234572';ctx.fillRect(0,0,1024,128)
   ctx.fillStyle='#f2f1dc';ctx.textAlign='center';ctx.textBaseline='middle'
-  ctx.font='bold 82px sans-serif';ctx.fillText('规格严格　功夫到家',512,67)
+  ctx.font='82px CampusBrush,CampusSans,CampusSong,sans-serif';ctx.fillText('规格严格　功夫到家',512,67)
   const tex=new T.CanvasTexture(canvas)
   tex.colorSpace=T.SRGBColorSpace
   const plate=new T.Mesh(new T.PlaneGeometry(16.9,1.54),new T.MeshBasicMaterial({map:tex}))

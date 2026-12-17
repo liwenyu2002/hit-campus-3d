@@ -56,3 +56,11 @@
 威海、深圳、松北的阔叶树冠和深圳水岸草本取自 Poly Haven 的 [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree)、[Tree Small 02](https://polyhaven.com/a/tree_small_02) 和 [Shrub 03](https://polyhaven.com/a/shrub_03)。模型和纹理按 [CC0](https://polyhaven.com/license) 使用。植物作为景观示意，树种及种植位置未做实地普查。校园照片仅作建模参考。
 
 普通构建直接读取 `src/data/canopy.json`。如需重做图集，将三套 1K glTF 文件、同名二进制网格、全部 `*_diff_1k.jpg` 和原名 1K PNG 透明遮罩放在同一目录，执行 `python3 scripts/canopy.py <素材目录>`。脚本需要 NumPy、Pillow 和支持 C++17 的编译器。每种植物沿三个方向投影，每个方向有四个深度层和一个远景全貌，并记录近景网格的起伏。原始网格不随网页分发。
+
+### 街景与标牌字形
+
+[街景校对记录](街景校对.md)列出六地的地面参考和估绘范围。已有校名和实物门额沿用原有轮廓。其余部分使用以下 SIL Open Font License 1.1 字体，经裁剪并改为独立的内部名称，许可随离线文件保留。
+
+- [Noto Sans SC](https://fontsource.org/fonts/noto-sans-sc) 的 600 字重用于中英文标牌，内部名 CampusSans。[许可](../licenses/notosanssc.txt)
+- [Ma Shan Zheng](https://fontsource.org/fonts/ma-shan-zheng) 用于部分校训和书写体，内部名 CampusBrush。[许可](../licenses/mashanzheng.txt)
+- [思源宋体](https://github.com/adobe-fonts/source-han-serif) 用于展陈、部分繁体字和符号，内部名 CampusSong。[许可](../licenses/hanserif.txt)

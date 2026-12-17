@@ -102,7 +102,7 @@ function signs(T){
     c.fillStyle=bg
     c.fillRect(x,y,w,h)
     c.fillStyle=ink
-    c.font='bold '+size+'px "PingFang SC","Microsoft YaHei",sans-serif'
+    c.font='bold '+size+'px CampusSans,CampusSong,"PingFang SC","Microsoft YaHei",sans-serif'
     c.fillText(txt,x+w/2,y+h*.515,w*.92)
     rect[name]=[(x+3)/1024,1-(y+h-3)/1024,(w-6)/1024,(h-6)/1024]
   }
@@ -117,7 +117,7 @@ function signs(T){
   line('ticket',0,580,768,352,'',blue,cream,46)
   c.fillStyle=cream
   c.fillText('师生服务中心',384,635)
-  c.font='30px sans-serif'
+  c.font='30px CampusSans,CampusSong,sans-serif'
   for(let j=0;j<4;j++){
     c.fillStyle=j%2?'#226cb6':'#387cc1'
     c.fillRect(18,684+j*55,732,53)

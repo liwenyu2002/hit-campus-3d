@@ -112,7 +112,7 @@ export function moon58(T,root,i,nav){
   b.fillStyle='#bcc6cc';b.fillRect(0,y,1024,2)
  }
  b.textAlign='center';b.textBaseline='middle'
- b.fillStyle='#252b39';b.font='bold 84px "Songti SC","SimSun",serif'
+ b.fillStyle='#252b39';b.font='bold 84px CampusSong,CampusSans,"Songti SC","SimSun",serif'
  Array.from('中国航天').forEach((c,j)=>b.fillText(c,512,496+j*90))
  b.font='bold 28px Arial';b.fillText('CHINA',512,218)
  b.fillStyle='#d51226';b.fillRect(405,80,214,116)

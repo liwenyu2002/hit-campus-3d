@@ -292,7 +292,7 @@ export function civil51(T,root,i,nav) {
     ctx.strokeStyle='#c5b496';ctx.lineWidth=3;ctx.strokeRect(19,39,474,201)
     ctx.textAlign='center'
     ctx.fillStyle='#f5dcaf'
-    ctx.font='bold 39px serif'
+    ctx.font='39px CampusSong,CampusSans,serif'
     ctx.fillText('彼得·谢·斯维利道夫',256,127,419)
     ctx.font='28px Georgia,serif'
     ctx.fillText('1889 – 1971',256,184)

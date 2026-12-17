@@ -33,10 +33,10 @@ function granite() {
   const layers = Array.from({length:256},()=>rand()-.5)
   for (let j=0;j<h;j++) for (let i=0;i<w;i++) {
     const t = j+.063*i+3.4*Math.sin(i*.039+j*.066)+2.5*Math.sin(i*.014-j*.033)+rand()*1.9
-    const light = 182+layers[Math.floor(t)&255]*23+9*Math.sin(t*.47)+7*Math.cos(t*.17)+(rand()-.5)*53
+    const light = 156+layers[Math.floor(t)&255]*32+12*Math.sin(t*.47)+9*Math.cos(t*.17)+(rand()-.5)*68
     const n = (i+w*j)*4
-    bytes[n]=light+6
-    bytes[n+1]=light+5
+    bytes[n]=light+9
+    bytes[n+1]=light+4
     bytes[n+2]=light
     bytes[n+3]=255
   }
@@ -51,8 +51,31 @@ function granite() {
 
 function motto(k) {
   const {point,box,block,sign,mesh} = frame(k,550,624,Math.atan2(60,43))
-  box(0,.05,0,13,.24,1.58,'#6a716c')
-  box(0,.18,0,12.68,.09,1.26,'#948e7e')
+  // Photographs of the inauguration show a lawn with two runs of
+  // stepping stones. Cut the grass into the plaza before placing the treads.
+  const ground=(x,z)=>{const [a,,b]=point(x,0,z);return [a,b]}
+  k.road([ground(-13,2.15),ground(13,2.15)],12.6,null,.078)
+  const colors=['#c2bcae','#b4afa6','#c9c3b8','#bbb6ae']
+  for(let j=-18;j<=18;j++){
+    const t=j*.687
+    box(t,.009,3.28+.002*j*j,.58,.078,1.84,colors[(j+20)%4])
+  }
+  for(let j=0;j<7;j++)box(.06*(j%2),.009,4.62+j*.692,1.88,.079,.588,colors[j%4])
+  for(const side of [-1,1]){
+    for(const [t,d,h] of [[8.94,-.65,8.5],[12.21,5.06,6.7],[7.54,-3.1,6.9]])
+      k.tree(...ground(side*t,d),h+(side>0?.6:0))
+    for(let j=0;j<14;j++){
+      const a=side*(6.6+.44*j),d=-1.54+.34*Math.cos(j*1.77)
+      k.ball(...point(a,.3,d),.49,.4+.16*Math.cos(j*3.17),.6,j%3?'#476537':'#627334')
+    }
+  }
+  const pole=(a,b,r)=>k.beam(point(...a),point(...b),r,'#e4e4d9')
+  pole([7.33,0,1.8],[7.33,4.83,1.8],.067)
+  pole([7.33,4.8,1.8],[7.33,5.26,2.23],.064)
+  pole([7.33,5.26,2.21],[7.33,5.26,2.95],.049)
+  box(7.33,5.22,3.12,.27,.112,.72,'#b9c0bb')
+  box(7.33,5.157,3.16,.215,.026,.57,'#fff8e7')
+  block(7.33,1.8,.16,.16,0,4.9)
   // Straight polished faces with irregular bush-hammered edges and a restrained bevel.
   const path = new T.Shape()
   path.moveTo(-5.83,.045)
@@ -64,17 +87,13 @@ function motto(k) {
   const slab = new T.ExtrudeGeometry(path,{depth:.46,bevelThickness:.045,bevelSize:.045,bevelSegments:2})
   const {position,uv} = slab.attributes
   for (let i=0;i<position.count;i++) uv.setXY(i,.5+position.getX(i)/12.1,position.getY(i)/2.5)
-  mesh(slab,granite(),0,.225,-.23)
-  block(0,0,12.62,1.21,-.08,2.72)
-  sign('规 格 严 格    功 夫 到 家',0,1.45,.29,10.36,1.3,'#a12020')
-  sign('哈 工 大 精 神',0,1.92,-.29,3.8,.55,'#932e21',true)
-  sign('爱 国    求 是    团 结    奋 进',0,1.12,-.29,7.36,.63,'#932e21',true)
-  for (const a of [-5.7,-2.8,0,2.8,5.7]) {
-    box(a,.13,.69,.34,.12,.17,'#485254')
-    box(a,.194,.69,.27,.016,.115,'#f8eaca')
-  }
-  k.stop('活动中心 · 校训石',point(-4,1.74,9.3),point(0,1.45,0),
-    '校训石在百年校庆前落成，海浪花花岗岩长12.1米、高2.5米。石纹与背面题字作了简化。')
+  mesh(slab,granite(),0,-.015,-.23)
+  block(0,0,12.06,.58,-.08,2.55)
+  sign('规 格 严 格    功 夫 到 家',0,1.31,.296,10.36,1.2,'#ac1618')
+  sign('哈 工 大 精 神',0,1.78,-.296,3.8,.55,'#932e21',true)
+  sign('爱 国    求 是    团 结    奋 进',0,.98,-.296,7.36,.63,'#932e21',true)
+  k.stop('活动中心 · 校训石',point(-3.4,1.78,10.6),point(0,1.26,0),
+    '校训石在百年校庆前落成，海浪花花岗岩长12.1米、高2.5米。草缝石板和树列参照落成照。石纹、校训笔迹与背面题字为近似重绘。')
 }
 
 function capsule(k) {

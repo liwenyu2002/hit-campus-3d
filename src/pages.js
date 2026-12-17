@@ -9,6 +9,7 @@ function prime(district, entering) {
   if(!entering && (document.hidden || connection?.saveData || /2g/.test(connection?.effectiveType))) return
   const wanted = new Set()
   const ids = /^[012]$/.test(district) ? ['html1','starter','core'+district] : ['html1','starter','regionalFinishes','roomFinishes']
+  if(entering)ids.push('lettering')
   for(const id of ids){
     for(const part of catalog[id].parts.slice(0,entering?undefined:1)){
       const name=part[0]

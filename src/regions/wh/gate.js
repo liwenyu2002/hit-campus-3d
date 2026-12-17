@@ -141,7 +141,54 @@ function southGate(k) {
     k.block(x,z,.12,4.18,base,base+2.85)
     gatehouse(k,quad,s,base)
   }
+  gateLanes(k,z,base)
   finish()
+}
+
+// Keep both side arches and the centreline walk open. Reflective stripes,
+// finials and the feet of the movable rail are separate, non-coplanar parts.
+function gateLanes(k,z,base){
+  const white='#eeeee6', yellow='#ebac26', blue='#285282', black='#303636'
+  const box=(x,y,d,w,h,l,c)=>k.box(x,base+y,z+d,w,h,l,c)
+  const x=-.69
+  for(let i=0;i<=5;i++){
+    const d=3.85+i*1.92
+    box(x,.136,d,.44,.21,.41,black)
+    box(x,.234,d,.38,.076,.35,yellow)
+    box(x,.654,d,.091,.916,.094,white)
+    box(x,.866,d,.108,.148,.11,blue)
+    k.ball(x,base+1.143,z+d,.069,.083,.069,white)
+    if(i===5)break
+    for(const y of [.335,.958])box(x,y,d+.96,.064,.066,1.88,white)
+    for(let n=1;n<=11;n++)box(x,.65,d+.16*n,.03,.6,.034,white)
+  }
+  k.block(x,z+8.64,.31,10,.02+base,1.19+base)
+  for(const s of sides){
+    const a=s*4.46
+    box(a,.19,3.7,.59,.32,.86,black)
+    box(a,.79,3.7,.43,1.17,.51,yellow)
+    box(a,1.257,3.7,.45,.173,.53,black)
+    box(a,1.29,4.006,.257,.137,.1,'#969f9c')
+    k.block(a,z+3.7,.57,.8,base,base+1.44)
+    // One arm open to incoming traffic, one horizontal with a pedestrian gap.
+    const slope=s<0?1.31:0
+    const tip=t=>[a-s*t*Math.cos(slope),base+1.268+t*Math.sin(slope),z+3.733]
+    k.beam(tip(.05),tip(3.1),.052,white,8)
+    for(let n=0;n<6;n++){
+      const t=.37+n*.48
+      k.beam(tip(t),tip(t+.19),.057,'#bc3733',8)
+    }
+    if(s>0)k.block(a-1.54,z+3.73,3.12,.14,base+1.19,base+1.34)
+    const p=s*6.57
+    for(const f of sides)box(p+f*.46,.87,5.32,.053,1.7,.065,'#8b979b')
+    box(p,1.54,5.32,1.17,1.2,.092,white)
+    box(p,1.54,5.38,1.121,1.126,.05,blue)
+    k.sign('↑',p,1.76+base,z+5.413,.43,.56,0,white)
+    k.sign('人行通道',p,1.238+base,z+5.413,1.051,.311,0,white)
+    k.block(p,z+5.32,1.17,.14,base,base+2.14)
+    k.road([[x+.14*s,z+13.72],[.15*s,411]],.105,yellow,.069)
+    for(let j=0;j<4;j++)k.road([[s*4.67,z+9+j*5],[s*4.67,z+11.35+j*5]],.13,white,.065)
+  }
 }
 
 function gatehouse(k,quad,s,base) {
@@ -337,16 +384,16 @@ function gallery(k) {
       ctx.fillRect(0,0,768,512)
       ctx.fillStyle='#224760'
       ctx.fillRect(0,0,768,70)
-      ctx.font='bold 34px sans-serif'
+      ctx.font='bold 34px CampusSans,CampusSong,sans-serif'
       ctx.fillStyle='#ffecc3'
       ctx.fillText('哈工大路   /   校史长廊',36,49)
       ctx.fillStyle='#a14035'
       ctx.font='bold 144px serif'
       ctx.fillText(year,34,234)
       ctx.fillStyle='#214964'
-      ctx.font='bold 62px STKaiti, KaiTi, serif'
+      ctx.font='62px CampusBrush,CampusSans,STKaiti,KaiTi,serif'
       ctx.fillText(title,36,345)
-      ctx.font='36px sans-serif'
+      ctx.font='36px CampusSans,CampusSong,sans-serif'
       ctx.fillText(body,39,443)
       ctx.fillStyle=ctx.strokeStyle='#c19f61'
       if(i===3){
@@ -360,7 +407,7 @@ function gallery(k) {
         ctx.fillRect(515,337,136,18)
       } else if (i===2) {
         ctx.fillRect(401,203,330,74)
-        ctx.font='bold 32px STKaiti, KaiTi, serif'
+        ctx.font='32px CampusBrush,CampusSans,STKaiti,KaiTi,serif'
         ctx.fillStyle='#9e392a'
         ctx.fillText('规格严格 功夫到家',431,252)
       } else {

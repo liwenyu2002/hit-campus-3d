@@ -68,7 +68,7 @@ function track(c,fill,line,arc){
       c.translate(-r-.61,37.9)
       c.rotate(pi)
       c.fillStyle='#fffae7'
-      c.font='bold 14px sans-serif'
+      c.font='bold 14px CampusSans,CampusSong,sans-serif'
       c.textAlign='center'
       c.scale(.088,.115)
       c.fillText(String(i+1),0,5)

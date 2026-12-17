@@ -22,15 +22,15 @@ const compiled = esbuild.buildSync({
   write: false
 }).outputFiles[0].text.replace(/[ \t]+(?=\n)/g,'')
 
-const credits = ['three', 'lucide'].map(name => read('licenses/' + name + '.txt')).join('\n')
+const credits = ['three', 'lucide', 'notosanssc', 'mashanzheng', 'hanserif'].map(name => read('licenses/' + name + '.txt')).join('\n')
 const template = read('src/viewer.html')
 const start = read('src/load.js') + '\n'
 const preload = String.raw`window.hitPart26('textures');if(!location.hash.startsWith('#region-'))window.hitPart26('district'+(location.hash.match(/^#(?:walk|view|place|tour|bus|chase)-([012])-/)?.[1]||0)).catch(()=>{});`
 function render(embedded) {
   // The export dialog inserts the same immutable chunks at __RES26__ when downloaded.
   const code = start + (embedded ? '__RES26__' : '') +
-    '\nwindow.roomMaterials='+data('interior-finishes').trim()+';\nwindow.siteMaterials='+JSON.stringify({...JSON.parse(data('regional-finishes')),canopy:JSON.parse(data('canopy'))})+';\n'+(embedded?'':preload)+
-    '\nwindow.hitPart26("textures").then(t=>{window.assets26=t;window.hitDrop26("textures");' +
+    '\nwindow.siteLettering='+data('lettering').trim()+';\n'+read('src/lettering.js')+'\nwindow.roomMaterials='+data('interior-finishes').trim()+';\nwindow.siteMaterials='+JSON.stringify({...JSON.parse(data('regional-finishes')),canopy:JSON.parse(data('canopy'))})+';\n'+(embedded?'':preload)+
+    '\nPromise.all([window.hitPart26("textures"),loadLettering()]).then(([t])=>{window.assets26=t;window.hitDrop26("textures");' +
     compiled + '\n}).catch(e=>{if(!document.getElementById("recovery28")){document.getElementById("loading").textContent=String(e.message||e);console.error(e)}});\n'
   const html = template
     .replace('__META__', () => data('meta'))

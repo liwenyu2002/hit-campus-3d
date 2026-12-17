@@ -101,6 +101,16 @@ export function power(k) {
   doors(lx(.17), 1.72, false)
   doors(lx(.5), width * .077, true)
   doors(lx(.83), 1.72, false)
+  for(const [x,h] of [[-29,low],[2.56,low],[16.18,high],[28.94,high]]){
+    k.cyl(x,h/2+.24,front+.16,.077,.077,h-.28,'#e3e6e3',10)
+    for(let y=.87;y<h;y+=2.18)k.cyl(x,y,front+.16,.092,.092,.046,metal,10)
+    k.beam([x,.38,front+.16],[x,.157,front+.42],.079,'#ced4d4',10)
+  }
+  for(const t of [.17,.5,.83]){
+    const x=lx(t)+(t===.5?2.93:1.49)
+    k.box(x,1.86,front+.083,.49,.24,.055,'#223b52')
+    k.box(x,1.875,front+.119,.36,.024,.024,'#aab1b1')
+  }
 
   for (const [left, right, h] of [[-width / 2, split, low], [split, width / 2, high]]) {
     const rows = Math.round((h - .52) / 1.34)

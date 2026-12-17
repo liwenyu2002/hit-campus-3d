@@ -231,9 +231,11 @@ function ribbons(roads) {
   const result=[]
   for(const [points,width,color,offset=.045] of roads){
     if(!(width>0) || points.length<2) continue
-    const radius=width/2, tint=new T.Color(color)
+    // A null ribbon reserves an opening in the pavement. Leave the
+    // continuous terrain and its grass shader visible inside that cut.
+    const radius=width/2, tint=new T.Color(color??0)
     const grey=Math.max(tint.r,tint.g,tint.b)-Math.min(tint.r,tint.g,tint.b)
-    const kind=width>=1 && tint.g>.29 && grey<.26?'stone':'aggregate'
+    const kind=color===null?'grass':width>=1 && tint.g>.29 && grey<.26?'stone':'aggregate'
     const chain=[]
     let along=0
     for(let i=1;i<points.length;i++){
@@ -392,7 +394,7 @@ function layRoads(root,roads,grid,g) {
         const rest=[]
         for(const face of unpainted){
           const patch=cut(face,road,rest)
-          if(patch) roadFace(batches[road.kind],road,patch)
+          if(patch && road.kind!=='grass') roadFace(batches[road.kind],road,patch)
         }
         if(!rest.length) break
         unpainted=rest

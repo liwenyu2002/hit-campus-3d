@@ -86,7 +86,7 @@ function markings(T){
  p.save();p.resetTransform()
  const plaque='哈尔滨工业大学附属中学校'
  rect(66*scale,36*scale,4*scale,49*scale,'#f3ead3')
- p.font='bold 51px "Songti SC", SimSun, serif';p.textAlign='center';p.textBaseline='middle'
+ p.font='bold 51px CampusSong,CampusSans,"Songti SC", SimSun, serif';p.textAlign='center';p.textBaseline='middle'
  p.fillStyle='#26211d'
  Array.from(plaque).forEach((s,k)=>p.fillText(s,68*scale,(38.5+4*k)*scale,55))
  rect(71*scale,36*scale,6*scale,4*scale,'#144d84')

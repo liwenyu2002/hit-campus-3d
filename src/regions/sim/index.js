@@ -13,6 +13,7 @@ import {center} from './center.js'
 import {outreach} from './outreach.js'
 import {visitor} from './visitor.js'
 import {annex} from './annex.js'
+import {streetLevel} from './ground.js'
 import {publicRealm} from './streets.js'
 
 // The campus grid is rotated relative to true east and south. Use one affine
@@ -89,4 +90,5 @@ export function build(k) {
   skyline(site,'sim')
   site.stop('俯瞰智谷街区',[-288,294,352],[8,0,-12],
     '从智谷三街上空回望橙泽路和智谷大街。住宅楼高度与远处天际线为估算。')
+  streetLevel(site,frame(plots.plasma),frame(plots.center))
 }

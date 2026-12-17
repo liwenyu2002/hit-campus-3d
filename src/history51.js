@@ -410,7 +410,7 @@ export function history51(T,root,i,nav,winter){
  canvas.width=1536;canvas.height=1024
  const ctx=canvas.getContext('2d')
  const text=(s,x,y,size,c='#532e20',family='serif')=>{
-  ctx.fillStyle=c;ctx.font='bold '+size+'px "Songti SC", "Noto Serif CJK SC", '+family
+  ctx.fillStyle=c;ctx.font=size+'px CampusSong,CampusSans,"Songti SC", "Noto Serif CJK SC", '+family
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s,x,y,478)
  }
  const captions=[
