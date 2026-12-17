@@ -1,3 +1,4 @@
+import {fringe} from '../canopy.js'
 import * as T from 'three'
 import { streets } from './roads.js'
 
@@ -344,46 +345,13 @@ function avenues(k,tree) {
   }
 }
 
-// Low woody cover follows the contours rather than lying on a horizontal
-// plane. A six-lobed skirt per shrub shares vertices with its shaded crown.
 function scrub(k, clumps) {
-  const pos = [], colors = [], indices = [], rand = random(3175)
-  const palette = ['#486335','#577539','#628341','#466640','#507349'].map(c=>new T.Color(c))
-  const {free} = k[surveyData]
-  for (const [cx,cz] of clumps) {
-    const south = cz > 0
-    const radius = south ? 23 : 56
-    for (let j=0; j<50; j++) {
-      const bearing = tau*rand(), range = radius*Math.sqrt(rand())
-      const x = cx+Math.cos(bearing)*range, z = cz+Math.sin(bearing)*range*.74
-      const r = (2.6+rand()*3.7)*(south ? .52 : 1)
-      if (!free(x,z) || !free(x-r,z) || !free(x+r,z) || !free(x,z-r) || !free(x,z+r)) continue
-      const n = pos.length/3, a = tau*rand(), h = .46+.68*rand()
-      const c = palette[Math.floor(palette.length*rand())]
-      function put(u,v,t,f) {
-        pos.push(u,k.h(u,v)+t,v)
-        colors.push(c.r*f,c.g*f,c.b*f)
-      }
-      put(x,z,h*1.1,1.05+rand()*.41)
-      for (let i=0; i<6; i++) {
-        const angle = a+i*tau/6, d = r*(.76+rand()*.24)
-        const u = d*Math.cos(angle), v = d*Math.sin(angle)*.78
-        put(x+u*.61,z+v*.61,h*(.46+rand()*.51),.6+rand()*.5)
-        put(x+u,z+v,-.19,.25+rand()*.23)
-        const p = n+1+i*2, q = n+1+(i+1)%6*2
-        indices.push(n,q,p, p,q,q+1, p,q+1,p+1)
-      }
-    }
-  }
-  const g = new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  g.setIndex(indices)
-  g.computeVertexNormals()
-  const shrubs = new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true}))
-  shrubs.name = '林下灌木 · 北坡与运动场南缘'
-  shrubs.receiveShadow = true
-  k.mesh(shrubs)
+  const {free}=k[surveyData]
+  const patches=clumps.map(([x,z])=>z>0?[x,z,24,17,26]:[x,z,56,41,95])
+  patches.push([328,-407,68,244,672],[460,-620,94,260,1169],
+    [321,-769,113,139,728],[99,-992,235,118,1070],
+    [-148,-1111,332,198,1779],[-426,-943,142,163,930])
+  fringe(k,random(3175),patches,(x,z)=>free(x,z)&&free(x+3,z)&&free(x,z+3))
 }
 
 function hills(k,tree) {

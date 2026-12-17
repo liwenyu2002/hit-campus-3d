@@ -74,7 +74,9 @@ const paneFragment = /* glsl */ `
   #include <common>
   #include <fog_pars_fragment>
   #include <logdepthbuf_pars_fragment>
-  uniform sampler2D skyMap;
+  uniform sampler2D skyMap, surroundings;
+  uniform mat4 reverseProjection;
+  uniform float capture;
   uniform float siteWeather;
   uniform vec2 facadeSun;
   uniform bool hasSky;
@@ -97,14 +99,27 @@ const paneFragment = /* glsl */ `
     // Break the bright equirectangular horizon with a subdued treeline.
     float horizon = .026 + .031*sin(21.*r.x+9.*r.z) + .014*sin(78.*r.z-43.*r.x);
     float line = smoothstep(horizon-.025,horizon+.04,r.y);
-    return mix(vec3(.057,.092,.093)+sky*.17, sky, max(line,smoothstep(.04,.31,-r.y)));
+    vec3 result = mix(vec3(.057,.092,.093)+sky*.17, sky, max(line,smoothstep(.04,.31,-r.y)));
+    // Project rays into the view behind the visitor. A finite projection
+    // distance gives the row of panes some lateral and vertical parallax.
+    if(capture>0.){
+      vec4 projected=reverseProjection*vec4(r*max(69.,length(vEye)*.81)+vEye*.49,0.);
+      if(projected.w>0.){
+        vec2 st=projected.xy/projected.w;
+        float coverage=1.-smoothstep(.72,.973,max(abs(st.x),abs(st.y)));
+        float weight=coverage*(1.-smoothstep(.055,.327,r.y))*capture;
+        vec3 nearby=textureLod(surroundings,st*.5+.5,.66).rgb;
+        result=mix(result,nearby,weight);
+      }
+    }
+    return result;
   }
   vec3 glazed(vec3 trim) {
     vec2 p = vCell.xy, size = vCell.zw;
     vec2 uv = p/size;
     vec2 px = max(fwidth(p),vec2(.0001));
     float pixel = max(px.x,px.y);
-    float close = 1.-smoothstep(.056,.24,pixel);
+    float close = 1.-smoothstep(.056,.38,pixel);
     float seed = vAxis.z;
     float wall = vTint.w;
     vec2 normalXZ = normalize(vAxis.xy);
@@ -129,7 +144,16 @@ const paneFragment = /* glsl */ `
     vec3 reflection = reflectedLight(reflect(ray,bent));
     vec3 tint = vTint.rgb;
     vec3 coat = reflection * (vec3(.31,.43,.48)+tint*.9);
-    vec3 room = tint*(.18+.53*seed) + vec3(.003,.006,.009);
+    // Roller blinds and recessed soffits remain legible at street distance.
+    float lowered = smoothstep(.47,.52,fract(seed*11.37));
+    float hemY = .35+.6*fract(seed*9.41);
+    float covered = smoothstep(hemY-.03,hemY+.03,uv.y)*lowered;
+    vec3 room = tint*(.08+.39*seed) + vec3(.003,.006,.009);
+    room += vec3(.118,.126,.115)*covered*(.45+.73*seed);
+    coat *= .63+.64*fract(seed*4.74);
+    float lintel=1.-smoothstep(0.,.26,1.-uv.y);
+    room*=1.-.44*lintel;
+    coat*=1.-.37*lintel;
 
     // Project the blind/curtain onto a plane behind the glazing, letting
     // it slide behind the fixed frame as the visitor walks past.
@@ -151,13 +175,13 @@ const paneFragment = /* glsl */ `
       room += ceiling*vec3(.033,.039,.045)*close;
       room = mix(room,linen*mix(.81,pleats,detail),fabric*close*(.76-.38*wall));
     }
-    float strength = .34+.18*wall+.36*fresnel+.073*(seed-.5);
+    float strength = .31+.17*wall+.41*fresnel+.21*(seed-.5);
     if(siteWeather==2.){
       float lit=step(.52,fract(seed*29.07+.18*floor(p.x)+.31*floor(p.y)));
       room=room*.24+vec3(.76,.47,.218)*lit*(.28+.79*seed);
       coat*=vec3(.095,.166,.32);
     }else if(siteWeather==1.)coat*=vec3(1.14,.862,.649);
-    vec3 glass = mix(room,coat,strength);
+    vec3 glass = mix(room,coat,strength)*mix(1.13,.97,wall);
     float rim = min(edge.x,edge.y);
     float reveal = min(outer.x,outer.y);
     glass *= 1.-close*(.26*(1.-smoothstep(.024,.107,rim))+.23*(1.-smoothstep(.07,.193,reveal)));
@@ -191,6 +215,7 @@ function glazing(root, windows, region) {
   const trim = { wh:0xc2c5c3, sz:0x9ca8a9, sim:0xa3aeb6 }
   const uniforms = {
     ...T.UniformsUtils.clone(T.UniformsLib.fog),
+    surroundings:{value:null},reverseProjection:{value:new T.Matrix4()},capture:{value:0},
     facadeSun:{value:new T.Vector2()},siteWeather:weather,skyMap:{value:null}, hasSky:{value:false}, trimColor:{value:new T.Color(trim[region])}
   }
   const material = new T.ShaderMaterial({
@@ -198,6 +223,7 @@ function glazing(root, windows, region) {
     vertexShader:paneVertex, fragmentShader:paneFragment,
     polygonOffset:true, polygonOffsetFactor:-.45, polygonOffsetUnits:-1
   })
+  root.userData.glass=material
   let seed = 57629
   for (const [x,y,z,w,h,n,m,yaw=0,color='#43627a',wr=.61,hr=.60] of windows) {
     const cols = Math.round(n), rows = Math.round(m)
@@ -295,6 +321,7 @@ function paint(ctx, item, glyphs) {
   for (let i=0;i<lines.length;i++) {
     const line = lines[i]
     if (!line) continue
+    if(line==='清'||line==='華')ctx.font='bold 100px "STKaiti","KaiTi","Kaiti SC",serif'
     const compact = inscription(line)
     const brand = glyphs && (compact.startsWith(school) || compact==='哈工大')
     ctx.save()

@@ -57,7 +57,7 @@ function store(id, raw) {
     let viewer=zlib.gunzipSync(Buffer.from(raw.toString(),'base64')).toString()
     // The viewer, controls and styles are identical for all six locations.
     // Only the site-specific rasters are delivered on demand.
-    const pack=JSON.stringify(require('../src/data/regional-finishes.json'))
+    const pack=JSON.stringify({...require('../src/data/regional-finishes.json'),canopy:require('../src/data/canopy.json')})
     viewer=replaceOnce(viewer,'window.siteMaterials='+pack+';','')
     store('regionalFinishes',Buffer.from(pack))
     const rooms=JSON.stringify(require('../src/data/interior-finishes.json'))

@@ -1,5 +1,5 @@
 import {prepareMaterials,weather} from './materials.js'
-import {surveyDepth,contactPass,sunlight,reflection} from './optics.js'
+import {surveyDepth,contactPass,sunlight,reflection,windowView} from './optics.js'
 import * as T from 'three'
 import {sky} from './sky.js'
 import {buildKit} from './kit.js'
@@ -28,7 +28,7 @@ export function createRegion(code,renderer,small,env){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(63,1,.2,8500)
  const root=new T.Group()
  scene.add(root)
- scene.fog=new T.FogExp2(0xc7d7e2,.00031)
+ scene.fog=new T.FogExp2(0xc7d7e2,code==='sz'?.000437:.00041)
  const skyTime=sky(scene,code,env)
  const world=buildKit(root,code,{wh,sz,sim}[code])
  const {stops,bounds:[x0,z0,x1,z1],floor,blocked}=world
@@ -56,9 +56,9 @@ export function createRegion(code,renderer,small,env){
   sun.shadow.needsUpdate=renderer.shadowMap.needsUpdate=true
  }
  const focus=sunlight(renderer,scene,sun,small),draw=contactPass(renderer,small)
- const reflect=reflection(renderer,scene,small)
+ const reflect=reflection(renderer,scene,small),glass=windowView(renderer,scene,root,small)
  surveyDepth(root)
- const eye=camera.position
+ const eye=camera.position,subject=new T.Vector3()
  let index=0,walking=false
  const base=document.createElement('canvas')
  const W=base.width=850,H=base.height=660
@@ -177,12 +177,17 @@ export function createRegion(code,renderer,small,env){
   // Compose the tower below the map, the lake between the banks, and the
   // PHBS galleries clear of the entrance soffit on narrow screens.
   if(code==='sz'&&innerWidth<innerHeight){
-   if(index===27){
-    eye.set(316*S,31,258*S)
-    target.y=55
+   if(index===3){
+    eye.set(481*S-7,eye.y+.15,701*S+30)
+    target.set(481*S-11.3,target.y+.53,701*S)
+   }else if(index===33){
+    eye.set(717.98*S,2.74,268.54*S)
+    target.set(714*S,8.06,246*S)
+   }else if(index===27){
+    target.set(261*S,31,201*S)
    }else if(index===35){
-    eye.set(894*S,1.77,271.4*S)
-    target.set(890*S,10.4,224*S)
+    eye.set(894*S,1.84,264.95*S)
+    target.set(888.55*S,6.1,224*S)
    }else if(index===42){
     eye.x-=5.4*Math.sin(Math.PI/9);eye.z-=5.4*Math.cos(Math.PI/9)
     target.x+=3.4*Math.cos(Math.PI/9)
@@ -192,7 +197,11 @@ export function createRegion(code,renderer,small,env){
   }
   const f=target.sub(eye).normalize()
   walking=Math.abs(eye.y-floor(eye.x,eye.z,eye.y-1.68)-1.7)<.39
-  return [...eye.toArray(),1,Math.atan2(-f.x,-f.z)/D,Math.asin(f.y)/D,innerWidth<innerHeight?79:code==='wh'&&index===17?71:indoor(index)?58:63]
+  const portrait=innerWidth<innerHeight
+  let fov=portrait?79:code==='wh'&&index===17?71:indoor(index)?58:63
+  if(code==='sz'&&index===27)fov=portrait?49:39
+  if(code==='sz'&&portrait&&(index===33||index===35))fov=83
+  return [...eye.toArray(),1,Math.atan2(-f.x,-f.z)/D,Math.asin(f.y)/D,fov]
  }
  function move(state,dt,f,r,y,fast){
   const yaw=-state[4]*D
@@ -228,7 +237,11 @@ export function createRegion(code,renderer,small,env){
   eye.fromArray(state)
   camera.rotation.set(state[5]*D,state[4]*D,0,'YXZ')
   camera.aspect=innerWidth/innerHeight;camera.fov=state[6];camera.updateProjectionMatrix()
-  roomLight();focus(camera)
+  roomLight()
+  const current=stops[index]
+  const focusRange=eye.distanceToSquared(subject.fromArray(current.eye))<256?eye.distanceTo(subject.fromArray(current.target)):0
+  focus(camera,focusRange)
+  glass(camera,weather.value,indoor(index))
   if(reflect)reflect(camera,code==='wh'?Math.hypot(eye.x,eye.z-119):Math.abs(eye.z-riverAxis(eye.x)))
   draw(scene,camera,full,w,h)
  }

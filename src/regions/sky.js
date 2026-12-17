@@ -27,7 +27,7 @@ export function sky(scene,region,env){
     du.x-=round(du.x);dv.x-=round(dv.x);
     vec3 cloudy=textureGrad(skyPhoto,uv,du,dv).rgb;
     float l=dot(cloudy,vec3(.21,.72,.07));
-    vec3 col=cloudy*tint*vec3(.89,1.,1.12)*(1.08+.41*l);
+    vec3 col=cloudy*tint*vec3(.938,1.,1.061)*(1.065+.398*l);
     col=mix(col,tint*vec3(l*1.22),.54*smoothstep(.49,.91,l));
     float incidence=max(.0,dot(d,normalize(solar)));
     col+=tint*vec3(1.,.826,.61)*(.271*pow(incidence,36.)+1.9*pow(incidence,550.));

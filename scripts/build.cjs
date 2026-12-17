@@ -29,7 +29,7 @@ const preload = String.raw`window.hitPart26('textures');if(!location.hash.starts
 function render(embedded) {
   // The export dialog inserts the same immutable chunks at __RES26__ when downloaded.
   const code = start + (embedded ? '__RES26__' : '') +
-    '\nwindow.roomMaterials='+data('interior-finishes').trim()+';\nwindow.siteMaterials='+data('regional-finishes').trim()+';\n'+(embedded?'':preload)+
+    '\nwindow.roomMaterials='+data('interior-finishes').trim()+';\nwindow.siteMaterials='+JSON.stringify({...JSON.parse(data('regional-finishes')),canopy:JSON.parse(data('canopy'))})+';\n'+(embedded?'':preload)+
     '\nwindow.hitPart26("textures").then(t=>{window.assets26=t;window.hitDrop26("textures");' +
     compiled + '\n}).catch(e=>{if(!document.getElementById("recovery28")){document.getElementById("loading").textContent=String(e.message||e);console.error(e)}});\n'
   const html = template

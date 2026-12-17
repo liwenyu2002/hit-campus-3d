@@ -1,3 +1,4 @@
+import {loadCanopy} from './canopy.js'
 import * as T from 'three'
 import {decodeFinishes,finishGLSL} from '../finishes.js'
 
@@ -11,7 +12,8 @@ async function load(small) {
  const outside=window.siteMaterials||JSON.parse(await parent.bundle28.raw('regionalFinishes'))
  const [tiles,sky]=await Promise.all([
   decodeFinishes(outside.tiles,small),
-  new T.TextureLoader().loadAsync(outside.sky)
+  new T.TextureLoader().loadAsync(outside.sky),
+  loadCanopy(outside.canopy,small)
  ])
  textures={...tiles,siteWeather:weather}
  sky.colorSpace=T.SRGBColorSpace
@@ -76,6 +78,12 @@ export function architecture(){
     #include <color_fragment>
     vec3 baseN=abs(buildN);
     vec2 plane=baseN.y>.67?buildPos.xz:(baseN.x>.64?buildPos.zy:buildPos.xy);
+    // Diffuse sky exposure on painted panels and soffits. The tint remains
+    // stable when a batched wall is viewed from the opposite side.
+    if(buildKind==3.||buildKind==4.){
+      float shade=1.-.15*max(buildN.y,0.)-.28*max(-buildN.y,0.);
+      diffuseColor.rgb*=shade*.924;
+    }
     if(buildKind==10.) {
      vec3 look=normalize(vViewPosition);
      float fres=pow(1.-abs(dot(look,normalize(vNormal))),3.);
@@ -149,13 +157,15 @@ export function groundFinish(m,kind,shelter){
    ${lawn?`
      vec3 patches=surfaceGrain(vec3(mat2(.048,.061,-.061,.048)*surveyXZ,5.));
      vec3 field=surfaceGrain(vec3(mat2(.0071,.0084,-.0084,.0071)*surveyXZ,5.));
-     vec2 farm=surveyXZ*.0053;
+     vec2 farm=surveyXZ*.0053+.08*(field.gr-1.);
+     vec3 meadow=surfaceGrain(vec3(farm*1.41+patches.br*.014,5.));
      float noise=texture(finishRelief,vec3(farm,5.)).b-.53;
      float variation=clamp(2.1*noise+.54*sin(farm.x*2.7+1.6*sin(farm.y*3.4))*cos(farm.y*6.2-farm.x*3.3),-1.,1.);
      diffuseColor.rgb*=mix(vec3(.72,.86,.946),vec3(1.186,1.057,.811),.5+.48*variation);
      float age=clamp(.51+(patches.g-.99)*.55+(field.g-1.)*.68,0.,1.);
      vec3 tint=mix(vec3(.67,.71,.67),vec3(1.09,1.015,.852),age);
      diffuseColor.rgb*=tint*mix(vec3(1.),response,.79*detail)*mix(vec3(1.),patches,.22);
+     diffuseColor.rgb*=vec3(.87,.914,1.03)*clamp(.94+.33*(meadow.g-1.),.66,1.19);
    `:`
      diffuseColor.rgb*=mix(vec3(1.),response,.773*detail);
      diffuseColor.rgb*=.922+.23*(surfaceGrain(vec3(surveyXZ*.071,coord.z)).r-1.);

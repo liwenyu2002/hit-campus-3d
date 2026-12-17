@@ -50,3 +50,9 @@
 ### 实时漫游材质
 
 `node scripts/surface-pack.cjs <素材目录>` 可从本地 Poly Haven 原素材生成两个 WebP 材质包，普通构建直接使用已提交的文件。每种材质使用 1K 的 `<id>_Diffuse.jpg`、`<id>_nor_gl.jpg` 和 `<id>_Rough.jpg`。前两路法线和粗糙度合并到一张图。天空使用 `kloofendal_48d_partly_cloudy_puresky_hdri.hdr`。木饰面、石材与街区地表均按模型尺寸投影，未对这些建筑做逐面摄影测量。
+
+### 乔木与草本
+
+威海、深圳、松北的阔叶树冠和深圳水岸草本取自 Poly Haven 的 [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree)、[Tree Small 02](https://polyhaven.com/a/tree_small_02) 和 [Shrub 03](https://polyhaven.com/a/shrub_03)。模型和纹理按 [CC0](https://polyhaven.com/license) 使用。植物作为景观示意，树种及种植位置未做实地普查。校园照片仅作建模参考。
+
+普通构建直接读取 `src/data/canopy.json`。如需重做图集，将三套 1K glTF 文件、同名二进制网格、全部 `*_diff_1k.jpg` 和原名 1K PNG 透明遮罩放在同一目录，执行 `python3 scripts/canopy.py <素材目录>`。脚本需要 NumPy、Pillow 和支持 C++17 的编译器。每种植物沿三个方向投影，每个方向有四个深度层和一个远景全貌，并记录近景网格的起伏。原始网格不随网页分发。

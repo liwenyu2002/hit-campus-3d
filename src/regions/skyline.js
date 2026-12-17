@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {forestMap,treeLine,fringe} from './canopy.js'
 
 // Scenery only, beyond the campus plans. Low-detail blocks use a single
 // mipmapped facade, with no names, destinations or map footprints.
@@ -53,20 +54,26 @@ function neighbourhood(k,random){
 }
 
 function hills(k,[x,z,X,Z],rnd){
- const p=[],rgb=[],idx=[],color=new T.Color()
- const cx=(x+X)/2,cz=(z+Z)/2,sides=[[x,z],[x,Z],[X,Z],[X,z]],n=92
- const radii=[-.9,0,14,40,78,115,157,204,262,330,406,491,590,700,822,961,1120,1300,1500,1750,2000,2340,2720,3160,3700]
+ const p=[],rgb=[],uv=[],idx=[],color=new T.Color()
+ const cx=(x+X)/2,cz=(z+Z)/2,sides=[[x,z],[x,Z],[X,Z],[X,z]],n=183
+ const radii=[-.9,0,...Array.from({length:39},(_,i)=>(i+1)**1.37*5.2),...Array.from({length:48},(_,i)=>821+i*61)]
  for(const [j,r] of radii.entries())for(let s=0;s<4;s++)for(let i=0;i<n;i++){
    const t=i/n,[a,b]=sides[s],[c,d]=sides[(s+1)%4]
    const u=a+t*(c-a),v=b+t*(d-b)
    const x=cx+(u-cx)*(1+r/958),z=cz+(v-cz)*(1+r/958)
    const north=T.MathUtils.smoothstep(530-z,250,595),east=T.MathUtils.smoothstep(x,2350,2920)
-   const range=.58+.22*Math.sin(.0064*x+.0037*z)+.115*Math.sin(.015*x-.009*z)+.054*Math.cos(.023*x+.019*z)+.024*rnd()
+   // Short wavelengths disappear before the sample pitch becomes too wide.
+   const rough=1-T.MathUtils.smoothstep(r,296,1050)
+   const far=.531+.121*Math.sin(.0036*x+.0022*z)+.072*Math.cos(.005*x-.0041*z)
+   const near=.58+.22*Math.sin(.0064*x+.0037*z)+.115*Math.sin(.015*x-.009*z)+.054*Math.cos(.023*x+.019*z)
+     +.034*Math.cos(.047*x-.027*z)+.014*Math.sin(.096*x+.047*z)+.011*rnd()
+   const range=T.MathUtils.lerp(far,near,rough)
    const fade=T.MathUtils.smoothstep(r,0,337),outer=T.MathUtils.smoothstep(r,460,2150)
-   const h=T.MathUtils.lerp(k.h(u,v),range*(115+194*north),fade*north)+
-     (east*.58+1)*outer*range*220
+   const h=T.MathUtils.lerp(k.h(u,v),range*(90+138*north),fade*north)+
+     (east*.37+1)*outer*range*126
    p.push(x,h-(j===0?6:.38),z)
-   color.set(north>.5?'#527557':'#799351').multiplyScalar(.69+.19*rnd()+.25*range)
+   uv.push((x*.81+z*.59)/217,(z*.81-x*.59+h*.47)/217)
+   color.set(north>.5?'#b8c5c6':'#d7d9bb').multiplyScalar(.65+.26*rnd()+.28*range)
    rgb.push(color.r,color.g,color.b)
    if(j){
      const l=4*n,A=j*l+s*n+i,B=j*l+(s*n+i+1)%l
@@ -76,8 +83,23 @@ function hills(k,[x,z,X,Z],rnd){
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  geo.setIndex(idx);geo.computeVertexNormals()
- const obj=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+ const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:forestMap(rnd)})
+ mat.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+     vec3 smallCrowns=texture2D(map,vMapUv).rgb;
+     vec3 stands=texture2D(map,mat2(.31,.18,-.18,.31)*vMapUv).rgb;
+     diffuseColor.rgb*=mix(smallCrowns,stands,.41)*vec3(1.13,1.14,1.45);
+   `).replace('#include <fog_fragment>',`
+     #include <fog_fragment>
+     #ifdef USE_FOG
+       gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,.13*smoothstep(220.,880.,1./gl_FragCoord.w));
+     #endif
+   `)
+ }
+ treeLine(k,p,idx,rnd)
+ const obj=new T.Mesh(geo,mat)
  obj.name='大学城 · 远山'
  k.mesh(obj)
 }
@@ -106,14 +128,20 @@ export function skyline(k,region){
      [-989,-88,5,7,1],[979,279,5,7,1],[139,941,9,6,1],[-865,915,4,6,0]
    ])for(let i=0;i<n;i++)for(let j=0;j<m;j++){
      if(rnd()<.25)continue
-     const x=cx+(i-n/2+.5)*79,z=cz+(j-m/2+.5)*58
+     const x=cx+(i-n/2+.5)*79+21*(rnd()-.5),z=cz+(j-m/2+.5)*58+17*(rnd()-.5)
      if(Math.abs(x)<375&&Math.abs(z)<528||Math.abs(z-333)<39||Math.abs(z+344)<39)continue
-     block(x,z,-.48,tall?14+Math.round(rnd()*15)*3.1:7+12*rnd(),34+22*rnd(),tall?14+8*rnd():22+12*rnd())
+     block(x,z,-.48,tall?14+Math.round(rnd()*18)*3.1:6+15*rnd(),34+22*rnd(),tall?14+8*rnd():22+12*rnd())
      if(Math.abs(x)<702&&Math.abs(z)<694){
        k.road([[x-31,z+22],[x+49,z+22]],6.8,'#80817a',.023)
        for(let l=-2;l<=2;l++)k.tree(x+l*12+rnd()*3,z-22,5+5*rnd(),rnd()<.3?'pine':'leaf')
      }
    }
+   fringe(k,rnd,[
+    [-21,-475,333,52,927],[-375,-418,145,38,311],[302,-517,169,44,453],
+    [103,-751,241,92,836],[-799,-242,62,384,754],[-592,-532,129,57,478],
+    [379,600,319,87,713],[-283,622,327,76,659],[620,226,83,100,258],
+    [-406,-258,119,38,305],[-520,296,49,205,296],[790,-102,72,322,541]
+   ],(x,z)=>Math.abs(z+344)>20&&Math.abs(z-335)>19&&Math.abs(x+217)>12&&Math.abs(x-223)>15)
  }
  finish()
 }

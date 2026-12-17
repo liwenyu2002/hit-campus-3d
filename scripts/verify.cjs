@@ -36,6 +36,7 @@ for (let i = 0; i < 4; i++) {
     assert.deepEqual([...choices.matchAll(/option value="(\w+)"/g)].map(m=>m[1]),campusIds)
     for(const id of ['world','tabs','radar','query','views','light','campusChoice'])
       assert.equal(app.split('id="'+id+'"').length,2,'one shared '+id)
+    for(const plant of require('../src/data/canopy.json'))assert(app.includes(plant.src))
     assert(app.includes('window.roomMaterials=') && app.includes('window.siteMaterials='))
     assert(!app.includes('id="tour52"') && !app.includes('area52'))
     assert(app.includes('rise29') && app.includes('sink29'))
@@ -501,18 +502,29 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
  const town={exports:{}}
  new Function('module','exports',source)(town,town.exports)
  const {build,S,riverBed,lakeBed,spatial,separateFinishes}=town.exports
- const grid=spatial(),stops=[],noop=()=>{}
+ const grid=spatial(),stops=[],lakes=[],noop=()=>{}
  const h=(x,z)=>riverBed(x,z)+lakeBed(x/S,z/S)
  build({
-  h,box:noop,cyl:noop,beam:noop,ball:noop,tree:noop,mesh:noop,road:noop,lamp:noop,windows:noop,sign:noop,
+  h,box:noop,cyl:noop,beam:noop,ball:noop,tree:noop,
+  mesh:obj=>{if(obj.name==='大学城 · 湖面')lakes.push(obj)},road:noop,lamp:noop,windows:noop,sign:noop,
   block:(x,z,w,d,b,t,a=0)=>grid.add(x,z,w,d,b,t,a,false),
   floor:(x,z,w,d,y,a=0)=>grid.add(x,z,w,d,y,y,a,true),
   stop:(name,eye,target)=>{
    assert([...eye,...target].every(Number.isFinite),name)
    assert(!grid.blocked(...eye),name)
+   if(name==='清华 · 信息大楼'||name==='北大 · 镜湖'){
+    const [x,y,z]=eye
+    const base=grid.floor(x,z,y-1.7,h(x,z))
+    assert(Math.abs(y-base-1.7)<.08,'Camera must stand on the deck at '+name)
+   }
    stops.push(name)
   }
  })
+ assert.equal(lakes.length,2)
+ for(const pool of lakes){
+  const {x,y,z}=pool.position
+  assert(h(x,z)<y && y<0 && pool.material.normalMap)
+ }
  assert.deepEqual(stops,JSON.parse(read('src/data/site-stops.json')).sz.slice(23))
  function walk(name,path){
   let y

@@ -44,7 +44,7 @@ function law(k){
     }
   }
   for(const x of [-25,-12,12,25])f.post(x,11,11.62,.21,iron)
-  f.sign('P E K I N G   U N I V E R S I T Y    /    S C H O O L   O F   T R A N S N A T I O N A L   L A W',0,4.03,12.95,21.2,.3,iron)
+  f.sign('P E K I N G   U N I V E R S I T Y    /    S C H O O L   O F   T R A N S N A T I O N A L   L A W',0,3.96,12.95,21.2,.34,iron)
 }
 
 export function peking(k){
@@ -64,7 +64,23 @@ export function peking(k){
   // Fitness centre at the head of the lake, carried on pilotis at the water.
   const gym=frame(k,890,224,22)
   wing(gym,0,0,42,37,3,'blue','健身中心',3.65,4.32)
-  for(const s of [-1,1])for(let i=-2;i<=2;i++)gym.post(i*9,16*s,5.9,.37,chalk,-2.16)
+  gym.box(0,3.57,0,42.66,.47,37.66,'#858983',4)
+  gym.part(0,1.11,-5.7,30,4.52,18,'#616762',4)
+  gym.part(-1,-.612,9.43,36,2.18,12.4,'#615d53',4)
+  gym.pave(-1,9.46,36.4,12.71,'#a8a195',.55)
+  for(const s of [-1,1]){
+    gym.part(18.9*s,.112,5.4,3.8,1.23,18.3,'#838079',4)
+    for(let i=0;i<5;i++)gym.box(19.2*s,1.15,-3.3+3.1*i,2.75,.91,2.82,'#425536',5)
+  }
+  for(const s of [-1,1]){
+    gym.box(0,3.11,16*s,41.57,.61,1.25,'#868983',4)
+    for(let i=-2;i<=2;i++){
+      gym.post(i*9,16*s,5.2,.46,'#c9cac4',-2.16)
+      gym.part(i*9,-.72,16*s,1.46,2.8,1.46,'#606860',4)
+      gym.box(i*9,.74,16*s,1.55,.18,1.55,'#93958f',4)
+      gym.box(i*9,2.72,16*s,1.24,.43,1.31,'#aaa9a1',4)
+    }
+  }
   field(k,1019,259,1069,277,'北京大学',red)
   for(const path of [
     [[644,185],[674,174],[800,120],[976,192],[977,329],[936,329],[853,298],[769,268],[671,267]],

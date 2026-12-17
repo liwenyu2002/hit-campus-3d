@@ -4,7 +4,7 @@ import {circle} from './animal.js'
 // masses behind it. Distances are relative to the centre of the public footprint.
 export function hall(k) {
   const w = 145, half = w / 2, front = 56.5, split = 2
-  const wall = '#e5e9eb', trim = '#f6f7f5', joint = '#bbc5ca'
+  const wall = '#d7dcde', trim = '#e9ebe9', joint = '#acb5bb'
   const plinth = '#8d999f', rail = '#88979f', basalt = '#384750', steel = '#23343e'
   const blue = '#194b80', glass = ['#486374', '#537184', '#405a6b', '#607f90']
   const pi = Math.PI
@@ -134,7 +134,11 @@ export function hall(k) {
     k.windows(dir*(half+.07),17.57,(split+facade)/2,50,2.25,20,1,dir*pi/2,glass[2],.64,.72)
     for (const x of [-21,-13,-5,9,17,21]) {
       flank(x,7.88,.059,1.99,13.85,.098,basalt)
-      for (let j=0;j<3;j++) flank(x,3.06+j*4.74,.139,1.8,3.03,.099,glass[j])
+      for (let j=0;j<3;j++){
+        const y=3.06+j*4.74
+        flank.glass(x,y,1.81,3.17,1,glass[j])
+        flank(x,y-1.6,.193,1.97,.115,.39,rail)
+      }
     }
   }
   // Deep paired slots, a continuous clerestory and the small secondary canopy.
@@ -149,7 +153,7 @@ export function hall(k) {
     const slots=[]
     for (const center of [21.35,30.15,38.95,47.75,56.55,65.35]) {
       if (d<0 && center===47.75) slots.push([d*center,7.66])
-      else for(const delta of [-1.76,1.76]) slots.push([d*center+delta,1.86])
+      else for(const delta of [-1.76,1.76]) slots.push([d*center+delta,2.073])
     }
     let cursor=d<0?-half:16
     for (const [x,span] of slots.sort((a,b)=>a[0]-b[0])) {
@@ -158,8 +162,8 @@ export function hall(k) {
       f(x,7.99,-.163,span,13.82,.072,basalt)
       for (let i=0;i<3;i++) {
         const y=3.12+i*4.78
-        f(x,y,-.101,span-.13,3.14,.063,glass[(i+(x>0?1:0))%4])
-        f(x,y+.78,-.056,span-.08,.078,.056,steel)
+        k.windows(x,y,front-.071,span-.09,3.19,span>4?4:1,1,0,glass[(i+(x>0?1:0))%4],.966,.971)
+        f(x,y+.78,-.026,span-.08,.078,.056,steel)
         f(x,y-1.6,-.031,span,.113,.237,rail)
         if(span>4) for (let j=-1;j<=1;j++) f(x+j*1.91,y,-.06,.104,3.14,.07,steel)
       }

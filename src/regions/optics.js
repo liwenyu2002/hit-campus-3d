@@ -15,7 +15,7 @@ export function sunlight(renderer,scene,main,small){
  #if NUM_DIR_LIGHT_SHADOWS == 2 && UNROLLED_LOOP_INDEX == 0
   if (receiveShadow && directLight.visible) {
     vec2 edge=abs(vDirectionalShadowCoord[1].xy-.5);
-    float closeShadow=(1.-smoothstep(42.,79.,length(geometryPosition)))*(1.-smoothstep(.387,.492,max(edge.x,edge.y)));
+    float closeShadow=(1.-smoothstep(248.,330.,length(geometryPosition)))*(1.-smoothstep(.387,.492,max(edge.x,edge.y)));
     float vis=1.;
     if(closeShadow<1.)
       vis=getShadow(directionalShadowMap[0],directionalLightShadow.shadowMapSize,directionalLightShadow.shadowIntensity,directionalLightShadow.shadowBias,directionalLightShadow.shadowRadius,vDirectionalShadowCoord[0]);
@@ -40,8 +40,10 @@ export function sunlight(renderer,scene,main,small){
  map.autoUpdate=false
  fine.castShadow=true
  const p=new T.Vector3(),last=new T.Vector3(Infinity,0,0)
- return camera=>{
-  camera.getWorldDirection(p).multiplyScalar(13).add(camera.position)
+ return (camera,distance)=>{
+  // Aim the high resolution shadow at the subject on long lake views.
+  const offset=Math.min(218,Math.max(13,distance-18))
+  camera.getWorldDirection(p).multiplyScalar(offset).add(camera.position)
   if(last.distanceToSquared(p)<95&&!main.shadow.needsUpdate)return
   dir.copy(main.position).sub(main.target.position).normalize()
   axis.set(0,1,0).cross(dir).normalize()
@@ -108,7 +110,7 @@ export function contactPass(renderer,small){
      vec3 a=pointAt(st+dx)-p,b=p-pointAt(st-dx);
      vec3 c=pointAt(st+dy)-p,d=p-pointAt(st-dy);
      vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d)+vec3(0.,0.,1.e-12));
-     float radius=clamp(.53+.024*dist,.53,3.7);
+     float radius=clamp(.58+.018*dist,.58,2.82);
      float seed=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
      float angle=6.283185*seed;
      vec2 v=vec2(cos(angle),sin(angle));
@@ -122,7 +124,7 @@ export function contactPass(renderer,small){
       occ+=max(vn-.075,0.)*(1.-smoothstep(.0,radius,len));
       v=mat2(-.737369,.67549,-.67549,-.737369)*v;
      }
-     rgb*=1.-vec3(.713,.683,.645)*min(.872,occ*.356)*(1.-smoothstep(78.,325.,dist));
+     rgb*=1.-vec3(.713,.683,.645)*min(.868,occ*.411)*(1.-smoothstep(129.,325.,dist));
     }
     // Preserve the whites of the porticos and the cool fill under their eaves.
     float l=dot(rgb,vec3(.2126,.7152,.0722));
@@ -163,48 +165,72 @@ export function contactPass(renderer,small){
  return draw
 }
 
-// The two waters are level, with the model's local Y as the waterline.
-// Reflect only nearby banks, and use the light-weight original normal-map
-// shader alone for distant views and on devices without enough GPU memory.
+// The campus lakes and river may be at different elevations. Render the
+// nearest visible plane, sharing one color target across all bodies of water.
 export function reflection(renderer,scene,small){
- if(small)return
- const mesh=scene.getObjectByName('日月湖 • 水面')||scene.getObjectByName('大沙河 · 水面')
- if(!mesh)return
- const water=mesh.material,previous=water.onBeforeCompile,geometry=mesh.geometry
- const h=geometry.attributes.position.getY(0)
- const target=new T.WebGLRenderTarget(768,432,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType})
+ const surfaces=[]
+ scene.traverse(m=>{
+  if(m.name==='日月湖 • 水面'||m.name==='大沙河 · 水面'||m.name==='大学城 · 湖面')surfaces.push(m)
+ })
+ if(!surfaces.length)return
+ const target=new T.WebGLRenderTarget(small?384:960,small?240:576,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType})
  const mirror=new T.PerspectiveCamera(),plane=new T.Plane(),q=new T.Vector4(),c=new T.Vector4()
  const cameraDirection=new T.Vector3(),clip=new T.Matrix4(),frustum=new T.Frustum()
- const uniforms={shoreline:{value:target.texture},mirrorPV:{value:clip},waterBlend:{value:0}}
- water.onBeforeCompile=function(shader,renderer){
-  previous.call(this,shader,renderer)
-  Object.assign(shader.uniforms,uniforms)
-  shader.vertexShader='uniform mat4 mirrorPV;varying vec4 shoreUV;\n'+shader.vertexShader.replace('#include <project_vertex>',`
-    #include <project_vertex>
-    shoreUV=mirrorPV*modelMatrix*vec4(transformed,1.);
-  `)
-  shader.fragmentShader='uniform sampler2D shoreline;uniform float waterBlend;varying vec4 shoreUV;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-   if(waterBlend>0. && shoreUV.w>.05){
-    vec2 st=shoreUV.xy/shoreUV.w*.5+.5;
-    vec2 margin=min(st,1.-st);
-    float fade=smoothstep(.0,.046,min(margin.x,margin.y));
-    vec2 wave=(normal-nonPerturbedNormal).xy*vec2(.051,.114);
-    wave.y+=.00135*sin(shoreUV.x*3.7+sin(shoreUV.y*5.2));
-    float angle=1.-max(0.,dot(normal,normalize(vViewPosition)));
-    vec3 coast=texture2D(shoreline,st+wave).rgb;
-    outgoingLight=mix(outgoingLight,coast*vec3(.83,.925,.978),fade*waterBlend*(.245+.51*angle*angle));
-   }
-   #include <opaque_fragment>
-  `)
- }
- water.customProgramCacheKey=()=>mesh.name
- water.addEventListener('dispose',()=>target.dispose())
- return (camera,distance)=>{
-  uniforms.waterBlend.value=0
-  if(distance>245||camera.position.y<h+.13||camera.position.y>h+116)return
+ const planes=surfaces.map(mesh=>{
+  const water=mesh.material,previous=water.onBeforeCompile
+  const h=mesh.position.y+mesh.geometry.attributes.position.getY(0)
+  const uniforms={shoreline:{value:target.texture},mirrorPV:{value:clip},waterBlend:{value:0}}
+  water.onBeforeCompile=function(shader,renderer){
+   previous.call(this,shader,renderer)
+   Object.assign(shader.uniforms,uniforms)
+   shader.vertexShader='uniform mat4 mirrorPV;varying vec4 shoreUV;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+     #include <project_vertex>
+     shoreUV=mirrorPV*modelMatrix*vec4(transformed,1.);
+   `)
+   shader.fragmentShader='uniform sampler2D shoreline;uniform float waterBlend;varying vec4 shoreUV;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    if(waterBlend>0. && shoreUV.w>.05){
+     vec2 st=shoreUV.xy/shoreUV.w*.5+.5;
+     vec2 margin=min(st,1.-st);
+     float fade=smoothstep(.0,.016,min(margin.x,margin.y));
+     vec2 wave=(normal-nonPerturbedNormal).xy*vec2(.029,.063);
+     // Secondary capillary waves in surface space, not screen coordinates.
+     vec2 uv=mat2(1.61,.71,-.71,1.61)*vNormalMapUv;
+     vec2 high=texture2D(normalMap,uv).rg-.5;
+     wave+=high*vec2(.009,.015);
+     wave.y+=.00051*sin(uv.y*63.1+sin(uv.x*21.2)+sin(uv.x*7.7));
+     float angle=1.-max(0.,dot(normal,normalize(vViewPosition)));
+     vec3 coast=texture2D(shoreline,st+wave).rgb;
+     outgoingLight=mix(outgoingLight,coast*vec3(.83,.925,.978),fade*waterBlend*(.26+.58*angle*angle));
+    }
+    #include <opaque_fragment>
+   `)
+  }
+  water.customProgramCacheKey=()=>mesh.name
+  return {mesh,uniforms,h}
+ })
+ surfaces[0].material.addEventListener('dispose',()=>target.dispose())
+ return (camera,bankDistance)=>{
   camera.updateMatrixWorld()
-  if(!frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)).intersectsObject(mesh))return
+  frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  let chosen,distance=245
+  const p=camera.position
+  for(const entry of planes){
+   const {mesh,h,uniforms}=entry
+   uniforms.waterBlend.value=0
+   if(p.y<h+.13||p.y>h+116)continue
+   const d=mesh.name==='大学城 · 湖面'?Math.hypot(p.x-mesh.position.x,p.z-mesh.position.z):bankDistance
+   if(d<distance&&frustum.intersectsObject(mesh)){chosen=entry;distance=d}
+  }
+  if(!chosen)return
+  const {h,uniforms}=chosen
   mirror.copy(camera)
+  // Overscan both axes, including portrait screens, so the water never
+  // fades to the base material at the edges of the visible frame.
+  mirror.zoom*=.863
+  mirror.updateProjectionMatrix()
+  const side=small?464:1056,short=small?290:662
+  if(camera.aspect<1)target.setSize(short,side)
+  else target.setSize(side,short)
   mirror.position.y=2*h-camera.position.y
   mirror.up.set(0,1,0).applyQuaternion(camera.quaternion);mirror.up.y*=-1
   camera.getWorldDirection(cameraDirection);cameraDirection.y*=-1
@@ -219,12 +245,57 @@ export function reflection(renderer,scene,small){
   P.elements[2]=c.x;P.elements[6]=c.y;P.elements[10]=c.z+1;P.elements[14]=c.w
   mirror.projectionMatrixInverse.copy(P).invert()
   clip.multiplyMatrices(P,mirror.matrixWorldInverse)
-  mesh.visible=false
+  for(const m of surfaces)m.visible=false
   const prev=renderer.getRenderTarget()
   try{
    renderer.setRenderTarget(target)
    renderer.render(scene,mirror)
-  }finally{mesh.visible=true;renderer.setRenderTarget(prev)}
+  }finally{for(const m of surfaces)m.visible=true;renderer.setRenderTarget(prev)}
   uniforms.waterBlend.value=1-T.MathUtils.smoothstep(distance,135,245)
+ }
+}
+
+// A low-resolution reverse view catches trees and buildings in windows.
+// Keep it across frames and sample only near the horizon. Never use the
+// attachment as a shader input while the renderer is writing to it.
+export function windowView(renderer,scene,root,small){
+ const mat=root.userData.glass
+ if(!mat)return ()=>{}
+ const {capture,surroundings,reverseProjection}=mat.uniforms
+ const size=small?192:448
+ const target=new T.WebGLRenderTarget(size,size,{
+  generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter
+ })
+ mat.addEventListener('dispose',()=>target.dispose())
+ const probe=new T.PerspectiveCamera(136,1,.65,840)
+ const heading=new T.Vector3(),axis=new T.Vector3()
+ let lighting=-1
+ return (camera,mode,inside)=>{
+  capture.value=0
+  if(inside||camera.position.y>115)return
+  camera.getWorldDirection(heading)
+  if(heading.y<-.78||heading.y>.89)return
+  heading.y=0
+  heading.normalize()
+  if(mode!==lighting||axis.dot(heading)<.48||probe.position.distanceToSquared(camera.position)>2304){
+   lighting=mode
+   axis.copy(heading)
+   probe.position.copy(camera.position)
+   probe.lookAt(probe.position.clone().sub(axis))
+   probe.updateMatrixWorld()
+   reverseProjection.value.multiplyMatrices(probe.projectionMatrix,probe.matrixWorldInverse)
+   const prev=renderer.getRenderTarget()
+   surroundings.value=null
+   mat.uniformsNeedUpdate=true
+   try{
+    renderer.setRenderTarget(target)
+    renderer.render(scene,probe)
+   }finally{
+    renderer.setRenderTarget(prev)
+    surroundings.value=target.texture
+    mat.uniformsNeedUpdate=true
+   }
+  }
+  capture.value=.85
  }
 }

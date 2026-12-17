@@ -1,6 +1,6 @@
 # 哈尔滨工业大学三维校园漫游
 
-**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 234 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.13.0/HIT-Campus-3D.html)　[GitHub Release v1.13.0](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.13.0)　[游览指南](docs/如何游览.txt)
+**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 237 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.14.0/HIT-Campus-3D.html)　[GitHub Release v1.14.0](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.14.0)　[游览指南](docs/如何游览.txt)
 
 手机和电脑都可以直接打开网页版。离线游览时，将 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都在文件里，查看外部参考资料时需要联网。
 
@@ -14,6 +14,12 @@
 | [威海校区](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-0) | [日月湖与音乐广场](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-3) · [图书馆圆形中庭](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-17) · [金海滩](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-21) |
 | [深圳校区](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-0) | [H 栋主楼大厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-2) · [国际报告厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-13) · [大沙河畔](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-21) |
 | [哈尔滨松北 · 空间环境地面模拟装置](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-0) | [园区林荫道](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-3) · [北极光科普厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-6) · [园区沙盘](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-16) |
+
+## v1.14.0 湖岸与林荫 · 2026 年 12 月 17 日
+
+从[清华信息大楼](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-27)的亲水平台向对岸看，可以看清题字墙、内凹的玻璃连廊和窗格塔楼。切换到[北大镜湖](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-35)，沿平台走动，观察柱脚、岸石和楼体在水中的倒影。
+
+深圳、威海和松北共用分层树冠、窗面反射和局部阴影。[威海日月湖](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-3)调低了俯瞰高度，[松北实验楼](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-4)补了竖窗和侧立面细节。建筑尺寸、树种和远景仍含估绘。此次更新只涉及实时漫游，影片保留原剪辑。
 
 ## v1.13.0 深圳大学城 · 2026 年 12 月 17 日
 

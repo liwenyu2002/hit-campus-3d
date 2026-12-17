@@ -1,3 +1,4 @@
+import {woodlandBatches} from '../canopy.js'
 import * as T from 'three'
 import { riverAxis } from './water.js'
 
@@ -284,39 +285,11 @@ export function build(k) {
 // density field breaks the edges into fingers of woodland and grassy gaps.
 // Share one crown and bole geometry across independently culled stands.
 function woodland(k,free,rand) {
-  const pos=[],rgb=[],faces=[],matrix=new T.Matrix4(), tint=new T.Color()
-  function vertex(x,y,z,c) {
-    pos.push(x,y,z)
-    rgb.push(...c)
-  }
-  vertex(.08,1,-.09,[1.34,1.34,1.18])
-  const n=6
-  for(let i=0;i<n;i++) {
-    const a=2*Math.PI*i/n, r=.8+rand()*.31
-    vertex(r*Math.cos(a),.58+.18*rand(),r*Math.sin(a),[.79,.88,.81])
-    vertex(.74*r*Math.cos(a+.18),.32+.14*rand(),.74*r*Math.sin(a+.18),[.4,.51,.5])
-    const j=i*2+1,b=(i+1)%n*2+1
-    faces.push(0,b,j,j,b,b+1,j,b+1,j+1,j+1,b+1,13)
-  }
-  vertex(.03,.24,.02,[.27,.33,.31])
-  for(let i=0;i<3;i++) {
-    const a=i*2.0944
-    vertex(.035*Math.cos(a),-.13,.035*Math.sin(a),[.58,.29,.2])
-    vertex(.019*Math.cos(a),.37,.019*Math.sin(a),[.85,.49,.3])
-    const j=14+i*2,b=14+(i+1)%3*2
-    faces.push(j,j+1,b,b,j+1,b+1)
-  }
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
-  geo.setIndex(faces)
-  geo.computeVertexNormals()
-  const material=new T.MeshLambertMaterial({vertexColors:true})
-  const cells=new Map()
+  const rows=[]
   // Bounds in visitor-map units. Coarser northern and southern ridgelines;
   // smaller trees on the slopes between the park and the historic precinct.
   for(const [x0,z0,x1,z1,step,density] of [
-    [34,48,1116,121,7.9,.87], [388,121,614,167,8.1,.68],
+    [31,45,1118,145,5.9,.98], [388,121,614,167,8.1,.68],
     [33,401,147,563,7.8,.4], [345,528,515,624,6.1,.42],
     [667,426,851,613,6.8,.72], [856,447,1114,680,9.5,.45],
     [43,848,1102,913,10,.64], [44,608,333,830,9,.48],
@@ -327,32 +300,20 @@ function woodland(k,free,rand) {
       if(u>1114||v>914||(Math.abs(u-911)<54&&Math.abs(v-549)<64)) continue
       const x=u*scale,z=v*scale
       const field=.21*Math.sin(u*.081+v*.036)+.19*Math.sin(v*.12-u*.055)+.09*Math.cos(v*.21+u*.16)
-      if(rand()>density+field||Math.abs(z-riverAxis(x))<54||!free(x,z,7,5)) continue
-      const h=step*(.96+.86*rand()),r=h*(.43+.22*rand())
+      const edge=v<150?Math.max(0,(v-88-22*Math.sin(.061*u)-11*Math.cos(.092*u))*.029):0
+      if(rand()>density+field-edge||Math.abs(z-riverAxis(x))<54||!free(x,z,7,5)) continue
+      const h=9+10.7*rand(),r=h*(.43+.22*rand())
       if(v<173&&v>104+13*Math.sin(.056*u)+9*rand()||v>390&&v<690&&u>340&&u<855){
-        k.tree(x,z,h*.83,rand()<.07?'palm':'leaf')
+        k.tree(x,z,Math.min(14,h*.74),rand()<.07?'palm':'leaf')
         continue
       }
-      const cell=Math.floor(x/450)+16*Math.floor(z/420)
-      if(!cells.has(cell)) cells.set(cell,[])
-      const group=cells.get(cell),ground=k.h(x,z)
-      group.push([x,ground,z,r,h,field])
-      // Offset the silhouette with a shorter companion crown, sharing one batch.
-      if(rand()<.74)group.push([x+r*(rand()-.5),ground,z+r*.53,r*.77,h*(.58+rand()*.28),field])
+      const y=k.h(x,z),noise=rand()
+      const matrix=new T.Matrix4().makeRotationY(rand()*6.28)
+        .scale(new T.Vector3(r*2.35,h,r*(2.2+rand()*.63))).setPosition(x,y-h*.13,z)
+      const tint=new T.Color(.69+.34*noise,.89+noise*.1,1.09-.13*noise).multiplyScalar(.79+rand()*.28+field*.18)
+      rows.push({x,z,matrix,tint})
+      k.block(x,z,.4,.4,y-1,y+h*.32)
     }
   }
-  const hues=[0x426b41,0x577d42,0x426939,0x567d50,0x658842,0x457647]
-  const size=new T.Vector3()
-  for(const group of cells.values()) {
-    const mesh=new T.InstancedMesh(geo,material,group.length)
-    mesh.name='大学城 · 远山常绿林'
-    group.forEach(([x,y,z,r,h,f],i)=>{
-      matrix.makeRotationY(rand()*6.28).scale(size.set(r,h,r*(.79+rand()*.38))).setPosition(x,y,z)
-      mesh.setMatrixAt(i,matrix)
-      mesh.setColorAt(i,tint.set(hues[Math.floor(rand()*hues.length)]).multiplyScalar(.85+rand()*.3+f*.23))
-      k.block(x,z,.4,.4,y-1,y+h*.32)
-    })
-    mesh.computeBoundingSphere()
-    k.mesh(mesh)
-  }
+  woodlandBatches(mesh=>k.mesh(mesh),rows,0,true)
 }

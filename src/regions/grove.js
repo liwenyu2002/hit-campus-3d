@@ -1,3 +1,4 @@
+import {woodlandBatches} from './canopy.js'
 import * as T from 'three'
 
 const V = T.Vector3, tau = 2 * Math.PI
@@ -24,11 +25,8 @@ function texture(ctx) {
 function spray(type, region) {
   const ctx = paper(512, 512), rand = random(4318)
   const pine = type === 'pine', palm = type === 'palm'
-  const palette = palm ? ['#315b3c','#4f7c42','#729347','#83a04b','#b2b65d'] :
-    pine ? ['#244537','#325840','#416b4c','#5e8154','#809660'] :
-    region === 'sz' ? ['#234930','#386439','#4d783e','#739449','#a6b658'] :
-    region === 'wh' ? ['#334f33','#4d693c','#648447','#86a14b','#b3bc62'] :
-      ['#354f32','#496735','#618338','#86a346','#b9be57']
+  const palette = palm ? ['#31543a','#42683a','#60803b','#739049','#9ba655'] :
+    ['#244537','#325840','#416b4c','#5e8154','#809660']
   const pen = (x, y, mx, my, ex, ey, w, color) => {
     ctx.beginPath()
     ctx.moveTo(x, y)
@@ -83,28 +81,6 @@ function spray(type, region) {
               y - dy * .66 + rand() * 16, 1.3 + rand(), palette[Math.floor(light + rand() * 2.37)])
           }
         }
-        continue
-      }
-      for (let j = 0; j < 31; j++) {
-        const a = rand() * tau, d = rand() ** .65 * 37
-        const px = x + d * Math.cos(a), py = y + d * Math.sin(a) * .85
-        const l = 12 + rand() * 15, w = l * (.24 + rand() * .17)
-        const angle = a + (rand() - .5) * 1.34
-        const dx = Math.cos(angle), dy = Math.sin(angle)
-        const mx = px + l * dx * .48, my = py + l * dy * .48
-        const ex = px + l * dx, ey = py + l * dy
-        if (Math.min(px, ex, py, ey) < 7 || Math.max(px, ex, py, ey) > 505) continue
-        ctx.fillStyle = palette[Math.floor(light + rand() * 2.48)]
-        ctx.beginPath()
-        ctx.moveTo(px, py)
-        ctx.quadraticCurveTo(mx + w * dy, my - w * dx, ex, ey)
-        ctx.quadraticCurveTo(mx - w * dy, my + w * dx, px, py)
-        ctx.fill()
-        ctx.fillStyle = '#d7e99d45'
-        ctx.beginPath()
-        ctx.moveTo(px, py)
-        ctx.quadraticCurveTo(mx + w * dy, my - w * dx, ex, ey)
-        ctx.fill()
       }
     }
   }
@@ -246,8 +222,8 @@ function specimen(type, region) {
   }
 
   if (palm) {
-    for (let j = 0; j < 16; ++j) {
-      const f = j / 15
+    for (let j = 0; j < 20; ++j) {
+      const f = j / 19
       fan(neck, j * 2.4, (.29 - .2 * f ** 2) * (.87 + rand() * .23),
         -.182 + .39 * f, .137 - .108 * f, .15 - .049 * f, (rand() - .56) * .78,
         .73 + .5 * f, 5)
@@ -257,18 +233,6 @@ function specimen(type, region) {
       const f = i / 28, r = (.206 - .17 * f) * (.89 + rand() * .24)
       fan(new V(0, lower + f * .651, 0), i * 2.4, r, .018 + f * .155, -.017 + rand() * .033,
         r * 1.37 + .058, (rand() - .6) * .69, .86 + .28 * f, 2)
-    }
-  } else {
-    for (let i = 0; i < 6; ++i) {
-      const a = i * 2.4, f = i / 6, y = lower + f * .205
-      const fork = radial(a, .096, y + .131)
-      const tip = radial(a + .19, .186, y + .229)
-      loft(wood, [[new V(0, y, 0), .009, grey(.81)], [fork, .006, grey(.63)], [tip, .001, grey(.63)]], 4)
-      fan(fork, a, .278 - f * .056, .052 + f * .13, .058,
-        .348, (rand() - .52) * 1.02, .87 + .21 * f, 2)
-      fan(fork, a - .78, .224, .217, .045, .34, -.85 + rand() * .38, .98, 2)
-      fan(fork, a + .63, .155, .325, .034, .334, .67 + rand() * .32, 1 + .21 * rand(), 2)
-      fan(new V(0, .624, 0), a, .197, .31 + .051 * rand(), .074, .304, (rand() - .5) * .94, 1.24, 2)
     }
   }
   return [wood.geometry(), leaves.geometry()]
@@ -378,7 +342,7 @@ function shadows(root, ground, rows, type) {
     }
     xyz.needsUpdate=true
     g.computeBoundingSphere()
-    mat.opacity=[.58,.51,.158,.42][n]
+    mat.opacity=[.58,.51,.158,.42][n]*(type==='leaf'?.63:1)
   }
   root.add(mesh)
 }
@@ -412,10 +376,10 @@ function batches(root, rows, models) {
 
 export function plant(k, root, trees, lamps, region) {
   const ground = root.userData.surface || ((x, z) => k.h(x, z))
-  const groups = {leaf: [], pine: [], palm: []}
+  const groups = {leaf: [], pine: [], palm: [], herb: []}
   for (const [x, z, h = 8, kind = 'leaf'] of trees) {
     if (!(h > 0) || !Number.isFinite(x + z + h)) continue
-    const type = kind === 'palm' || kind === 'pine' ? kind : 'leaf'
+    const type = kind === 'palm' || kind === 'pine' || kind === 'herb' ? kind : 'leaf'
     const seed = Math.imul(Math.round(x * 100), 73856093) ^ Math.imul(Math.round(z * 100), 19349663)
     const rand = random(seed)
     const scale = type !== 'leaf' ? 1 : region === 'sim' ? .74 : region === 'sz' ? 1.07 : .93
@@ -431,6 +395,24 @@ export function plant(k, root, trees, lamps, region) {
   let trunk
   for (const [type, rows] of Object.entries(groups)) {
     if (!rows.length) continue
+    if (type === 'leaf' || type === 'herb') {
+      const add=mesh=>root.add(mesh)
+      if(type==='herb') woodlandBatches(add,rows,2)
+      else {
+        const small=[],broad=[]
+        for(const row of rows){
+          const mix=Math.sin(row.z*13.4+row.x*26.7)
+          if(mix>(region==='sz'?.55:-.04)){
+            row.matrix.scale(new V(1.23,1,1.08))
+            small.push(row)
+          }else broad.push(row)
+        }
+        woodlandBatches(add,broad,0)
+        woodlandBatches(add,small,1)
+        shadows(root,ground,rows,type)
+      }
+      continue
+    }
     const [stem, crown] = specimen(type, region)
     if (!trunk || type === 'palm') {
       trunk = new T.MeshLambertMaterial({vertexColors: true, map: bark(type === 'palm')})

@@ -44,12 +44,18 @@ async function verify(i,mobile){
  const encoded=await test.raw('html1')
  const pack=JSON.parse(await test.raw('regionalFinishes'))
  assert.equal(pack.tiles.length,6)
+ assert.equal(pack.canopy.length,3)
+ for(const {src,relief,width} of pack.canopy){
+   assert(src.startsWith('data:image/webp;base64,') && width>0)
+   assert.equal(Buffer.from(relief,'base64').length,3*4*9*9)
+ }
  const rooms=JSON.parse(await test.raw('roomFinishes'))
  assert.deepEqual(rooms.map(x=>x.id),['oak_veneer_01','marble_01','terrazzo_tiles'])
  assert(urls.every(url=>/^\.\/a\/(html1|starter|regionalFinishes|roomFinishes)-/.test(url)))
  const region=require('node:zlib').gunzipSync(Buffer.from(encoded,'base64')).toString()
  assert(region.includes('const META=') && region.includes('id="tabs"') && !region.includes('tour52'))
  assert(!catalog.htmlRegions)
+ assert(!region.includes(pack.canopy[0].src),'Tree rasters must stay in the regional pack')
  // Export must still select the original district, with unmodified image ids.
  test.resetNetwork();test.page=0;test.enterNetwork(0,'')
  const full=JSON.parse(await test.raw('district'+i))
