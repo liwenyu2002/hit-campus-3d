@@ -288,11 +288,14 @@ export function outreach(k) {
     }
   }
   globe(k,z,y0)
-  k.box(0,y0+5.88,-7.72,7.86,1.43,.16,dark)
-  for (const x of [-3.61,3.61]) k.cyl(x,y0+6.84,-7.72,.026,.026,.94,gold)
-  k.sign('从太阳风到北极光',0,y0+6.09,-7.59,5.52,.62,0,ice)
-  k.sign('空间科学  ·  虚拟科普展',0,y0+5.52,-7.59,3.67,.33,0,cyan)
-  k.sign('展 厅 出 口',0,y0+5.88,-7.84,2.52,.51,Math.PI,ice)
-  k.stop('北极光科普厅',[.6,1.81,-1.47],[0,3.23,z],'北极光科普厅为漫游原创。沿地球仪两侧探索太阳风与极光的关系。')
+  // Suspend the sign above the leading edge of the rings. The full title
+  // stays below the header and map at both wide and portrait aspect ratios.
+  const signZ=-10.44
+  k.box(0,y0+6.25,signZ,6.46,1.12,.16,dark)
+  for(const x of [-2.91,2.91])k.cyl(x,y0+7.025,signZ,.026,.026,.54,gold)
+  k.sign('从太阳风到北极光',0,y0+6.425,signZ+.103,4.59,.499,0,ice)
+  k.sign('空间科学  ·  虚拟科普展',0,y0+5.955,signZ+.104,3.124,.28,0,cyan)
+  k.sign('展 厅 出 口',0,y0+6.21,signZ-.105,2.22,.454,Math.PI,ice)
+  k.stop('北极光科普厅',[.33,1.81,-.9],[0,3.71,z],'北极光科普厅为漫游原创。沿地球仪两侧探索太阳风与极光的关系。')
   k.stop('极夜光幕',[-4.5,1.82,-17.05],[1.5,2.98,-25.5],'这幅原创光幕展示极光的色彩。氧和氮受到高能粒子撞击，会发出不同颜色的光。')
 }
