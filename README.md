@@ -1,6 +1,6 @@
 # 哈尔滨工业大学三维校园漫游
 
-**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 237 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.16.0/HIT-Campus-3D.html)　[GitHub Release v1.16.0](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.16.0)　[游览指南](docs/如何游览.txt)
+**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 237 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.16.1/HIT-Campus-3D.html)　[GitHub Release v1.16.1](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.16.1)　[游览指南](docs/如何游览.txt)
 
 手机和电脑都可以直接打开网页版。离线游览时，将 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都在文件里，查看外部参考资料时需要联网。
 
@@ -15,9 +15,9 @@
 | [深圳校区](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-0) | [H 栋主楼大厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-2) · [国际报告厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-13) · [大沙河畔](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-21) |
 | [哈尔滨松北 · 空间环境地面模拟装置](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-0) | [园区林荫道](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-3) · [北极光科普厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-6) · [园区沙盘](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-16) |
 
-## v1.16.0 高斯泼溅 · 2026 年 12 月 17 日
+## v1.16.1 高斯泼溅 · 2026 年 12 月 17 日
 
-打开[主楼前](https://liwenyu2002.github.io/hit-campus-3d/?splat=1#walk-0-0-0)或[珍妮咖啡院门](https://liwenyu2002.github.io/hit-campus-3d/?splat=1#walk-0-232-0)，点左上角 **高斯泼溅**，也可按 **G** 原位切换。六张地图共用这个开关，切换时保留机位、光照和当前漫游。打开「性能」面板，选「显点」可观察[高斯点的形状和间距](https://liwenyu2002.github.io/hit-campus-3d/?splat=points#walk-0-0-0)。
+打开[主楼前](https://liwenyu2002.github.io/hit-campus-3d/?splat=1#walk-0-0-0)或[珍妮咖啡院门](https://liwenyu2002.github.io/hit-campus-3d/?splat=1#walk-0-232-0)，点左上角 **高斯泼溅**，也可按 **G** 原位切换。六张地图共用这个开关，切换时保留机位、光照和当前漫游。点选街景、室内或底部机位后，可以复制地址分享该机位和当前渲染模式。打开「性能」面板，选「显点」可观察[高斯点的形状和间距](https://liwenyu2002.github.io/hit-campus-3d/?splat=points#walk-0-0-0)。
 
 高斯点取自现有模型的可见表面，沿用模型的估绘和材质。没有用校园实拍多视角照片训练。点「保存视野 .splat」可导出当前视野的三维高斯点，文件不含天空、遮挡后的表面和其他机位。详见[生成方式与文件说明](docs/高斯泼溅.md)。
 

@@ -648,7 +648,7 @@ function closestEntry(it){
   if(dist<hit){id=j;hit=dist}
  }
  if(id<0)return false
- switchMode(1,id);return true
+ selectPreset(1,id);return true
 }
 
 function nearest(x,z,limit=75){
@@ -692,7 +692,7 @@ function walkBySite(it){
  if(closestEntry(it))return
  let [n,x,z,h,,,w]=it
  let custom=[{"逸夫楼旧址":144,"东力楼旧址":148,"主楼":0,"机械楼":15,"建筑与设计馆":16,"校庆景观":17,"西大直街校门":1,"电机楼":2,"校训石":3,"土木楼":5,"跨教化街暖廊":6,"神舟揽月广场":7,"图书馆":8,"哈工大星":9,"博物馆":13,"中俄联合校园":14,"一校区体育场":10,"风雨操场":11,"正心楼":18,"体育馆":19,"学苑楼":20,"学士楼":21,"彩虹暖廊":22,"A24 公寓":23,"A01 公寓":24,"游泳馆":25,"活动中心":26,"校部楼":27,"新技术楼":28,"教学综合实验楼":29,"诚意楼":89,"网信办 · 22 号楼":159,"781 家属楼 · 美食长廊":161,"快递服务中心":162,"综合楼":163},{"二校区主楼":0,"花园雕塑":1,"图书馆":4,"黄河路校门":5,"二校区体育场":2,"天香餐厅":3,"土木科研楼":7,"交通学院":8,"B08 公寓":9,"B04 公寓":10,"环境工程楼":11,"土木学院楼":12},{"航天馆":0,"马家沟河":1,"HIT 长廊":5,"科技创新大厦":4,"中心公园":2,"A20 公寓":6,"卧震苍穹广场":7,"快舟科普展区":46,"南苑餐厅":8,"和兴路校门":43,"A17 公寓":10,"2E 栋":34,"A21 公寓建设区":16,"先进技术研究院":41,"2A 栋":50}][active][n]
- if(custom!==undefined){switchMode(1,custom);return}
+ if(custom!==undefined){selectPreset(1,custom);return}
  let score=Infinity,choice,fl=nav[active].level
  // Sample facade approach directions for a supported location with a clear foreground.
  for(let j=0;j<40;j++){
@@ -8617,7 +8617,7 @@ function list29(skyList){
   const n=document.createElement('button')
   n.textContent=p[0]
   if(!airList&&p[2]>4&&stairAt(p[1],p[3],p[2]-1.71,active)){n.dataset.deck='1';n.title='廊内步行 · '+p[0]}
-  n.onclick=()=>skyList?airPreset29(i):preset(i,true)
+  n.onclick=()=>{if(skyList)airPreset29(i);else preset(i,true);markPreset(!skyList,i)}
   return n
  })
  const buttons=controls.slice()
@@ -8702,6 +8702,15 @@ function preset(i,immediate=false){
  if(controls.length!==close[active].length)list29(false)
  markPlace29(i)
  requestView([x,y,z,1,...tail],0)
+}
+// Publish explicit choices only. Internal waypoints (tour and shuttle)
+// keep their own route while the camera moves between them.
+function markPreset(walk,j){
+ markRoute((walk?'#walk-':'#view-')+active+'-'+j+'-'+period.value)
+}
+function selectPreset(walk,j=0){
+ switchMode(walk,j)
+ markPreset(walk,j)
 }
 function switchMode(m,i=0){
  if(!m)return airPreset29(i)
@@ -9129,7 +9138,7 @@ addEventListener('blur',()=>{pointers.clear();releaseGesture()})
 world.addEventListener('lostpointercapture',end)
 $('plus').onclick=()=>zoom(.8);$('minus').onclick=()=>zoom(1.25)
 $('spin').onclick=()=>{stop();$('flat').setAttribute('aria-pressed','false');requestView([...state.slice(0,5),0,76])}
-$('home').onclick=()=>regional?goSite(0):switchMode(0)
+$('home').onclick=()=>regional?goSite(0):selectPreset(0)
 $('labels').onclick=()=>{labels=!labels;dirty=true;$('labels').setAttribute('aria-pressed',labels)}
 $('flat').onclick=()=>{
  stop()
@@ -9156,10 +9165,7 @@ $('hideSheet').onclick=()=>{$('sheet').hidden=true}
 async function jump51(i,j){
  $('sheet').hidden=true
  if(active!==i)await pick(i)
- switchMode(1,firstIndoor51[i]+j)
- const link='#walk-'+i+'-'+(firstIndoor51[i]+j)+'-'+period.value
- if(window.localRoute28)window.localRoute28(link)
- else try{history.replaceState(null,'',link)}catch{}
+ if(active===i)selectPreset(1,firstIndoor51[i]+j)
 }
 function roomButton51(i,j,full=false){
  const r=stops51[i][j],b=document.createElement('button')
@@ -9339,7 +9345,7 @@ function browseGalleries(){
   rows.scrollTop=0
  }
  function galleries(){
- const jump=async(i,j)=>{sheet.hidden=true;if(active!==i)await pick(i);switchMode(1,j)}
+ const jump=async(i,j)=>{sheet.hidden=true;if(active!==i)await pick(i);if(active===i)selectPreset(1,j)}
  for(let i of orderedDistricts53()){
   let h=document.createElement('h3');h.textContent=META[i].title+(i===2?'　线位推估':'');rows.append(h)
   const order=[[61,62,63,64,59,60,35,6,39,38,36,45,43,48,34,31,32,33],[25,26,27,28,13,19,20,21,22,23],[11,12,13,14]][i]
@@ -9586,6 +9592,7 @@ async function deepLink(start,hash=location.hash){
  if(mood!=null)daylight(+mood)
  const landing=kind!=='tour'&&(kind==='walk'?close:views)[i][j]?[kind==='walk'?1:0,j]:null
  await pick(i,null,landing)
+ if(landing&&!regional&&active===i)markPreset(...landing)
  if(kind==='tour'&&active===i)setTour(0)
 }
 addEventListener('hashchange',()=>deepLink(false).catch(fail))
