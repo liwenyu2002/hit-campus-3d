@@ -81,7 +81,7 @@ module.exports = async function stream(store,inputs) {
       layout.bufferViews[image.bufferView].byteLength=bytes.length
       image.mimeType='image/webp'
     }
-    d.layout=zlib.gzipSync(encode(layout)).toString('base64')
+    d.layout=zlib.gzipSync(encode(layout),{level:9,memLevel:6}).toString('base64')
     d.stream=true
     store('core'+i,encode(d))
   }

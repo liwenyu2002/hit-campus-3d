@@ -138,28 +138,32 @@ export function contactPass(renderer,small){
  scene.add(quad)
  let target
  const size=new T.Vector2(),hdr=renderer.extensions.has('EXT_color_buffer_float')
- const draw=(world,eye,full,width,height)=>{
+ const draw=(world,eye,full,width,height,splats,moving,epoch)=>{
   renderer.getDrawingBufferSize(size)
-  if(!hdr||size.x*size.y>8700000||(small&&!full&&(!width||width>=size.x))){
+  const direct=!hdr||size.x*size.y>8700000||(small&&!full&&(!width||width>=size.x))
+  if(direct){
    if(target){target.dispose();target=null}
-   renderer.render(world,eye)
-   return
-  }
-  u.contact.value=full||!small?1:0
-  const w=width||size.x,h=height||size.y
-  if(!target){
-   target=new T.WebGLRenderTarget(w,h,{
-    type:T.HalfFloatType,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType),
+   if(!splats?.active){renderer.render(world,eye);return}
+  }else if(!target){
+   target=new T.WebGLRenderTarget(1,1,{
+    type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),
     samples:Math.min(small||size.x*size.y>3300000?2:4,renderer.capabilities.maxSamples)
    })
   }
-  target.setSize(w,h)
-  u.pic.value=target.texture;u.depthTex.value=target.depthTexture
+  const cloud=splats?.draw(world,eye,width||size.x,height||size.y,true,epoch,moving,target)
+  u.contact.value=full||!small?1:0
+  const w=cloud?.width||width||size.x,h=cloud?.height||height||size.y
+  const src=cloud||target
+  u.pic.value=src.texture;u.depthTex.value=src.depthTexture
   const f=Math.tan(eye.fov*Math.PI/360)
   u.pixel.value.set(1/w,1/h);u.lens.value.set(eye.near,eye.far,f*eye.aspect,f)
-  renderer.setRenderTarget(target)
-  try{renderer.render(world,eye)}finally{renderer.setRenderTarget(null)}
+  if(!cloud){
+   target.setSize(w,h)
+   renderer.setRenderTarget(target)
+   try{renderer.render(world,eye)}finally{renderer.setRenderTarget(null)}
+  }
   renderer.render(scene,camera)
+  if(cloud)u.pic.value=u.depthTex.value=null
  }
  draw.dispose=()=>{target?.dispose();quad.geometry.dispose();quad.material.dispose()}
  return draw

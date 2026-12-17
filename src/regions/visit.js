@@ -258,7 +258,7 @@ export function createRegion(code,renderer,small,env){
   }
   eye.toArray(state)
  }
- function render(state,full,w,h){
+ function render(state,full,w,h,splats,moving){
   eye.fromArray(state)
   camera.rotation.set(state[5]*D,state[4]*D,0,'YXZ')
   camera.aspect=innerWidth/innerHeight;camera.fov=state[6];camera.updateProjectionMatrix()
@@ -268,7 +268,7 @@ export function createRegion(code,renderer,small,env){
   focus(camera,focusRange)
   glass(camera,weather.value,indoor(index))
   if(reflect)reflect(camera,code==='wh'?Math.hypot(eye.x,eye.z-119):Math.abs(eye.z-riverAxis(eye.x)))
-  draw(scene,camera,full,w,h)
+  draw(scene,camera,full,w,h,splats,moving,code+weather.value)
  }
  function dispose(){
   draw.dispose()

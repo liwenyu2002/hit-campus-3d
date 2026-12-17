@@ -1,3 +1,4 @@
+import {gaussianMode} from './gaussians.js'
 import {prepareRooms} from './finishes.js'
 import {createRegion,prepareMaterials,sites,inside as siteRooms} from './regions/visit.js'
 import siteStops from './data/site-stops.json'
@@ -7594,7 +7595,7 @@ function resetStill23(){
 }
 function still23(now){
  const h=converged23,W=canvas.width,H=canvas.height
- if(h.disabled||h.pass>=h.total||now<h.readyAt||active<0||document.hidden||W*H>6250000||!W||!H||shooting||spin||move||pointers.size||renderer.getRenderTarget())return
+ if(splats.active||h.disabled||h.pass>=h.total||now<h.readyAt||active<0||document.hidden||W*H>6250000||!W||!H||shooting||spin||move||pointers.size||renderer.getRenderTarget())return
  if(!settle28())return
  if(h.pass===0){
   h.start=performance.now()
@@ -7636,12 +7637,21 @@ function still23(now){
 }
 
 function film(next23=null){
- if(mob||canvas.width*canvas.height>6250000){renderer.render(sky,cam);return}
- const w=canvas.width,h=canvas.height,t=Math.tan(cam.fov*D*.5)
- frameColor.setSize(w,h)
+ if(mob||canvas.width*canvas.height>6250000){
+  if(splats.active)presentMotion28(splatScene(canvas.width,canvas.height))
+  else renderer.render(sky,cam)
+  return
+ }
+ const src=splats.active?splatScene(canvas.width,canvas.height):frameColor
+ if(src===frameColor){
+  frameColor.setSize(canvas.width,canvas.height)
+  renderer.setRenderTarget(frameColor);renderer.render(sky,cam)
+ }
+ const {width:w,height:h}=src,t=Math.tan(cam.fov*D*.5)
+ softMaterial.uniforms.pic.value=composition.uniforms.colr.value=src.texture
+ composition.uniforms.zd.value=src.depthTexture
  composition.uniforms.lensShift27.value.set(cam.projectionMatrix.elements[8],cam.projectionMatrix.elements[9]);composition.uniforms.param.value.set(cam.near,cam.far,t*cam.aspect,t)
  composition.uniforms.pix.value.set(1/w,1/h)
- renderer.setRenderTarget(frameColor);renderer.render(sky,cam)
  bindAirLight(composition.uniforms,cam,sun.shadow,!isSoft28&&!perf28.shared)
  glareTarget.setSize(Math.ceil(w/4),Math.ceil(h/4));softMaterial.uniforms.unit.value.set(1./w,1./h)
  renderer.setRenderTarget(glareTarget);renderer.render(softScene,ac);renderer.setRenderTarget(null)
@@ -8263,8 +8273,24 @@ const perf28=(()=>{
 // Separate single-sample moving framebuffer. Full-resolution 4x MSAA and the
 // eight stationary samples keep their own attachments and are never resized by a drag.
 let motionRT28,miniTime28=0
+const splats=gaussianMode(renderer,mob||isSoft28,()=>{
+ resetStill23();dirty=true
+ if(!splats.active){
+  softMaterial.uniforms.pic.value=composition.uniforms.colr.value=frameColor.texture
+  composition.uniforms.zd.value=frameColor.depthTexture
+  quickMat28.uniforms.colr.value=null
+ }
+})
+function splatScene(w,h){
+ return splats.draw(sky,cam,w,h,false,active*4+period.value,perf28.moving,mob?null:frameColor)
+}
 function renderMotion28(q){
  const w=perf28.w,h=perf28.h
+ if(splats.active){
+  const frame=splatScene(w,h)
+  presentMotion28(frame)
+  return frame.triangles
+ }
  if(!motionRT28){
   motionRT28=new THREE.WebGLRenderTarget(w,h,{samples:0,depthBuffer:true,stencilBuffer:false,type:hdr27?THREE.HalfFloatType:THREE.UnsignedByteType})
   motionRT28.texture.colorSpace=frameColor.texture.colorSpace
@@ -8275,10 +8301,13 @@ function renderMotion28(q){
   renderer.setRenderTarget(motionRT28);renderer.render(sky,cam)
   count=renderer.info.render.triangles
  }finally{renderer.setRenderTarget(null)}
- const uni=quickMat28.uniforms
- uni.colr.value=motionRT28.texture;uni.pix.value.set(1/w,1/h)
- renderer.render(quick28,ac)
+ presentMotion28(motionRT28)
  return count
+}
+function presentMotion28({texture,width,height}){
+ const uni=quickMat28.uniforms
+ uni.colr.value=texture;uni.pix.value.set(1/width,1/height)
+ renderer.render(quick28,ac)
 }
 
 const quick28=new THREE.Scene()
@@ -9221,7 +9250,7 @@ function tourSite(j){
 function drawSite(input){
  terrainView(-1)
  const level=perf28.begin(input)
- regional.render(state,(!mob&&!level)||perf28.stat().setting==='full',perf28.w,perf28.h)
+ regional.render(state,(!mob&&!level)||perf28.stat().setting==='full',perf28.w,perf28.h,splats,perf28.moving)
  perf28.finish(renderer.info.render.triangles)
  updateAltitude29()
  regional.plan(inset,expanded,mapPointer)
@@ -9432,6 +9461,14 @@ addEventListener('keydown',e=>{
   return
  }
  if(e.ctrlKey||e.metaKey||e.altKey)return
+ if(e.code==='KeyG'&&$('sheet').hidden){
+  e.preventDefault()
+  if(!e.repeat){
+   splats.flip()
+   if(mouseLook||coast||document.body.classList.contains('silent'))walkNote(splats.active?'高斯泼溅':'常规模型')
+  }
+  return
+ }
  if(e.code==='KeyF'&&!e.repeat){e.preventDefault();toggleLook();return}
  if(e.code==='KeyH'&&!e.repeat){if(coast||mouseLook)unlockLook();else hideUI();return}
  if(e.key==='/'){e.preventDefault();panel(0);return}
@@ -9529,7 +9566,7 @@ bus.clearance=(x,y,z)=>{
  if(bridge&&y>bridge.bottom-.28&&y<bridge.top+.19)return false
  return nav[active].level(x,z)>0||nav[active].obstacle(x,z)<y-.2
 }
-window.campus={get site(){return regional},navigate:h=>deepLink(true,h).catch(fail),relief,bus,joined,linked:linked34,perf28,hdr27,domeActive27,converged23,neighborhood,setDistrict,advance,chooseFloor,groundAt,stairAt,levels,close,daylight,period,routes,follow,setTour,panorama,beginWalk,nav,nearest,walkBySite,pick,preset,mode:switchMode,paint:params=>{stop();state=params;draw()},draw,sky,cam,renderer,surface29,debug:()=>({active,mode,state,flying,airList,labels,which,model,move,shadowfocus,tour,high}),resetDetail}
+window.campus={splats,get site(){return regional},navigate:h=>deepLink(true,h).catch(fail),relief,bus,joined,linked:linked34,perf28,hdr27,domeActive27,converged23,neighborhood,setDistrict,advance,chooseFloor,groundAt,stairAt,levels,close,daylight,period,routes,follow,setTour,panorama,beginWalk,nav,nearest,walkBySite,pick,preset,mode:switchMode,paint:params=>{stop();state=params;draw()},draw,sky,cam,renderer,surface29,debug:()=>({active,mode,state,flying,airList,labels,which,model,move,shadowfocus,tour,high}),resetDetail}
 async function deepLink(start,hash=location.hash){
  const site=hash.match(/^#region-(wh|sz|sim)(?:-(\d{1,3}))?$/)
  if(site)return openSite(site[1],Number(site[2])||0)

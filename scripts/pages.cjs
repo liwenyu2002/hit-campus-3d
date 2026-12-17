@@ -68,11 +68,13 @@ function store(id, raw) {
     store('roomFinishes',Buffer.from(rooms))
     for (const chart of require('../src/data/air.json')) viewer=replaceOnce(viewer,chart.data,'')
     for (const map of require('../src/data/skylight.json')) viewer=replaceOnce(viewer,map,'')
-    raw=zlib.gzipSync(viewer,{level:9}).toString('base64')
+    // Smaller deflate blocks compress the mixed JS, GLSL and Chinese text better.
+    raw=zlib.gzipSync(viewer,{level:9,memLevel:6}).toString('base64')
   }
   const photo = /^[pcr]\d\d$/.test(id)
   const compressed = id.startsWith('html')
-  const data = photo || compressed ? Buffer.from(raw.toString(), 'base64') : zlib.gzipSync(raw, {level: 6})
+  const options = /^core[012]$/.test(id) ? {level:9,memLevel:9} : {level:6}
+  const data = photo || compressed ? Buffer.from(raw.toString(), 'base64') : zlib.gzipSync(raw, options)
   if (id === 'html0') {
     home = onlineHome(data)
     return

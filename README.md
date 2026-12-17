@@ -1,6 +1,6 @@
 # 哈尔滨工业大学三维校园漫游
 
-**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 237 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.15.1/HIT-Campus-3D.html)　[GitHub Release v1.15.1](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.15.1)　[游览指南](docs/如何游览.txt)
+**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 237 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.16.0/HIT-Campus-3D.html)　[GitHub Release v1.16.0](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.16.0)　[游览指南](docs/如何游览.txt)
 
 手机和电脑都可以直接打开网页版。离线游览时，将 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都在文件里，查看外部参考资料时需要联网。
 
@@ -14,6 +14,12 @@
 | [威海校区](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-0) | [日月湖与音乐广场](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-3) · [图书馆圆形中庭](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-17) · [金海滩](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-21) |
 | [深圳校区](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-0) | [H 栋主楼大厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-2) · [国际报告厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-13) · [大沙河畔](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-21) |
 | [哈尔滨松北 · 空间环境地面模拟装置](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-0) | [园区林荫道](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-3) · [北极光科普厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-6) · [园区沙盘](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-16) |
+
+## v1.16.0 高斯泼溅 · 2026 年 12 月 17 日
+
+打开[主楼前](https://liwenyu2002.github.io/hit-campus-3d/?splat=1#walk-0-0-0)或[珍妮咖啡院门](https://liwenyu2002.github.io/hit-campus-3d/?splat=1#walk-0-232-0)，点左上角 **高斯泼溅**，也可按 **G** 原位切换。六张地图共用这个开关，切换时保留机位、光照和当前漫游。打开「性能」面板，选「显点」可观察[高斯点的形状和间距](https://liwenyu2002.github.io/hit-campus-3d/?splat=points#walk-0-0-0)。
+
+高斯点取自现有模型的可见表面，沿用模型的估绘和材质。没有用校园实拍多视角照片训练。点「保存视野 .splat」可导出当前视野的三维高斯点，文件不含天空、遮挡后的表面和其他机位。详见[生成方式与文件说明](docs/高斯泼溅.md)。
 
 ## v1.15.1 校园围墙与瓦街的城市客厅 · 2026 年 12 月 17 日
 
@@ -80,6 +86,7 @@
 | 起飞与落地 | 空格上升，Shift 下降，松开悬停 |
 | 环视 | 拖动画面转向，滚轮调整视野。点画面或按 F 锁定鼠标，Esc 释放 |
 | 本部暖廊与机位 | 靠近可通行的暖廊入口按 V 换层，点小地图空地可直接落地 |
+| 高斯泼溅 | G 原位切换。开启后按 P 选择连续表面、显点或保存视野 |
 | 界面和光照 | H 隐藏界面。按 L 切换光照，P 查看性能。在本部按 B 切换街区 |
 
 **手机**　推荐直接打开[网页版](https://liwenyu2002.github.io/hit-campus-3d/)。左手推摇杆移动，右手滑动环视，用右侧箭头升降。可双指缩放，点省略号展开其他工具。部分手机的文件预览器无法运行网页脚本。在没有外网时，可将 [Mac 扫码工具](tools/手机扫码打开校园漫游.command) 与单文件版放在同一文件夹，通过可信的同一局域网访问。需 Python 3.9 或更新版本，按 Ctrl+C 结束。

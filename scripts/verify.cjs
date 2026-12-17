@@ -42,6 +42,8 @@ for (let i = 0; i < 4; i++) {
     assert(!app.includes('id="tour52"') && !app.includes('area52'))
     assert(app.includes('rise29') && app.includes('sink29'))
     assert(app.includes('ShiftLeft') && app.includes('Space'))
+    for (const control of ['splat','splatOptions','saveSplat']) assert.equal(app.split('id="'+control+'"').length,2)
+    assert(app.includes('KeyG') && app.includes('aria-keyshortcuts="G"'))
   }
 }
 for (const name of fs.readdirSync('resources/model').filter(n => n.endsWith('.js'))) {
@@ -153,7 +155,8 @@ const esbuild = require('esbuild')
 const checks = {}
 const compiled = esbuild.buildSync({
  stdin:{contents:`export * from './src/renewal46.js'; export * from './src/relief.js';export * from './src/gate42.js'
- export * from './src/shops42.js';export * from './src/arena42.js'; export * from './src/chunks48.js'`,resolveDir:process.cwd()},
+ export * from './src/shops42.js';export * from './src/arena42.js'; export * from './src/chunks48.js'
+ export {writeSplats} from './src/gaussians.js'`,resolveDir:process.cwd()},
  platform:'node',format:'cjs',external:['three'],bundle:true,write:false
 })
 require('node:vm').runInNewContext(compiled.outputFiles[0].text, {module:checks,require})
@@ -207,6 +210,29 @@ console.log('Verified the elevation and grade of both terrain grids.')
 // The front pass straddles a high-byte rollover on the slope. Even a smooth
 // CPU trajectory will bounce if the GPU filters the two bytes independently.
 const three = require('three')
+// Synthetic MRT readback. Retain the two end points across the 64-row strip
+// boundary and discard all empty cells between them.
+{
+ const packed=(a,b)=>three.DataUtils.toHalfFloat(a) | three.DataUtils.toHalfFloat(b)<<16
+ const cloud={width:2,height:65}
+ const renderer={readRenderTargetPixels(target,x,y,w,h,out,face,attachment){
+  assert.equal(target,cloud)
+  out.fill(0)
+  const j=y===0?0:4
+  if(!attachment){
+   new Float32Array(out.buffer).set([12.25,-1,y],j)
+   out[j+3]=packed(.5,1.5)
+  }else out.set([0x7fff,0,packed(1,0),packed(1,.97)],j)
+ }}
+ const data=Buffer.from(terrain.writeSplats(renderer,cloud))
+ assert.equal(data.length,64)
+ for(const i of [0,32]){
+  assert.deepEqual([0,4,8,12,16].map(k=>data.readFloatLE(i+k)),[12.25,-1,i*2,.5,.75])
+  assert(Math.abs(data.readFloatLE(i+20)-.075)<1e-7)
+  assert.deepEqual([...data.subarray(i+24,i+32)],[255,0,255,247,255,128,128,128])
+ }
+ console.log('Verified world coordinates, scales, colour, opacity and quaternion in the Gaussian export.')
+}
 const standard = three.ShaderLib.standard
 const heightMap = standard.uniforms.reliefGrid.value
 assert.equal(heightMap.minFilter,three.NearestFilter)
