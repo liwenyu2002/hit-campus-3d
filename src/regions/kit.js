@@ -2,6 +2,7 @@ import {separateFinishes} from './joints.js'
 import {architecture,classify} from './materials.js'
 import * as T from 'three'
 import {landscape} from './terrain.js'
+import {enclose} from '../perimeter.js'
 import {plant} from './grove.js'
 import {facade} from './facade.js'
 
@@ -9,8 +10,8 @@ import {facade} from './facade.js'
 // renderer, and the walk solver queries the smaller collision grid below.
 export function spatial(){
  const cells=new Map(),key=(x,z)=>Math.floor(x/16)+Math.floor(z/16)*65536
- function add(x,z,w,d,lo,hi,a,level){
-  const c=Math.cos(a),s=Math.sin(a),b={x,z,w:Math.abs(w)*.5,d:Math.abs(d)*.5,lo,hi,c,s,level}
+ function add(x,z,w,d,lo,hi,a,level,wall=false){
+  const c=Math.cos(a),s=Math.sin(a),b={x,z,w:Math.abs(w)*.5,d:Math.abs(d)*.5,lo,hi,c,s,level,wall}
   const rx=Math.abs(c)*b.w+Math.abs(s)*b.d+.5,rz=Math.abs(s)*b.w+Math.abs(c)*b.d+.5
   for(let i=Math.floor((x-rx)/16);i<=Math.floor((x+rx)/16);i++)
    for(let j=Math.floor((z-rz)/16);j<=Math.floor((z+rz)/16);j++){
@@ -103,7 +104,20 @@ export function buildKit(root,region,build){
  build(k)
  if(!bounds||!stops.length)throw Error('缺少场地或起始机位')
  const surface=root.userData.surface=landscape(k,root,bounds,color,roads,region,groundBlocks,trees)
+ enclose(T,root,region,surface,collisions)
+ // Keep stems off the coping. Check the actual sloped terrain, not sea level.
+ for(let j=trees.length-1;j>=0;j--){
+  const [x,z]=trees[j],hit=collisions.blocked(x,surface(x,z)+1.2,z,.29)
+  if(hit?.wall)trees.splice(j,1)
+ }
  for(const [x,z,height] of trees){const w=Math.min(.42,height*.025);k.block(x,z,w,w,surface(x,z),surface(x,z)+height*.48)}
+ const [name,x,z,a,b]={
+  wh:['南门西侧 · 威海围墙',-54,384,-9,376.5],
+  sz:['平山二路 · 深圳围墙',857,1297,885,1290],
+  sim:['智谷大街 · 松北围墙',226.51,-32.16,222.08,-63.2]
+ }[region]
+ k.stop(name,[x,surface(x,z)+1.73,z],[a,surface(a,b)+(region==='wh'?3.4:2.1),b],
+  '沿临街一侧可步行至校门。墙线参考公开地图，未拍到的墙段、材质和柱距为估计。')
  plant(k,root,trees,lamps,region)
  facade(k,root,windows,signs,region)
  separateFinishes(batches)

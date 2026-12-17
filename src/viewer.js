@@ -6,7 +6,10 @@ import sunDirections from './data/sun-directions.json'
 import {terrace57} from './terrace57.js'
 import {moon58} from './moon58.js'
 import {ramp57} from './ramp57.js'
-import {streetGuide} from './streetGuide.js'
+import {atParlour,parlour} from './parlour.js'
+import {enclose,boundaryPlan} from './perimeter.js'
+import {spatial} from './regions/kit.js'
+import {streetGuide,appendStreetViews} from './streetGuide.js'
 import {streetDetails,inscriptionFinish} from './streetscape.js'
 import {river57} from './river57.js'
 import {pathCorner55} from './pathCorner55.js'
@@ -195,6 +198,8 @@ stops51.forEach((rooms,i)=>close[i].push(...rooms.map(room=>room.slice(0,7))))
 const boardwalkView53=close[2].push(['落叶松林木栈道',80.1,1.77,-68.6,-123,-4,68],
  ['科学园桥头灯',96.5,1.71,-57.7,-115,6,68],['林间小道东口',19.4,1.73,-108.8,-127,-5,71],
  ['松林深处',28.6,1.77,-102.1,-126,4,69],['木道灯带',42.7,1.77,-90.8,-117,-10,69])-5
+// Append to preserve published room and boardwalk deep links.
+appendStreetViews(close)
 const roomAt51=(i,j)=>stops51[i]?.[j-firstIndoor51[i]]
 const currentList=()=>mode?close[active]:views[active]
 const shortAngle=x=>((x+180)%360+360)%360-180
@@ -580,6 +585,11 @@ const woodlandPlan54=boardwalkCurve53(THREE).getSpacedPoints(52)
 function mapPaths(q,ox,oz,unit,area=active){
  if(active<0)return
  q.save()
+ boundaryPlan(q,area,ox,oz,unit,Math.max(.85,unit*.38))
+ if(area===0&&unit>.32){
+  q.fillStyle='#cfa85f'
+  q.fillRect(ox+204*unit,oz+144*unit,21*unit,11*unit)
+ }
  if(area===2&&unit>.32){
   q.save();q.translate(ox,oz);q.scale(unit,unit);q.lineCap=q.lineJoin='round'
   q.beginPath()
@@ -712,6 +722,7 @@ function overview34(i){
 }
 const eye29=1.71,limit29=960
 const freeAt29=(x,z,i=active)=>{
+ if(i===0&&atParlour(x,z))return true
  if(linkProbe(i,x,z)?.walk)return true
  const n=nav[i]
  return x>=n.x&&x<n.x+n.w&&z>=n.z&&z<n.z+n.h
@@ -1624,7 +1635,8 @@ async function district(i,root){
   yard51(THREE,bld,i,nav[i],winter)
  }
  const trees51=data.trees.concat(added37)
- const offCourt=([x,z])=>x< -290||x> -7||z<127.9||z>259||z>187-.605*(x+6)
+ const offCourt=([x,z])=>(x< -290||x> -7||z<127.9||z>259||z>187-.605*(x+6))&&
+  (x<199||x>228||z<128||z>158)
  const rows51=i===0?trees51.filter(offCourt).concat(yardTrees51(i)):trees51
  for(let [x,z,scale,style] of rows51){
   if(mob&&serial++%3!==0)continue
@@ -7103,6 +7115,17 @@ addTraffic32(root,i)
  river57(THREE,root,i,nav[i],winter)
  inscriptionFinish(THREE,root,i)
  streetDetails(THREE,root,i,nav[i])
+ if(i===0)parlour(THREE,root,nav[i])
+ const walls=spatial(),land=nav[i]
+ // The survey vertex shader applies relief to the colour and depth passes.
+ enclose(THREE,root,i,()=>0,walls)
+ if(!land.perimeter){
+  const {level,obstacle}=land
+  const hit=(x,z)=>walls.blocked(x,1.6,z)
+  land.level=(x,z)=>hit(x,z)?0:level(x,z)
+  land.obstacle=(x,z)=>Math.max(hit(x,z)?.hi||0,obstacle(x,z))
+  land.perimeter=true
+ }
  terrainMeshes(root)
  if(i===2)understory54(THREE,root,i,winter,amber,grassSurface51(root,i))
  interiorCull51(THREE,root,i,relief)
@@ -8084,7 +8107,7 @@ function lod28(model,view48,active,mode,quality){
    }
    return
   }
-  if(tag.mobileCar||!o.count||!g.index||g.index.count*o.count<600||
+  if(tag.perimeter||tag.mobileCar||!o.count||!g.index||g.index.count*o.count<600||
      !remote&&!caster&&o.frustumCulled&&!lod28View.intersectsObject(o))return
   const tree=tag.roadTrees||tag.treeStyle!==undefined
   const leaf=o.material.name.startsWith('枝叶')
@@ -8601,7 +8624,13 @@ function preset(i,immediate=false){
  if(W/H<1.04){
    const aspect=Math.max(.36,W/H)
    const front=ratio=>THREE.MathUtils.clamp(2*Math.atan(ratio/aspect)/D,65,103)
-   if(active===0&&i===3){
+   if(active===0&&i===231){
+    x=187;z=97.6;tail=[55,6,front(.431)]
+   }else if(active===0&&i===232){
+    x=212.36;z=120.6;tail=[-171,5,front(.395)]
+   }else if(active===0&&i===233){
+    x=212.4;z=148.21;tail=[180,1,front(.456)]
+   }else if(active===0&&i===3){
     x=192.38;z=-42.03;tail=[-7,-1,front(.426)]
    }else if(active===1&&i===57){
     tail=[38.1,13,front(.337)]
@@ -9309,12 +9338,13 @@ function streetJump(hash){
 function index(){
  const q=$('query').value.toLowerCase().replaceAll(' ','')
  let root=$('rows');root.replaceChildren()
- if(q.startsWith('街景')){
-  streetGuide(root,null,streetJump,q.slice(2).replace(/^对照/,''))
+ if(q.startsWith('街景')||/围墙|围栏|栅栏|珍妮|城市客厅|瓦街/.test(q)){
+  streetGuide(root,null,streetJump,q.replace(/^街景(对照)?/,'').replace(/围栏|栅栏/,'围墙'))
   if(!root.children.length)root.textContent='试试“街景”或“街景深圳”。'
   root.scrollTop=0
   return
  }
+ if(q==='咖啡'||q==='咖啡吧')streetGuide(root,null,streetJump,'咖啡')
  siteRows(root,q,false,true)
  for(const i of orderedDistricts53()){
   const alias={'逸夫楼旧址':'邵馆 逸夫楼 施工 拆除','东力楼旧址':'东力楼 拆除 围挡','781 家属楼 · 美食长廊':'麦当劳 尚饮小食集 美食街 781楼 781家属楼 神舟揽月广场美食长廊','快递服务中心':'驿站 快递驿站 乐收 乐收快递服务中心 快递站','风雨操场':'篮球场 网球场 风雨操场北入口','诚意楼':'玻璃外挂电梯 玻璃电梯 23号楼','网信办 · 22 号楼':'网络安全和信息化办公室 网信中心 网络与信息中心 繁荣街155号 网信办 22号楼','2A 栋':'科学园2A楼 科学园2A栋 2A楼','航天馆':'航天博物馆 玻璃展柜 玻璃柱 火箭模型','卧震苍穹广场':'科学园大火箭 火箭广场 长征一号 长征路 卧震苍穹','快舟科普展区':'科学园小火箭 快舟一号甲 航天馆旁','2E 栋':'生命科学楼 生命科学与技术学院 生命学院','A21 公寓建设区':'原2G栋 旧址 复原 平地 气模 基坑气膜 A21学生宿舍','先进技术研究院':'哈工大先研院 哈工大先进科学研究院 哈尔滨工业大学先进技术研究院 HIT IAT 和兴路38号','和兴路校门':'HIT 科学园正门','新民楼':'成教楼','A24 公寓':'B1 B01 中俄联合校园 B区','活动中心':'学生活动中心','学士楼':'学士餐厅','学苑楼':'学苑餐厅','正心楼':'阶梯教室 正心楼后侧 北侧门厅','彩虹暖廊':'彩虹桥 彩虹长廊 彩虹连廊 彩虹走廊 彩虹廊内 四号暖廊 4-4号暖廊','图书馆':i===0?'思民楼':'二校区图书馆','科技创新大厦':'科创大厦 HIT','基础科研楼':'TIB','西大直街校门':'校名石 校门 正门 校名平台','电机楼':'电机楼广场 升旗台','建筑与设计馆':'原行政楼 设计馆','主楼':'三大楼 主楼台阶 主楼石阶 主楼门口 主楼正门 主楼前场 主楼门廊 主楼坡道','二校区主楼':'二校主楼','校庆景观':'106周年 106年雕塑 106雕塑 106纪念装置 i love hit I♥HIT','花园雕塑':'红球 红色球 红色网架球 大红球 红色球体 花园红球','哈工大星':'星际旅行','跨教化街暖廊':'跨街暖廊'}

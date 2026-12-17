@@ -1,11 +1,12 @@
 // Ground panoramas on map.hit.edu.cn. Work in metres in the original survey
 // frames so that the entrance stairs, overhead walkways and paving stay fixed.
+import {groundSigns} from './relief.js'
 import {lettering} from './regions/facade.js'
 
 const iron='#30383b',aluminium='#a6adb0',cream='#ece8de',tire='#22292c',both=[-1,1]
 const half=Math.PI/2
 
-function furniture(T,root,nav) {
+export function furniture(T,root,nav) {
   const batches=new Map(),labels=[],blocks=[]
   const up=new T.Vector3(0,1,0),m=new T.Matrix4(),q=new T.Quaternion(),s=new T.Vector3(),p=new T.Vector3()
   const shapes={
@@ -58,10 +59,10 @@ function furniture(T,root,nav) {
       mesh.castShadow=mesh.receiveShadow=true
       group.add(mesh)
     }
-    if(labels.length)lettering(group,labels)
+    if(labels.length){lettering(group,labels);groundSigns(group)}
     // Reuse the original samplers after a mobile unload/reload. An obstacle
     // affects its small footprint only, including the collision height in flight.
-    if(nav.streetLevel)return
+    if(!nav||nav.streetLevel)return material
     const level=nav.level,obstacle=nav.obstacle
     function objectAt(x,z){
       for(const o of blocks){

@@ -1,6 +1,6 @@
 # 哈尔滨工业大学三维校园漫游
 
-**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 237 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.15.0/HIT-Campus-3D.html)　[GitHub Release v1.15.0](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.15.0)　[游览指南](docs/如何游览.txt)
+**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 237 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.15.1/HIT-Campus-3D.html)　[GitHub Release v1.15.1](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.15.1)　[游览指南](docs/如何游览.txt)
 
 手机和电脑都可以直接打开网页版。离线游览时，将 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都在文件里，查看外部参考资料时需要联网。
 
@@ -15,9 +15,15 @@
 | [深圳校区](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-0) | [H 栋主楼大厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-2) · [国际报告厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-13) · [大沙河畔](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-21) |
 | [哈尔滨松北 · 空间环境地面模拟装置](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-0) | [园区林荫道](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-3) · [北极光科普厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-6) · [园区沙盘](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-16) |
 
+## v1.15.1 校园围墙与瓦街的城市客厅 · 2026 年 12 月 17 日
+
+在「建筑索引」搜 **围墙** 可以从街边看六处校界。沿[西大直街](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-231-0)走，能看到门卫室、铁艺围栏和地铁口之间的衔接。[松北智谷大街](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-22)的栏杆接到园区题名墙，小地图上的棕线标出了各段位置。
+
+搜 **珍妮咖啡** 或 **城市客厅**，可以从[瓦街 1 号院门](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-232-0)上六级台阶，穿过木饰面走廊，到[一层咖啡吧](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-233-0)和书架旁。沿街立面参考实拍，位置、尺寸和室内布局为估绘。详见[照片、校图和墙线说明](docs/校园围墙.md)。
+
 ## v1.15.0 六地街景与题字 · 2026 年 12 月 17 日
 
-打开「建筑索引」搜 **街景**，可从同一页进入 10 个地面视角。在「影像与建模依据」点地名回到模型，点右侧链接看原始影像。[街景校对记录](docs/街景校对.md)列出了七处校方全景和三组地面实拍的出处。
+打开「建筑索引」搜 **街景**，此版本设有 10 个地面视角。在「影像与建模依据」点地名回到模型，点右侧链接看原始影像。[街景校对记录](docs/街景校对.md)列出了七处校方全景和三组地面实拍的出处。
 
 可从[校训石](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-3-0)、[寒地实验楼](https://liwenyu2002.github.io/hit-campus-3d/#walk-1-68-0)、[南苑餐厅](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-32-0)、[威海南门](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-1)、[深圳校训石](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-4)或[松北 B 座步道](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-21)出发。新增三套离线标牌字体，保留已有校名轮廓和实物题字，竖屏下重新取景以容纳长招牌。
 

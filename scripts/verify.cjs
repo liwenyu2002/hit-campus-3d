@@ -494,7 +494,9 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
 {
  const source=esbuild.buildSync({
   stdin:{contents:`export {spatial} from './src/regions/kit.js'
-   export {streetStops} from './src/streetGuide.js'
+   export {enclose,edgeLines} from './src/perimeter.js'
+   export {stops51} from './src/inside51.js'
+   export {streetStops,appendStreetViews} from './src/streetGuide.js'
    export {streetLevel} from './src/regions/sim/ground.js'
    export {plasma} from './src/regions/sim/plasma.js'
    export {build,lakeBed} from './src/regions/sz/town.js'
@@ -510,12 +512,46 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
  const regional=JSON.parse(read('src/data/site-stops.json'))
  const local=JSON.parse(read('src/viewer.js').split('const close=')[1].split('\n')[0])
  assert.deepEqual([...new Set(streetStops.map(a=>a[0]))],[0,1,2,'wh','sz','sim'])
+ town.exports.stops51.forEach((rooms,i)=>local[i].push(...rooms))
+ // Five boardwalk stops precede the new walk views.
+ local[2].push(...Array(5))
+ town.exports.appendStreetViews(local)
  const sources=new Set()
  for(const [id,n,name,,source] of streetStops){
   const target=(typeof id==='number'?local[id][n][0]:regional[id][n]).replaceAll(' ','')
   const short=name.split(' · ')[1].replaceAll(' ','')
   assert(target.includes(short)||short.includes(target.replace('·','')),name+' needs a matching stop')
   assert(!sources.has(source));sources.add(source)
+ }
+ const {edgeLines,enclose}=town.exports
+ const T=require('three')
+ const gates=[
+  [0,[[167,78],[134,78],[584,89],[706,-333]]],
+  [1,[[0,93],[-342,-256]]],
+  [2,[[407,-308],[-400,-21]]],
+  ['wh',[[0,376.5],[-535.5,-544.2],[214.5,52.5],[-495,98.55]]],
+  ['sz',[[481*1.84,701*1.84],[262*1.84,609*1.84],[234*1.84,415*1.84]]],
+  ['sim',[[-197.8,-120],[199,-120]].map(([x,z])=>[x*.970296-z*.241922,z*.970296+x*.241922])]
+ ]
+ for(const [id,open] of gates){
+  const posts=spatial(),root=new T.Group()
+  enclose(T,root,id,()=>0,posts)
+  for(const [x,z] of open)assert(!posts.blocked(x,1.71,z,1.5),id+' gate obstructed')
+  let length=0
+  for(const line of edgeLines(id))for(let i=1;i<line.length;i++){
+   const [x,z]=line[i-1],[a,b]=line[i],d=Math.hypot(a-x,b-z)
+   length+=d
+   for(let j=0;j<=Math.ceil(d);j++){
+    const t=j/Math.ceil(d)
+    assert(posts.blocked(x+t*(a-x),1.71,z+t*(b-z)),id+' missing collision')
+   }
+  }
+  assert(length>1600)
+  for(const run of route.runs.filter(run=>run.area===id))for(let j=0;j<run.metres;j+=.33){
+   const {x,z}=run.pose(j)
+   assert(!posts.blocked(x,1.71,z,1.26),id+' wall in bus lane at '+x+','+z)
+  }
+  console.log('Verified',id,Math.round(length),'m of model perimeter and gate clearances.')
  }
  const entries=spatial(),alphabet=new Set(read('scripts/fonts/signs.txt'))
  const kit={
@@ -557,7 +593,8 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
   const {x,y,z}=pool.position
   assert(h(x,z)<y && y<0 && pool.material.normalMap)
  }
- assert.deepEqual(stops,JSON.parse(read('src/data/site-stops.json')).sz.slice(23))
+ assert.deepEqual(stops,regional.sz.slice(23,-1))
+ for(const area of Object.keys(regional))assert.match(regional[area].at(-1),/围墙$/)
  function walk(name,path){
   let y
   for(let i=1;i<path.length;i++){

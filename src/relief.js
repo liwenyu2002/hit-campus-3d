@@ -70,6 +70,15 @@ float terrainY43(vec2 p){
  return mix(rows.x,rows.y,t.y);
 }
 `
+// The street sign atlas uses its own shader, outside ShaderLib.
+export function groundSigns(root){
+ for(const {material:m} of root.children)if(m?.uniforms?.lettering){
+  m.uniforms.reliefGrid={value:surface}
+  m.uniforms.reliefFrame={value:frame}
+  m.vertexShader=decl+m.vertexShader.replace('vec4 mvPosition = modelViewMatrix * vec4(position,1.);',
+   'vec3 transformed=position;\n#include <project_vertex>\n')
+ }
+}
 for(const [key,lib] of Object.entries(T.ShaderLib)){
  if(!lib.vertexShader.includes('#include <project_vertex>'))continue
  lib.uniforms.reliefGrid={value:surface}

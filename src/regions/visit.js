@@ -1,3 +1,4 @@
+import {boundaryPlan} from '../perimeter.js'
 import {prepareMaterials,weather} from './materials.js'
 import {surveyDepth,contactPass,sunlight,reflection,windowView} from './optics.js'
 import * as T from 'three'
@@ -122,6 +123,7 @@ export function createRegion(code,renderer,small,env){
    c.strokeStyle='#fffef6';c.lineWidth=Math.max(2,w*scale)
    c.beginPath();for(const [x,z] of pts)c.lineTo(X(x),Z(z));c.stroke()
   }
+  boundaryPlan(c,code,X(0),Z(0),scale,2.5)
   c.fillStyle='#98a8a4'
   for(const [x,z,w,d,a] of world.mapBlocks){
    c.save();c.translate(X(x),Z(z));c.rotate(-a);c.fillRect(-w*scale/2,-d*scale/2,w*scale,d*scale);c.restore()
@@ -177,7 +179,10 @@ export function createRegion(code,renderer,small,env){
   // Compose the tower below the map, the lake between the banks, and the
   // PHBS galleries clear of the entrance soffit on narrow screens.
   if(code==='sz'&&innerWidth<innerHeight){
-   if(index===3){
+   if(index===43){
+    eye.x=854.2;eye.z=1299.6
+    target.x=871;target.z=1289.84
+   }else if(index===3){
     eye.set(481*S-7,eye.y+.15,701*S+30)
     target.set(481*S-11.3,target.y+.53,701*S)
    }else if(index===4){
@@ -214,6 +219,7 @@ export function createRegion(code,renderer,small,env){
   let fov=portrait?79:code==='wh'&&index===17?71:indoor(index)?58:63
   if(portrait){
    const fit=ratio=>clamp(2*Math.atan(ratio*innerHeight/innerWidth)/D,69,103)
+   if(code==='sz'&&index===43)fov=fit(.431)
    if(code==='sz'&&index===4)fov=clamp(2*Math.atan(6.38/11.38*innerHeight/innerWidth)/D,63,112)
    if(code==='wh'&&index===1)fov=fit(.487)
    if(code==='sim'&&index===21)fov=fit(.615)

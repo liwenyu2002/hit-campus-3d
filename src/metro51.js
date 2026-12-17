@@ -40,6 +40,7 @@ function surroundings(root,nav){
  const ground=nav.level,air=nav.obstacle
  nav.level=(u,v)=>{
   const x=u-X,z=v-Z
+  if((Math.abs(x+6.6)<.25||Math.abs(x-13.96)<.25)&&z> -4.12&&z< -2.49)return 0
   if(x<left||x>right||z<back||z>front)return ground(u,v)
   const a=Math.abs(z)
   if(z< -3.47&&x<length+.32)return 0
@@ -127,6 +128,13 @@ export function metro51(T,root,i,nav,winter){
   if(j>=4)continue
   for(const s of [-1,1])face([[x,1.657,-3.876],[x+s*.102,1.797,-3.876],
    [x+s*.102,1.826,-3.876],[x,1.687,-3.876]],black)
+ }
+ // Short right-angle returns meet the longer Xidazhi bays and leave
+ // the bus lane clear on the inner side of the station wall.
+ for(const x of [-6.6,13.96]){
+  box(x,.098,-3.34,.24,.618,1.12,0x936f5f,stone)
+  for(const y of [.835,1.83,1.99])box(x,y,-3.34,.047,.038,1.136,black)
+  for(let j=1;j<6;j++)box(x,.711,-3.89+j*.18,.03,1.347,.03,black)
  }
  // Profiled D-shaped canopy. Each course continues straight down both sides.
  const center=.24,tail=length+.18,N=30
