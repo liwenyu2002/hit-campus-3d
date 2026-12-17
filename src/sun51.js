@@ -1,3 +1,4 @@
+import {roomShader} from './finishes.js'
 // 二校区主楼，北侧大厅与南侧门廊共用原有台阶、框架与十一折采光顶。
 // 校方照片 https://power.hit.edu.cn/2022/1110/c16342a289173/page.htm
 // https://civil.hit.edu.cn/2024/0510/c8435a344338/page.htm
@@ -87,6 +88,7 @@ function hallLevel(x,z) {
   if(z< -57.86) return u<1.28?144:0
   if(z< -24.5) {
     if(u>25.96) return 0
+    if(Math.abs(u-21.01)<.63&&Math.abs(z+42)<11.4&&Math.abs(z+42-Math.round((z+42)/8.95)*8.95)<2.63)return 0
     if(Math.abs(u-3.42)<.39 && z< -55.69) return 0
     if(Math.abs(u-24.51)<.74 && Math.abs(z+27.41-4.91*Math.round((z+27.41)/4.91))<.7) return 0
     if(Math.abs(z+28.131)<.66 && u>3.6 && u<22.1 && Math.abs(u-4.274*Math.round(u/4.274))<.66) return 0
@@ -111,6 +113,7 @@ function inlay(T,group) {
   g.translate(centre,.873,-41.55)
   const m=new T.MeshStandardMaterial({roughness:.34,metalness:.045})
   m.onBeforeCompile=s=>{
+    roomShader(s)
     s.vertexShader='varying vec2 atrium51;\n'+s.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\natrium51=position.xz;')
     s.fragmentShader='varying vec2 atrium51;\n'+s.fragmentShader.replace('#include <map_fragment>',`
@@ -132,6 +135,9 @@ function inlay(T,group) {
       vec2 grout=.6*abs(fract(q/.6+.5)-.5);
       vec2 seams=clamp((.003+.5*fw-grout)/fw,vec2(0.),min(vec2(1.),.006/fw));
       c*=1.-.33*max(seams.x,seams.y);
+      vec3 surf=vec3(q*.247,1.);
+      c*=mix(vec3(1.),surfaceGrain(surf),.64);
+      float polish=1.-texture(finishRelief,surf).b;
       vec2 tile=floor(q/.6);
       c*=1.+.016*sin(dot(tile,vec2(1.91,4.072)))*(1.-smoothstep(.12,.48,width));
       vec2 edge=vec2(22.5,13.85)-abs(q);
@@ -144,11 +150,24 @@ function inlay(T,group) {
       float glass=smoothstep(.05,.26,ridge);
       float inside=1.-smoothstep(-2.,1.,max(abs(sky.x)-22.,abs(sky.y)-13.));
       vec3 sheen=mix(vec3(.12,.18,.25),vec3(.87,.94,1.),glass);
-      c=mix(c,sheen,.19*inside);
+      c=mix(c,sheen,(.178+.125*polish)*inside);
+      // Project the strip roof and transverse frame through the sunlight.
+      #if NUM_DIR_LIGHTS>0
+       vec3 beam=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
+       vec2 footprint51=q+beam.xz*10.42/max(.14,beam.y);
+       vec2 beamD=abs(fract(footprint51/vec2(scale,3.647)+vec2(0.,.5))-.5);
+       float zone=1.-smoothstep(-.91,.24,max(abs(footprint51.x)-23.,abs(footprint51.y)-14.31));
+       float lattice=smoothstep(.018,.109,beamD.x)*smoothstep(.006,.076,beamD.y);
+       c*=mix(.94,1.275,zone*lattice);
+       c+=vec3(.091,.061,.024)*zone*lattice;
+      #endif
       vec2 pier=vec2(abs(q.x)-24.51,mod(q.y+2.595,4.91)-2.455);
       vec2 roundPier=vec2(mod(q.x+2.137,4.274)-2.137,q.y-13.869);
       float feet=min(length(pier),length(roundPier)+2.*(1.-step(2.,abs(q.x))));
-      diffuseColor.rgb=c*mix(.67,1.,light)*mix(.54,1.,smoothstep(.28,1.17,feet));
+      diffuseColor.rgb=c*mix(.741,1.04,light)*mix(.54,1.,smoothstep(.28,1.17,feet));
+    `).replace('#include <emissivemap_fragment>',`
+      #include <emissivemap_fragment>
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(.125,.129,.135)*(.56+.44*light);
     `)
   }
   const floor=new T.Mesh(g,m)
@@ -256,6 +275,17 @@ function fittings(T,group) {
         box(s*26.32,y-.517,z,.123,.08,3.89,0x757f7d)
       }
     }
+  }
+  // Timber slats on recessed steel legs leave the entire centre aisle open.
+  for(const side of [-1,1])for(const z of [-50.95,-42,-33.05]){
+    const x=side*21.01
+    for(let i=-3;i<=3;i++)box(x+i*.094,1.341,z,.081,.063,4.553,i%2?0x896044:0x977251)
+    for(const t of [-1,1]){
+      box(x,1.094,z+t*1.849,.48,.425,.086,graphite)
+      box(x,.907,z+t*1.849,.554,.06,.196,silver)
+      box(x,1.312,z+t*1.849,.642,.048,.105,graphite)
+    }
+    box(x,1.183,z,.067,.11,3.706,graphite)
   }
   // White secondary bars below the blue skylight curbs, on the existing bays.
   const pitch=53.30/11

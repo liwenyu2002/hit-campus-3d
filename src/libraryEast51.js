@@ -229,6 +229,12 @@ export function libraryEast51(T,root,i,nav,winter){
  box(-6.43,.66,.01,2.564,.497,.706,ivory)
  box(-6.43,.67,.712,2.684,.408,1.51,coal)
  box(-6.43,.923,.152,.27,.058,.269,coal)
+ for(const s of [-1,1]){
+  box(-6.43+1.306*s,.889,.727,.044,.052,1.442,metal)
+  box(-6.43,.888,1.464+s*.71,2.643,.053,.04,metal)
+  box(-6.43+s*.952,.922,.048,.131,.062,.556,metal)
+ }
+ for(let n=0;n<7;n++)box(-6.43+(n-3)*.172,.925,.24,.123,.036,.011,metal)
  block(-6.43,.647,2.689,.61)
  for(const x of [5.65,6.905]){
   box(x,1,.021,.763,.648,.069,coal)
@@ -274,7 +280,16 @@ export function libraryEast51(T,root,i,nav,winter){
   for(let j=0;j<18;j++){
    const x=20+(j%9)*66,y=j<9?229:360
    rect(x,y,48,77,['#e7dfbe','#4094ae','#4a7b62','#813e32','#bc853c'][j%5])
-   rect(x+5,y+8,29,3,white);rect(x+5,y+16,35,1,white)
+   const ink=j%5===0?'#253d59':white
+   rect(x+3,y,2,77,'#314463')
+   word(['航天','工程','建筑','机械','力学','设计','数学','光学','物理','材料','计算','能源','化学','文学','历史','地理','艺术','通信'][j],x+26,y+13,13,ink)
+   ctx.strokeStyle=ink;ctx.lineWidth=1.4
+   for(let t=0;t<3;t++){
+    ctx.beginPath()
+    ctx.ellipse(x+26,y+45,15,5,t*1.047+j*.51,0,2*Math.PI)
+    ctx.stroke()
+   }
+   rect(x+12,y+67,27,1,ink)
    rect(x-3,y+88,56,2,white)
   }
   label(-6.43,.887,.791,2.515,1.351,[4,156,620,348],true)

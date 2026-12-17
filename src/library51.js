@@ -162,6 +162,27 @@ export function library51(T,root,i,nav){
   box(9.558,2.77,z,.442,.053,.764,iron)
   box(9.548,2.743,z,.234,.025,.466,0xffedc3)
  }
+ // Continuous oak ledge and brushed metal espresso station. Keep the
+ // counter and service equipment behind the existing stool collision row.
+ box(9.67,1.073,-95.215,.632,.081,4.477,0x764f32,0xc79b6a)
+ box(9.363,1.106,-95.215,.017,.027,4.433,0xc6ae86)
+ box(9.706,1.156,-94.608,.493,.068,.819,iron)
+ box(9.855,1.224,-94.608,.179,.355,.77,rail)
+ box(9.693,1.518,-94.608,.482,.167,.814,0x354047,rail)
+ for(const s of [-1,1]){
+  const z=-94.608+s*.197
+  box(9.602,1.452,z,.111,.071,.152,rail)
+  box(9.492,1.451,z,.154,.039,.036,iron)
+  box(9.437,1.56,z,.047,.056,.128,0x87aaa6)
+  box(9.601,1.227,z,.106,.093,.11,ivory)
+  box(9.601,1.251,z+s*.067,.031,.046,.032,ivory)
+ }
+ for(let j=0;j<4;j++){
+  const z=-96.94+j*.162
+  for(let k=0;k<3-(j%2);k++)box(9.531,1.156+k*.058,z,.103,.093,.108,ivory)
+ }
+ box(9.539,1.155,-93.834,.186,.193,.218,0x946c4a)
+ for(let j=0;j<7;j++)box(9.543+j*.008,1.305,-93.907+.021*j,.009,.126+j*.009,.009,iron)
  for(const z of [-96.5,-95.58]){
   box(9.802,1.589,z,.103,.869,.764,iron)
  }
@@ -242,6 +263,14 @@ export function library51(T,root,i,nav){
  for(let j=0;j<2;j++){
   const x=373+j*245
   rect(x,591,245,273,['#44372d','#314743'][j])
+  if(j){
+   label('咖 啡 吧',x+122,627,28,gold)
+   rect(x+23,653,199,2,gold)
+   for(const [k,text] of ['美式  AMERICANO','拿铁  LATTE','摩卡  MOCHA','热茶  TEA'].entries())
+    label(text,x+122,680+46*k,18,white)
+   panel(9.738,1.625,-96.5+j*.92,.701,.79,Math.PI/2,x,591,245,273)
+   continue
+  }
   label('LIBRARY',x+122,632,28,white)
   label('COFFEE',x+122,674,33,gold)
   c.strokeStyle=white;c.lineWidth=6

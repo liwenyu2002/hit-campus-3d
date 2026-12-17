@@ -182,6 +182,19 @@ function scaleModel(v, z, buildings, streets) {
     box(cx,base+.024+height*.5,cz,width,height,depth,ivory)
     box(cx,base+.024+height*.59,cz,width+.006,.021,depth+.006,stripe)
     box(cx,base+.027+height,cz,width-.024,.008,depth-.024,'#d7e0df')
+    const levels=Math.max(1,Math.round(h/6))
+    const bays=Math.max(2,Math.round(w/9))
+    for(let j=0;j<levels;j++){
+      const y=base+.024+height*(j+.45)/levels
+      for(let b=0;b<bays;b++){
+        const dx=width*((b+.5)/bays-.5)
+        for(const s of [-1,1])box(cx+dx,y,cz+s*(depth/2+.003),width*.72/bays,height*.46/levels,.008,navy)
+      }
+    }
+    for(const s of [-1,1]){
+      box(cx+s*width*.456,base+.039+height,cz,.012,.023,depth,ivory)
+      box(cx,base+.041+height,cz+s*depth*.473,width,.021,.013,frost)
+    }
     if (id==='hall') {
       box(cx-.22*width,base+.062+height,cz-.13*depth,width*.47,.071,depth*.64,frost)
       box(cx+.24*width,base+.053+height,cz-.16*depth,width*.42,.049,depth*.57,'#e9f2ee')
@@ -199,6 +212,12 @@ function scaleModel(v, z, buildings, streets) {
     box(1.279*s,.838,z,.025,.071,3.78,oak)
     box(0,.838,z+1.88*s,2.54,.071,.025,oak)
   }
+  for(const s of [-1,1]){
+    for(const z1 of [-1.82,0,1.82])v.cyl(s*1.325,.922,z+z1,.015,.015,.309,gold,10)
+    box(s*1.325,1.073,z,.034,.032,3.732,gold)
+    box(s*1.289,.884,z,.016,.013,3.66,'#fce3a2')
+  }
+  for(const j of [-1,0,1])box(j*.8,.174,z+1.853,.685,.019,.016,aqua)
   sign('园区建筑沙盘',0,.403,z+1.862,1.17,.198,0,ivory)
   block(0,z,2.65,3.85,1.16)
 }
@@ -255,6 +274,6 @@ export function visitor(k) {
   siteMap(v,buildings,streets)
   scaleModel(v,-5.93,buildings,streets)
   lightRing(v,-5.93,top)
-  k.stop('管理中心 · 园区沙盘',up([.21,1.67,-.49]),up([.45,.64,-7.36]),
+  k.stop('管理中心 · 园区沙盘',up([.53,1.884,-1.57]),up([.19,.827,-5.9]),
     '访客厅和沙盘均为漫游原创。后墙时间线记录了从立项到正式运行的历程。')
 }

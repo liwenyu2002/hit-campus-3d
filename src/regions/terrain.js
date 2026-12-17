@@ -1,3 +1,4 @@
+import {groundFinish} from './materials.js'
 import * as T from 'three'
 
 // All measurements are in metres. Only the terrain samples the height function.
@@ -126,6 +127,7 @@ function addMesh(root,data,kind) {
   mat.color.setScalar(255/182)
   if(kind==='grass') mat.onBeforeCompile=grassFinish
   if(kind==='aggregate') mat.onBeforeCompile=roadFinish
+  groundFinish(mat,kind)
   const mesh=new T.Mesh(g,mat)
   mesh.name='landscape / '+kind
   mesh.receiveShadow=true

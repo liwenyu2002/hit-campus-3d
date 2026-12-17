@@ -2,6 +2,7 @@
 // courtyard props and foliage still use the real-time directional light.
 const sharp=require('sharp'),fs=require('node:fs')
 const atlas=require('../src/data/air.json')
+const sun=require('../src/data/sun-directions.json')
 async function bake({w,h,p,data}){
  const raw=await sharp(Buffer.from(data.split(',')[1],'base64')).removeAlpha().raw().toBuffer()
  const dst=Buffer.alloc(w*h*3),heights=new Uint8Array(w*h)
@@ -29,7 +30,7 @@ async function bake({w,h,p,data}){
  }
  // Sweep parallel to sunlight. Round the displacement from a common origin,
  // not each step individually, to keep the angle over the full skyline.
- for(const [sx,sy,sz,c] of [[.361,.738,.571,1],[-.82,.35,.68,2]]){
+ for(const [sx,sy,sz,c] of [[...sun.day,1],[...sun.low,2]]){
   const fall=p*sy/sz,carry=new Float32Array(w)
   for(let y=h-1;y>=0;y--){
    const d=Math.round((y+1)*sx/sz)-Math.round(y*sx/sz)

@@ -12,7 +12,6 @@
  })
  window.localRoute28=v=>{window.startHash28=v}
  window.localPhoto28=key=>holder.raw(key)
- // On a scene switch, the host hashchange will already replace this iframe.
  window.localTry28=soft=>{if(hash===holder.hash)holder.retry(soft)}
  const route=e=>{
   const a=e.target?.closest?.('a[href]')

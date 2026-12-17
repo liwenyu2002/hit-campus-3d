@@ -1,3 +1,8 @@
+import {prepareRooms} from './finishes.js'
+import {createRegion,prepareMaterials,sites,inside as siteRooms} from './regions/visit.js'
+import siteStops from './data/site-stops.json'
+import {airLight,bindAirLight} from './sunlight.js'
+import sunDirections from './data/sun-directions.json'
 import {terrace57} from './terrace57.js'
 import {moon58} from './moon58.js'
 import {ramp57} from './ramp57.js'
@@ -145,6 +150,7 @@ rim.position.set(200,430,-640)
 sky.add(sun,sun.target,hemi,rim)
 const D=Math.PI/180,V=THREE.Vector3,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 let W,H,active=-1,labels=true,spin=false,mode=0,model,dirty=true,move=null,selection=null,controls=[],started=0,which=0,token=0,visiblePins=[],pinId=-1,showIndex=0,shadowfocus=[],force=false
+let regional=null
 let state=[0,5,0,600,20,35,38]
 const names=['西大直街 92 号 · 66 号','黄河路 73 号 · 海河路 202 号','和兴路 95 号 · 38 号']
 const views=[
@@ -190,7 +196,7 @@ const boardwalkView53=close[2].push(['落叶松林木栈道',80.1,1.77,-68.6,-12
 const roomAt51=(i,j)=>stops51[i]?.[j-firstIndoor51[i]]
 const currentList=()=>mode?close[active]:views[active]
 const shortAngle=x=>((x+180)%360+360)%360-180
-function resize(){W=innerWidth;H=innerHeight;if(active>=0)helpText();renderer.setPixelRatio(Math.min(devicePixelRatio,handheld28?(compact28?1.5:1.8):2,(isSoft28?896:3040)/Math.max(1,W),handheld28?Math.sqrt((compact28?840000:1260000)/Math.max(1,W*H)):Infinity));renderer.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix();dirty=true}
+function resize(){W=innerWidth;H=innerHeight;if(active>=0||regional)helpText();renderer.setPixelRatio(Math.min(devicePixelRatio,handheld28?(compact28?1.5:1.8):2,(isSoft28?896:3040)/Math.max(1,W),handheld28?Math.sqrt((compact28?840000:1260000)/Math.max(1,W*H)):Infinity));renderer.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix();dirty=true}
 resize();addEventListener('resize',resize)
 // Map raster: 0 = blocked, 101 = floor, 50 units/m. Coordinates in local metres.
 const nav=[], held=new Set(), stick={dx:0,dz:0}, pad=$('pad'), inset=$('mini'), diagram=inset.getContext('2d')
@@ -809,7 +815,7 @@ function fly29(dx,dy,dz){
  return true
 }
 function updateAltitude29(){
- const alt=flying?Math.max(0,state[1]-eye29):0
+ const alt=regional?regional.alt():flying?Math.max(0,state[1]-eye29):0
  const txt=flying?(alt<10?alt.toFixed(1):Math.round(alt))+' m':''
  if(txt===lastHUD29)return
  lastHUD29=txt
@@ -819,6 +825,7 @@ function updateAltitude29(){
 }
 // A press shorter than a single rendered frame still moves the camera.
 function step29(dir){
+ if(regional){regional.move(state,.034,0,0,dir,false);flying=regional.flying();dirty=true;return}
  if(!flying&&(dir<0||!depart29()))return
  if(fly29(0,dir*.34,0)){
   which=-1;markPlace29(-1);if(selection)resetDetail();locate();dirty=true
@@ -833,6 +840,14 @@ function motion(dt,now){
  const side=(t('KeyD')||t('ArrowRight'))-(t('KeyA')||t('ArrowLeft'))+stick.dx
  const yaw=t('KeyQ')-t('KeyE')
  if(yaw){state[4]+=dt*78*yaw;dirty=true}
+ if(regional){
+  if(vertical||Math.hypot(f,side)>.02){
+   if(move||tour)stop()
+   regional.move(state,dt,f,side,vertical,fast)
+   flying=regional.flying();dirty=true
+  }
+  return
+ }
  let len=Math.hypot(f,side)
  if(vertical>0&&!flying)depart29()
  if(!flying&&len<=.02&&!glide)return
@@ -869,7 +884,7 @@ for(const b of $('elevator29').children){
  b.cancel29=()=>{if(id!=null&&b.hasPointerCapture(id))b.releasePointerCapture(id);id=null}
  const up=b.id==='rise29'
  b.addEventListener('pointerdown',e=>{
-  if(active<0||id!==null||!$('sheet').hidden||!$('loading').hidden)return
+  if((active<0&&!regional)||id!==null||!$('sheet').hidden||!$('loading').hidden)return
   e.preventDefault()
   b.setPointerCapture(e.pointerId);id=e.pointerId;stop()
   b.classList.add('pressed')
@@ -972,16 +987,20 @@ function renderMini(){
   if(zones.some(([a,b,c])=>Math.abs(X-a)<(c+sz)*.5+3&&Math.abs(Y-b)<19))continue
   zones.push([X,Y,sz]);q.fillStyle='#fffefbe8';q.fillRect(X-sz/2,Y-8,sz,16);q.fillStyle='#273e4b';q.fillText(p[0],X,Y)
  }
- q.save();q.translate(cx,cz);q.rotate(-yaw*D)
+ mapPointer(q,cx,cz,-yaw*D)
+}
+function mapPointer(q,cx,cz,bearing){
+ q.save();q.translate(cx,cz);q.rotate(bearing)
  q.fillStyle='#b41d333a';q.beginPath();q.moveTo(0,0);q.arc(0,0,45,-2.3,-.84);q.closePath();q.fill()
  q.fillStyle='#b51d33';q.strokeStyle='#fff';q.lineWidth=2;q.beginPath();q.moveTo(0,-12);q.lineTo(-7,8);q.lineTo(0,5);q.lineTo(7,8);q.closePath();q.fill();q.stroke();q.restore()
 }
 function expandMap(v){
  if(v)setTour();expanded=v;$('radar').classList.toggle('expanded',v);$('spread').innerHTML=svg(v?'X':'Maximize')+(v?'收起':'全区')
- $('mapTitle').textContent=v?'青线进廊 · 空地落地':'青线进廊';dirty=true
+ $('mapTitle').textContent=regional?'点选机位':v?'青线进廊 · 空地落地':'青线进廊';dirty=true
 }
 $('spread').onclick=()=>expandMap(!expanded)
 inset.onclick=e=>{
+ if(regional){if(expanded)goSite(regional.nearest(e));else expandMap(true);return}
  const {ox,oz,unit}=navWindow
  let x=(e.offsetX-ox)/unit,z=(e.offsetY-oz)/unit
  if(linked34()){
@@ -1165,22 +1184,22 @@ function finish46(i,root){
 const winter={value:0}
 const beam={value:new V(-.54,.69,.47).normalize()},period={value:0},amber={value:0},blueHour={value:0}
 const envs=[
- ['晴日',[-.174,.855,.494],0xfff4e6,4.41,0xb6d2fc,0xd6c7b4,1.095,0xc8d9eb],
- ['夕照',[-.75,.49,.69],0xffcb93,4.09,0xc3d8ff,0xa68e7a,1.073,0xd8cfc4],
+ ['晴日',sunDirections.day,0xfff0da,5.13,0xbdd9ff,0xbeb3a4,.91,0xc8d9eb],
+ ['夕照',sunDirections.low,0xffdaae,5.69,0xbad6ff,0xa89984,.905,0xd8cfc4],
  ['暮蓝',[.29,.52,-.62],0x9fb3ed,.35,0x98bafd,0x8e7a70,.604,0x465b7f],
- ['雪后',[-.43,.415,.68],0xfff2df,1.88,0xd2e2fb,0xd5dfeb,1.63,0xc2cad2]
+ ['雪后',sunDirections.low,0xffecd4,4.06,0xc3dcff,0xbfd3ed,1.115,0xc2cad2]
 ]
 function daylight(n){
  n=((n%4)+4)%4;winter.value=+(n===3)
  let [name,dir,sc,pow,top,bottom,fill,haze]=envs[n]
  period.value=n;amber.value=.79*+(n===1);blueHour.value=+(n===2)
- if(n===0)dir=[.361,.738,.571]
  beam.value.set(...dir).normalize()
  sun.color.set(sc);sun.intensity=pow;hemi.color.set(top);hemi.groundColor.set(bottom);hemi.intensity=fill
- rim.intensity=[.104,.071,.04,.064][n]
+ rim.intensity=[.15,.125,.04,.107][n]
  const b=$('light')
  b.innerHTML=svg(['Sun','Sunset','MoonStar','Snowflake'][n])+'<span>'+name+'</span>';b.title='光照 · '+name+'　点击切换到'+envs[(n+1)%4][0]+'（L）'
  b.setAttribute('aria-label',b.title)
+ if(regional){regional.illuminate(n,envs[n]);dirty=true;return}
  for(const obj of active===1?[model]:joined.children)if(obj)for(const q of obj.children){
   if(q.userData.afterHours)q.visible=n===2
   if(q.name==='工大嘉园至科学园 · 衔接道路')season34(q,n)
@@ -1197,7 +1216,7 @@ function daylight(n){
  shadowfocus=[];dirty=true;probeState=null
 }
 $('light').onclick=()=>daylight(period.value+1)
-addEventListener('keydown',e=>{if(e.code==='KeyV'&&!bus.active()&&!flying&&mode&&(high||returnable15()||stairAt(state[0],state[2]))&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&e.target.tagName!=='INPUT')chooseFloor(state[0],state[2]);if(e.code==='KeyL'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&e.target.tagName!=='INPUT')daylight(period.value+1)})
+addEventListener('keydown',e=>{if(!regional&&e.code==='KeyV'&&!bus.active()&&!flying&&mode&&(high||returnable15()||stairAt(state[0],state[2]))&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&e.target.tagName!=='INPUT')chooseFloor(state[0],state[2]);if(e.code==='KeyL'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&e.target.tagName!=='INPUT')daylight(period.value+1)})
 const atmosphere=`
  uniform sampler2D summer,skyPhotons27;uniform float loadedSky27;
  uniform vec3 sol;
@@ -1346,6 +1365,7 @@ const outerPlan=[]
 const neighborhood={proximity:[],show:true,look:{value:new V()},view:{value:new V()},height:{value:0},urban:{value:1}}
 const blockSwitch=$('blocks')
 function setDistrict(visible){
+ if(regional)return
  const reopen28=visible&&!neighborhood.show
  neighborhood.show=visible
  if(reopen28&&active>=0&&flying){state[1]=Math.max(state[1],surface29(state[0],state[2]).floor)}
@@ -1936,9 +1956,9 @@ function detail(mat,i,special=''){
      vec3 leafLight51(IncidentLight light51,vec3 n51,vec3 view51,float openness51,float scatter51){
       float facing51=dot(n51,light51.direction);
       float sun51=max(0.,-dot(view51,light51.direction));
-      float through51=(.073+.89*sun51*sun51*sun51)*scatter51;
+      float through51=(.093+.98*sun51*sun51*sun51)*scatter51;
       float bounce51=max(.0,.134+.806*facing51);
-      vec3 leaf51=vec3(bounce51*(.65+.35*openness51))+vec3(1.21,1.025,.54)*through51;
+      vec3 leaf51=vec3(bounce51*(.65+.35*openness51))+vec3(1.34,1.084,.551)*through51;
       return leaf51*light51.color*RECIPROCAL_PI;
      }
     `)
@@ -1950,7 +1970,7 @@ function detail(mat,i,special=''){
     `)
     .replace('#include <opaque_fragment>',`
      // A little diffuse bounce from adjacent foliage reaches the underside.
-     outgoingLight=totalDiffuse+totalEmissiveRadiance+diffuseColor.rgb*vec3(.137,.164,.086)*(1.-night)*(.27+.73*cavity27)*(.98-.6*coarse51);
+     outgoingLight=totalDiffuse+totalEmissiveRadiance+diffuseColor.rgb*vec3(.169,.192,.11)*(1.-night)*(.27+.73*cavity27)*(.98-.6*coarse51);
      #include <opaque_fragment>
     `)
   }
@@ -5641,13 +5661,18 @@ function detail(mat,i,special=''){
      vec2 reach34=abs(vDirectionalShadowCoord[0].xy/vDirectionalShadowCoord[0].w-.5);
      outer34=smoothstep(.492,.513,max(reach34.x,reach34.y));
     #endif
-    float d34=mix(sky34.g,sky34.b,max(twilight,frost));
-    float cast34=(1.-night)*d34*outer34*(1.-.55*frost);
+    float d34=mix(sky34.g,sky34.b,smoothstep(.0,.76,max(twilight,frost)));
+    float cast34=(1.-night)*d34*outer34*(1.-.277*frost);
     float ambient34=sky34.r*(.84-.23*frost);
     outgoingLight*=vec3(1.)-vec3(.651,.601,.519)*cast34;
     outgoingLight*=vec3(1.)-vec3(.592,.509,.439)*ambient34;
    `:''}
-   outgoingLight=mix(outgoingLight+painted,bounced,reflectAmt);
+   outgoingLight=mix(outgoingLight+painted*(.858+.142*night),bounced,reflectAmt*(.947+.053*night));
+   ${ground&&i===0?`
+    // Stone landing beneath the red 106. Occlusion spills over its measured footprint.
+    vec2 plinthDistance=abs(place.xz-vec2(151.,25.6))-vec2(7.45,2.415);
+    float contact=length(max(plinthDistance,vec2(0.)));
+    outgoingLight*=1.-.49*exp(-contact*13.)-.185*exp(-contact*3.1);`:''}
    // Shoulder to retain stone colour in direct sunlight.
    vec3 hi=max(outgoingLight-.736,vec3(0.));
    outgoingLight=min(outgoingLight,vec3(.736))+hi/(1.+hi*1.23);
@@ -6931,7 +6956,7 @@ function load(i){
  return loading26.get(i)
 }
 async function load26(i){
- const [res]=await Promise.all([window.hitPart26('district'+i).then(data=>assemble26(i,data)),surfacesReady])
+ const [res]=await Promise.all([window.hitPart26('district'+i).then(data=>assemble26(i,data)),surfacesReady,window.roomMaterials?prepareRooms(mob):null])
  const root=res.scene
  root.updateMatrixWorld(true);fillInstances26(root);if(i===0)renewal46(THREE,root,batch);clearLane(root,i,nav[i]);if(i===0)alignCourtLights(root)
  const lights=makeLampField(i,root)
@@ -6974,7 +6999,7 @@ async function load26(i){
   }
   if(changed)c.needsUpdate=true
  })
- anniversary(THREE,root,i)
+ anniversary(THREE,root,i,blueHour)
  if(i===0){addPortico(root);firstTrack(root);removeTrackPaint(root);main51(THREE,root,i);mainReveal39(root)}
  if(i===2)hexingLeaves27(root)
  if(i===2)dressA20(THREE,root)
@@ -7321,8 +7346,8 @@ function shadow(){
  sun.target.position.set(x,0,z)
  if(!mob){
    sun.shadow.radius=1./width13
-   sun.shadow.bias=-(.0088+width13*.43)/4599.
-   sun.shadow.normalBias=.0082+width13*.51
+   sun.shadow.bias=-(.0056+width13*.363)/4599.
+   sun.shadow.normalBias=.006+width13*.445
    const X13=new V(0,1,0).cross(beam.value).normalize()
    const Y13=beam.value.clone().cross(X13)
    for(const axis13 of [X13,Y13]){
@@ -7362,11 +7387,15 @@ const softMaterial=new THREE.ShaderMaterial({
 })
 softScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),softMaterial))
 const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
- uniforms:{lensShift27:{value:new THREE.Vector2()},s23:{value:0},beam23:{value:new V()},glint:{value:glareTarget.texture},after:blueHour,warmth:amber,iced:winter,colr:{value:frameColor.texture},zd:{value:frameColor.depthTexture},param:{value:new THREE.Vector4()},pix:{value:new THREE.Vector2()}},
+ defines:{AIR_SAMPLES:8},
+ uniforms:{viewToSun:{value:new THREE.Matrix4()},sunDepth:{value:null},
+ heightAboveGround:{value:0},scatterStrength:{value:0},
+ lensShift27:{value:new THREE.Vector2()},s23:{value:0},beam23:{value:new V()},glint:{value:glareTarget.texture},after:blueHour,warmth:amber,iced:winter,colr:{value:frameColor.texture},zd:{value:frameColor.depthTexture},param:{value:new THREE.Vector4()},pix:{value:new THREE.Vector2()}},
  vertexShader:`varying vec2 coord;
  void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`
  uniform float s23;uniform vec3 beam23;uniform sampler2D colr,zd,glint;uniform float after,warmth,iced;
+ ${airLight}
  uniform vec4 param;uniform vec2 lensShift27;
  uniform vec2 pix;
  varying vec2 coord;
@@ -7408,7 +7437,7 @@ const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
    shade*=1.-smoothstep(490.,1550.,dist);
   }
   vec3 tone=max(c.rgb,vec3(0.));
-  tone*=1.-vec3(.71,.675,.62)*min(.88,shade*.324);
+  tone*=1.-vec3(.71,.675,.62)*min(.88,shade*mix(.447,.338,after));
   // Only short segments in view space contribute. Vary the sample phase
   // across the eight static exposures. Missing and off-screen intersections
   // fade to the existing baked sky term.
@@ -7456,10 +7485,11 @@ const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
       float valid=smoothstep(.0,.018,min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)));
       occlusion=max(occlusion,touched*valid*(1.-.82*phase23*phase23));
      }
-     tone*=1.-vec3(.351,.327,.256)*occlusion*smoothstep(.06,.48,solar)*(1.-smoothstep(37.,73.,dist))*(1.-.556*iced);
+     tone*=1.-vec3(.42,.396,.32)*occlusion*smoothstep(.06,.48,solar)*(1.-smoothstep(37.,73.,dist))*(1.-.213*iced);
     }
   }
 
+  tone=sunlightInAir(tone,p,n,fract(hash(gl_FragCoord.xy)+.618034*s23));
   vec3 bloom=textureLod(glint,coord,.55).rgb*.38+textureLod(glint,coord,1.98).rgb*.363+textureLod(glint,coord,3.74).rgb*.257;
   vec3 east48=texture2D(colr,coord+vec2(pix.x,0.)).rgb;
   vec3 west48=texture2D(colr,coord-vec2(pix.x,0.)).rgb;
@@ -7483,14 +7513,14 @@ const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
   tone=max(tone,vec3(0.));
   float luma=dot(tone,vec3(.233,.694,.073));
   vec3 warm27=vec3(1.033,1.007,.963);
-  vec3 shade27=vec3(.951,.993,1.047);
-  tone*=mix(vec3(1.),mix(shade27,warm27,smoothstep(.042,.345,luma)),.596*day27);
+  vec3 shade27=vec3(.904,.986,1.111);
+  tone*=mix(vec3(1.),mix(shade27,warm27,smoothstep(.042,.345,luma)),.64*day27+.31*warmth+.42*iced);
   // Gentle toe, linear middle and a smooth highlight roll-off. Protect bright saturated channels.
-  float pivot27=mix(.568,.615,after);
+  float pivot27=mix(.476,.615,after);
   vec3 top27=max(tone-pivot27,0.);
   vec3 soft27=min(tone,vec3(pivot27))+top27/(1.+top27/(1.016-pivot27));
   vec3 toe27=soft27*(.774+.226*smoothstep(.0,.247,luma));  toe27+=vec3(.0025,.0028,.0035)*day27*(1.-smoothstep(.012,.164,luma));
-  tone=mix(toe27,soft27,.46*iced+.57*after);
+  tone=mix(toe27,soft27,.19*iced+.57*after);
   luma=dot(tone,vec3(.233,.694,.073));
   tone=mix(vec3(luma),tone,1.051-.069*iced);
   // Tiny monochromatic signal dither to protect gradients on 8-bit displays.
@@ -7548,7 +7578,6 @@ function still23(now){
   proj[9]=y+point[1]/(8*H)
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
   composition.uniforms.s23.value=h.pass+1
-  composition.uniforms.beam23.value.copy(beam.value).transformDirection(cam.matrixWorldInverse)
   // Jitter changes the frustum only by a fraction of one pixel.
   try{
    lod28(model,cam,active,mode,-1)
@@ -7583,6 +7612,7 @@ function film(next23=null){
  composition.uniforms.lensShift27.value.set(cam.projectionMatrix.elements[8],cam.projectionMatrix.elements[9]);composition.uniforms.param.value.set(cam.near,cam.far,t*cam.aspect,t)
  composition.uniforms.pix.value.set(1/w,1/h)
  renderer.setRenderTarget(frameColor);renderer.render(sky,cam)
+ bindAirLight(composition.uniforms,cam,sun.shadow,!isSoft28&&!perf28.shared)
  glareTarget.setSize(Math.ceil(w/4),Math.ceil(h/4));softMaterial.uniforms.unit.value.set(1./w,1./h)
  renderer.setRenderTarget(glareTarget);renderer.render(softScene,ac);renderer.setRenderTarget(null)
  if(next23){
@@ -8265,6 +8295,7 @@ function flightNear48(x,y,z,fov){
  return Math.max(close,Math.min(5,space*.8/ray))
 }
 function draw(input28=false){
+ if(regional)return drawSite(input28)
  let [x,y,z,r,a,e,fov]=state;terrainView(active,x,z);
  if(active===0)arenaView51(x,y,z,street)
  a*=D;e*=D
@@ -8275,7 +8306,7 @@ function draw(input28=false){
  cam.near=flightNear48(x,y,z,fov)
  cam.far=state[1]>390?4950:3350
  cam.position.set(x,y,z);cam.rotation.order='YXZ';cam.rotation.set(e,a,0,'YXZ')
- sky.fog=new THREE.FogExp2(envs[period.value][7],[.00105,.00170,.00203,.00339][period.value]*(1-.43*THREE.MathUtils.smoothstep(y,12,180))*(active===1?1:1-.565*THREE.MathUtils.smoothstep(y,164,710)))
+ sky.fog=new THREE.FogExp2(envs[period.value][7],[.00105,.00142,.00203,.00249][period.value]*(1-.43*THREE.MathUtils.smoothstep(y,12,180))*(active===1?1:1-.565*THREE.MathUtils.smoothstep(y,164,710)))
 
   cam.updateProjectionMatrix()
  if(!cam.view?.enabled&&!shooting){
@@ -8437,6 +8468,7 @@ $('hideUI').onclick=()=>coast||mouseLook?unlockLook():hideUI()
 const routes=[[[0,-.68,81,.55,55.92,-1,1.5,23,17,76],[1,156,102,147,91,8,-8,7,6,68],[2,183,-26,179,-41,82,96,17,17,62],[3,187,-40,191,-44,-26,-14,11,8,61],[6,127,-145,157,-145,-91,-90,1,1,81],[7,270,-341,265,-347,13,0,16,22,68],[10,684,-702,702,-687,-148,-130,4,6,73],[5,-679,112,-666,104,-14,5,21,22,75],[9,148,-51,153,-60,-6,5,9,12,56],[8,213,-25,207,-39,-3,-13,14,19,63],[18,417.209,-90.8,420.074,-99.12,-13,-24,19,22,72],[20,276.501,-205.096,285.299,-204.942,-85,-96,16,19,71],[22,276.501,-48.904,285.299,-49.058,-83,-94,10,13,65],[23,-677.161,-268.783,-673.303,-260.874,-148,-159,8,11,68],[24,650.497,-509.901,646.502,-502.06,69,58,16,19,81],[25,767.044,-557.179,773.374,-563.292,-40,-51,13,16,65],[26,757.8,-464,764.13,-464,-88,-92,9,10,51],[27,-180.503,-132.192,-189.298,-131.885,98,87,10,13,65],[36,588.575,-507.1,588.575,-524.75,-2,2,0,1,76],[38,461.592,-343.171,449.576,-343.171,89,102,-2,-3,76],[39,313.37,-43.2,313.37,-60.85,-2,2,-4,-3,75],[41,378.2,-170.46,395.75,-170.46,-92,-88,1,2,74],[42,273.7,-413.085,290.15,-413.085,-92,-88,-1,1,76],[43,117.225,-107.0,117.225,-114.55,-2,2,-9,-8,79],[45,-99.75,-219.54,-99.75,-231.99,-2,2,0,1,77],[48,219.27,-177.88,236.92,-177.88,-92,-88,0,1,77],[59,208.359,-171.18,208.359,-148.33,180,170,-1,0,74],[60,209.607,-149.7,209.607,-143.63,142,85,-3,-5,79],[61,571.174,-418.507,570.372,-427.33,7,115,-3,-19,73],[62,724.195,-489.08,706.688,-489.08,91,90,0,0,74],[64,253.14,-177.88,234.18,-177.88,90,90,1,0,72],[66,313.37,-66.37,313.37,-49.375,178.5,181,-3,2,74],[67,313.37,-88.514,313.37,-74.16,180,179,12,1,70],[70,-99.75,-232.75,-99.75,-218.97,-163,-187,-7,2,73],[44,274.4,22.278,291.26,22.47,-90,-93,-1,-2,73],[72,309.888,22.632,316.023,23.21,-99,-117,-2.45,-1.3,74],[47,443.597,32.899,443.433,24.719,1.5,50.8,0,-2.9,78],[46,489.763,59.118,499.94,57.138,-77,-78,-2,1,72],[50,317.59,-238.12,317.59,-248.87,0,0,14,-3,76],[79,356.69,-165.541,356.69,-160.361,180,180,-1,-4,73],[41,379.0,-170.46,395.4,-170.46,-90,-92,1,-6,74],[81,458.4,-233.754,458.4,-253.465,0,-2,1,-4,72],[82,487.06,-193.817,487.06,-172.921,-177,-165,9,22,72],[57,480.1,-166.5,497.85,-166.5,-90,-90,1,-2,75],[90,261.447,-474.11,261.447,-461.94,180,180,-2,-1,74],[51,323.49,-339.33,323.49,-353.708,3,7,-5,-11,74],[52,344.89,-375.681,356.664,-375.681,-96,-167,-3,-4,75],[96,213.403,-61.887,213.403,-79.89,0,-6,8,3,78],[97,213.403,-79.89,215.34,-84.919,-7,0,4,11,73],[98,210.038,-85.288,220.715,-85.288,-43,40,10,12,80],[101,215.35,-183.46,215.35,-169.14,181,177,14,5,74],[105,271.318,-217.187,261.682,-217.399,104,116,5,1,74],[102,188.214,-58.776,201.456,-58.776,-134,-218,-4,-7,71],[108,628.638,-460.232,628.638,-421.402,-177,-181,12,3,77],[114,797.241,-432.208,806.533,-432.208,-87,-87,-4,-15,76],[115,714.236,-437.27,724.56,-437.27,-92,-90,-2,0,73],[116,651.442,-410.221,651.442,-425.751,0,-1,-1,-6,75],[117,594.188,-410.989,594.188,-392.646,-176,-137,-0.5,-2,75],[118,593.993,-409.861,571.134,-409.861,90,75,-1,-2,76],[122,590.151,-601.175,603.581,-601.175,-90,-90,-7,-19,73],[123,657.28,-409.376,668.31,-409.376,-92,-85,2,0,74],[124,603.024,-453.644,603.024,-469.16,1,73,0,-1,75],[139,117.225,-127.717,117.225,-109.601,180,180,8,-2,79],[125,119.988,-33.857,106.871,-33.857,90,91,9,12,75],[127,107.159,-39.841,107.159,-27.938,122,46,24,31,87],[132,-119.728,-34.127,-99.712,-34.127,-92,-91,18,11,74],[136,-104.549,-74.221,-104.183,-64.221,-181,-172,2,7,81],[144,14.331,-106.807,14.338,-132.249,-7,7,11,17,80],[148,32.335,-122.339,0.341,-122.339,89,112,4,9,83],[143,40.21,-176.233,83.838,-176.176,-46,43,10,19,81],[138,131.461,-114.281,101.135,-114.281,78,105,18,24,82],[141,130.113,-125.116,120.589,-125.281,102,115,10,18,77],[140,86.448,-118.486,105.239,-118.497,-72,-39,10,16,73],[130,139.218,-34.063,122.426,-34.063,78,93,15,28,73]],[[0,-5,72,4,54,-5,6,11,14,74],[1,-8,-82,-2,-99,-6,6,9,13,73],[4,-3.6,-138,-5,-148,12,-3,12,16,74],[2,122,-336,121,-362,54,73,3,5,67],[3,-9,-489,3,-493,-11,4,10,13,74],[7,71.0,-465.5,71.0,-474.3,6,-5,14,17,67],[8,225.856,-485.62,227.686,-494.228,-6,-17,22,25,72],[9,-164.749,-528.022,-170.751,-521.587,-37,-48,17,20,76],[19,-49.8,-194.0,-67.45,-194.0,88,92,-1,0,82],[20,-112.12,-465.9,-112.12,-448.25,178,182,0,1,81],[21,195.887,-134.34,195.3575,-151.99,0,4,0,1,82],[22,-68.1,-489.1,-68.1,-506.75,-2,2,0,1,81],[23,194.15,-501.5,194.15,-486.25,178,182,0,1,82],[47,-15.692,-349.45,-31.113,-349.417,92,89,1,-3,72],[48,-65.187,-521.92,-39.933,-521.92,-90,-88,2,-1,72],[49,193.96,-458.07,198.448,-458.07,-90,-89,1,-3,72],[50,160.59,-487.134,160.58,-498.492,-5,5,14,24,76],[36,-2.03,-492.758,-2.03,-498.457,4,-2,11,14,76],[43,-102.103,-499.488,-112.97,-499.488,86,92,14,15,74],[75,-84.693,-116.029,-84.693,-111.451,175,182,-3,-14,78],[71,-66.47,-71.216,-66.47,-58.212,181,175,-1,-4,73],[73,80.42,-101.29,99.134,-101.29,-95,-86,-2,0,71],[77,-67.32,-194.146,-47.865,-194.146,-92,-86,-1,-4,74],[78,196.02,-185.16,203.765,-185.16,-93,-87,-2,1,72],[60,-4,-148.241,-4,-170.283,4,-2,18,6,73],[54,-102.303,-333.449,-114.388,-333.449,90,91,12,19,77],[57,-116.113,-277.018,-122.389,-277.018,73,88,-15,-6,79],[62,-39.448,-95.071,-51.681,-95.071,96,87,17,8,78],[65,52.721,-63.743,67.861,-63.743,-97,-89,23,8,76],[68,187.711,-108.574,176.245,-108.574,79,91,17,7,74],[69,222.412,-241.015,222.412,-229.543,172,212,27,9,78],[72,93.155,-107.223,93.155,-88.147,153,53,25,27,75],[70,-82.018,-65.029,-53.415,-65.029,-107,-58,16,23,74]],[[0,214,-90,227,-102,-73,-80,18,21,77],[5,-85,99.5,-61,104.19,-101,-101,2,5,77],[1,-118,80,-111,58,-73,-116,0,2,78],[4,460,-103,450,-109,64,69,26,28,84],[6,115,-189,128,-187,-9,2,30,30,92],[8,-86.882,-214.252,-78.61,-222.421,-11,-2,16,19,78],[34,0.846,-240.389,-0.553,-246.727,12.45,12.45,19,15,72],[9,410.01,-322.078,411.315,-316.17,167.062,156.897,12.322,15.633,68],[11,289.741,-173.102,280.21,-187.928,30.391,34.391,-2,-1,77],[12,317.344,-89.849,313.461,-106.9695,11.0,15.0,-2,-1,77],[13,250.312,-235.567,237.105,-240.4845,67.491,71.491,-2,-1,77],[31,80.859,-232.843,106.89,-238.59,-71,-79,4,1,74],[33,-52.261,-229.064,-60.162,-233.733,63,54,9,8,74],[27,376.69746,-102.33276,370.11,-130.88,13,15,21,12,72],[24,412.63,-313.866,393.214,-309.576,103,101.7,8,0,74],[30,73.262,-249.608,80.21,-258.834,-78,-78,11,4,72],[35,-260.2321,362.4049,-265.7895,354.3938,33,40,21,12,76],[36,-285.7679,325.5951,-280.6744,332.9373,-149,-141,31,13,78],[41,447.75,-441.47,459.72,-444.133,-77.46,-77.46,16,15,67]]]
 let tour=null
 function setTour(j=-1){
+ if(regional)return tourSite(j)
  if(j>=0)bus.detach()
  if(j<0||j>=routes[active].length){
   if(tour){
@@ -8509,6 +8541,19 @@ function list29(skyList){
  $('mode').classList.add('on')
  $('mode').innerHTML=airList?svg('Footprints')+'地面机位':svg('Orbit')+'空中机位'
  $('mode').title='切换机位列表，保持当前位置'
+ if(regional){
+  controls=[]
+  regional.world.stops.forEach(({name},j)=>{
+   if(regional.air(j)!==skyList)return
+   const b=document.createElement('button')
+   b.textContent=name;b.dataset.stop=j;b.onclick=()=>goSite(j)
+   if(regional.indoor(j))b.dataset.deck='1'
+   controls.push(b)
+  })
+  $('views').replaceChildren(...controls)
+  markPlace29(controls.findIndex(b=>+b.dataset.stop===regional.view()))
+  return
+ }
  controls=(airList?views[active]:close[active]).map((p,i)=>{
   const n=document.createElement('button')
   n.textContent=p[0]
@@ -8658,6 +8703,11 @@ function dropDistrict28(i,obj){
 }
 let tailMobile28=Promise.resolve()
 function pick(i,site=null,landing=null){
+ if(regional){
+  leaveSite()
+  const id=site?META[i].items.indexOf(site):-1
+  markRoute(id>=0?'#place-'+i+'-'+id:'#view-'+i+'-0-'+period.value)
+ }
  if(!handheld28)return enterDistrict28(i,site,landing)
  const request=tailMobile28.then(()=>enterDistrict28(i,site,landing))
  tailMobile28=request.catch(()=>{})
@@ -8674,9 +8724,9 @@ function attach34(i,obj){
   orient(i)
   distant(obj,false,lod28Index)
  }
- model=obj;active=i
+ model=obj;active=i;$('local').removeAttribute('title')
  shadowfocus=[];updateProbe(i)
- document.querySelectorAll('#tabs button').forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',j===i)})
+ chooseTab(i)
  makePins()
 }
 function companion34(){
@@ -8748,6 +8798,7 @@ async function enterDistrict28(i,site=null,landing=null){
    airPreset29(0)
    if(landing)switchMode(...landing)
    draw();performance.mark('draw'+i)
+   if(!window.roomMaterials&&i!==2)prepareRooms(mob).then(()=>{dirty=true}).catch(()=>console.warn('室内纹理暂未载入'))
   }
   $('loading').hidden=true
   // First draw is independent of the second download. Both GLBs stay on the
@@ -8830,7 +8881,7 @@ function corridor34(){
 let lastShadow47=0
 function frame(now){
  if(shooting){started=now;requestAnimationFrame(frame);return}
- if(active>=0){
+ if(active>=0||regional){
   if(move){
    let k=Math.max(0,Math.min(1,(now-move.t)/move.d))
    let e=k*k*(3-2*k)
@@ -8838,6 +8889,19 @@ function frame(now){
    state=move.from.map((x,j)=>x*(1-e)+move.to[j]*e)
    if(k>=1)move=null
    dirty=true
+  }
+  if(regional){
+   if(tour){
+    const k=Math.min(1,(now-tour.t)/tour.d)
+    state[4]=tour.yaw+9*(k*k*(3-2*k)-.5)
+    $('ruler').style.transform='scaleX('+(tour.j+k)/regional.world.stops.length+')'
+    dirty=true
+    if(k===1)tourSite(tour.j+1)
+   }
+   motion(Math.min(.087,(now-started)/1000),now)
+   if(dirty||force){drawSite(true);dirty=false}
+   else if(perf28.needsStill())drawSite(false)
+   started=now;requestAnimationFrame(frame);return
   }
   drive(now)
   if(!bus.active())motion(Math.min(.087,(now-started)/1000),now)
@@ -8906,7 +8970,7 @@ function enterView(locked){
 }
 function toggleLook(){
  if(mouseLook||coast)return unlockLook()
- if(!mode||active<0||!$('loading').hidden)return
+ if(!mode||(active<0&&!regional)||!$('loading').hidden)return
  if(!$('sheet').hidden)$('sheet').hidden=true
  stop();pointers.clear();resetDetail();$('close28').click();if(expanded)expandMap(false)
  const token=++lockTicket
@@ -8932,7 +8996,7 @@ document.addEventListener('mousemove',e=>{
 window.addEventListener('blur',unlockLook)
 
 world.onpointerdown=e=>{
- if(mouseLook||active<0)return
+ if(mouseLook||(active<0&&!regional))return
  stop();e.target.setPointerCapture(e.pointerId)
  start=canvasPoint(e);pointers.set(e.pointerId,start);drag=pointers.size>1
 }
@@ -8972,7 +9036,7 @@ world.onpointerup=world.onpointercancel=end
 // Pins and the model have a common gesture surface. Panels keep their own scrolling.
 world.addEventListener('wheel',e=>{
  if(e.cancelable)e.preventDefault()
- if(active<0||!e.deltaY)return
+ if((active<0&&!regional)||!e.deltaY)return
  const speed=(e.ctrlKey || e.metaKey) ? .008 : .0014
  zoom(Math.exp(THREE.MathUtils.clamp(e.deltaY*speed,-.55,.55)))
 },{passive:false})
@@ -8982,7 +9046,7 @@ let gestureScale=0
 world.addEventListener('gesturestart',e=>{gestureScale=e.scale||1})
 world.addEventListener('gesturechange',e=>{
  if(!(gestureScale>0&&e.scale>0))return
- if(active>=0&&pointers.size<2)zoom(THREE.MathUtils.clamp(gestureScale/e.scale,.58,1.73))
+ if((active>=0||regional)&&pointers.size<2)zoom(THREE.MathUtils.clamp(gestureScale/e.scale,.58,1.73))
  gestureScale=e.scale
 })
 function releaseGesture(){gestureScale=0}
@@ -8991,7 +9055,7 @@ addEventListener('blur',()=>{pointers.clear();releaseGesture()})
 world.addEventListener('lostpointercapture',end)
 $('plus').onclick=()=>zoom(.8);$('minus').onclick=()=>zoom(1.25)
 $('spin').onclick=()=>{stop();$('flat').setAttribute('aria-pressed','false');requestView([...state.slice(0,5),0,76])}
-$('home').onclick=()=>switchMode(0)
+$('home').onclick=()=>regional?goSite(0):switchMode(0)
 $('labels').onclick=()=>{labels=!labels;dirty=true;$('labels').setAttribute('aria-pressed',labels)}
 $('flat').onclick=()=>{
  stop()
@@ -9000,7 +9064,8 @@ $('flat').onclick=()=>{
  requestView([...state.slice(0,5),down?-89.5:0,state[6]])
 }
 $('compass').onclick=()=>{
- stop();const [x,z]=META[active].north
+ stop();if(regional)return requestView([...state.slice(0,4),-regional.north,...state.slice(5)])
+ const [x,z]=META[active].north
  requestView([...state.slice(0,4),Math.atan2(-x,-z)/D,...state.slice(5)])
 }
 $('mode').onclick=()=>list29(!airList)
@@ -9008,10 +9073,10 @@ $('hideDetail').onclick=resetDetail
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
 if(!document.fullscreenEnabled)$('full').hidden=true
 $('snap').onclick=()=>{
- if(perf28.moving)draw()
+ if(regional||perf28.moving)draw()
  let res=document.createElement('canvas');res.width=canvas.width;res.height=canvas.height;let ctx=res.getContext('2d')
  ctx.fillStyle='#ebeee9';ctx.fillRect(0,0,res.width,res.height);ctx.drawImage(canvas,0,0)
- const a=document.createElement('a');a.href=res.toDataURL('image/jpeg',.95);a.download=META[active].title+' · '+$('local').textContent+'.jpg';a.click()
+ const a=document.createElement('a');a.href=res.toDataURL('image/jpeg',.95);a.download=(regional?sites[regional.code]:META[active].title)+' · '+$('local').textContent+'.jpg';a.click()
 }
 $('hideSheet').onclick=()=>{$('sheet').hidden=true}
 async function jump51(i,j){
@@ -9030,17 +9095,125 @@ function roomButton51(i,j,full=false){
  b.onclick=()=>jump51(i,j).catch(fail)
  return b
 }
-function otherRegions52(root,q=''){
- const options=[['wh','威海校区'],['sz','深圳校区'],['sim','松北 · 空间环境地面模拟装置']]
- const results=options.filter(([key,name])=>!q||name.includes(q)||(key==='sim'&&('地面空间站大科学工程'.includes(q))))
- if(!results.length)return
- const h=document.createElement('h3')
- h.textContent='更多园区';root.append(h)
- for(const [key,name] of results){
-  const b=document.createElement('button')
-  b.innerHTML='<span>'+name+'</span>'+svg('ArrowUpRight')
-  b.onclick=()=>{location.hash='#region-'+key+'-0';location.reload()}
-  root.append(b)
+function markRoute(h){
+ if(window.localRoute28)window.localRoute28(h)
+ else try{history.replaceState(null,'',h)}catch{}
+}
+function chooseTab(id){
+ $('campusChoice').value=id
+ for(const b of document.querySelectorAll('#tabs button')){
+  const on=b.dataset.id===String(id)
+  b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)
+  if(on&&b.offsetWidth)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
+ }
+}
+function leaveSite(){
+ if(!regional)return
+ clear();unlockLook()
+ regional.dispose();regional=null;delete window.region52
+ visiblePins=[];$('pins').replaceChildren()
+ mode=0;move=null;high=false;flying=false;lastHUD29=null
+ for(const key of ['pano','blocks','bus31'])$(key).hidden=false
+}
+async function openSite(code,i=0){
+ $('sheet').hidden=true
+ const k=++token
+ if(regional?.code!==code){
+  $('loading').hidden=false
+  $('loading').querySelector('b').textContent='正在载入'+sites[code]
+  const env=await prepareMaterials(mob)
+  if(k!==token)return
+  clear();unlockLook();bus.detach();leaveSite();resetDetail()
+  if(handheld28)for(const j of [0,1,2])if(cache[j]){
+   cache[j].removeFromParent();dropDistrict28(j,cache[j])
+  }
+  active=-1;model=null;which=-1;high=false;lift=null;fallback15=null
+  regional=createRegion(code,renderer,mob,env)
+  const pins=$('pins');pins.replaceChildren()
+  visiblePins=regional.world.stops.map(({name,target},index)=>{
+   const el=document.createElement('button')
+   el.className='pin';el.textContent=name;el.hidden=true
+   el.onclick=e=>{if(!drag||!e.detail)goSite(index)}
+   pins.append(el)
+   return {el,index,pos:new V(...target)}
+  })
+  chooseTab(code)
+  daylight(period.value)
+  window.region52=Object.assign(regional,{go:goSite,frame:()=>drawSite(false),region:code})
+ }
+ $('loading').hidden=true
+ goSite(i)
+}
+function goSite(i){
+ if(!regional)return
+ clear();resetDetail();move=null
+ state=regional.pose(i);mode=1;flying=regional.flying()
+ const j=regional.view(),stop=regional.world.stops[j]
+ airList=regional.air(j);modeUI()
+ for(const key of ['pano','blocks','bus31'])$(key).hidden=true
+ $('sheet').hidden=true;$('flat').setAttribute('aria-pressed','false')
+ $('hintScale').hidden=true
+ $('where').textContent=sites[regional.code]
+ $('local').textContent=nearby=stop.name
+ $('local').title=stop.note||'按校园图与实景影像复原，陈设含推估'
+ markRoute('#region-'+regional.code+'-'+j)
+ dirty=true
+}
+function tourSite(j){
+ if(j>=0&&j<regional.world.stops.length){
+  goSite(j)
+  tour={t:performance.now(),d:6100,j,yaw:state[4]}
+ }else{
+  if(!tour)return
+  tour=null
+ }
+ const b=$('tour')
+ b.classList.toggle('going',!!tour);b.title=tour?'停止导览':'自动导览'
+ b.innerHTML=svg(tour?'Pause':'Play')+'<span>'+b.title+'</span>'
+ $('local').textContent=(tour?'导览 '+(j+1)+' / '+regional.world.stops.length+'　':'')+nearby
+ $('ruler').hidden=!tour
+}
+function drawSite(input){
+ terrainView(-1)
+ const level=perf28.begin(input)
+ regional.render(state,(!mob&&!level)||perf28.stat().setting==='full',perf28.w,perf28.h)
+ perf28.finish(renderer.info.render.triangles)
+ updateAltitude29()
+ regional.plan(inset,expanded,mapPointer)
+ $('needle').setAttribute('transform','rotate('+(regional.north+state[4])+' 28 28)')
+ const occupied=[],v=new V(),cam=regional.camera
+ for(const {el,index,pos} of visiblePins){
+  const range=pos.distanceTo(cam.position)
+  v.copy(pos).project(cam)
+  const x=(v.x+1)*W/2,y=(1-v.y)*H/2
+  let visible=labels&&!tour&&index!==regional.view()&&regional.air(regional.view())&&
+   v.z>=-1&&v.z<=1&&range<Math.max(240,state[1]*5)&&x>95&&x<W-130&&y>132&&y<H-153&&
+   !(x<330&&y<364)&&!occupied.some(([u,t])=>Math.abs(u-x)<176&&Math.abs(t-y)<39)
+  el.hidden=!visible
+  if(visible){
+   occupied.push([x,y])
+   el.style.transform='translate3d('+Math.round(x-el.offsetWidth/2)+'px,'+Math.round(y)+'px,0)'
+  }
+ }
+}
+function siteRows(root,q='',rooms=false,first=false){
+ for(const [key,names] of Object.entries(siteStops)){
+  if(first!==(regional?.code===key))continue
+  const rows=[]
+  names.forEach((name,i)=>{
+   const indoor=siteRooms[key].includes(i)
+   if(rooms&&!indoor)return
+   const search=sites[key]+(key==='sim'?'地面空间站大科学工程':'')+(indoor?'室内':'')+name
+   if(q&&!search.toLowerCase().replaceAll(' ','').includes(q))return
+   const b=document.createElement('button')
+   b.className=rooms?'galleryRow room51':''
+   b.innerHTML='<span>'+name+'</span>'+svg('ChevronRight')
+   b.onclick=()=>openSite(key,i).catch(fail)
+   rows.push(b)
+  })
+  if(!rows.length)continue
+  const h=document.createElement('h3');h.textContent=sites[key]+'　'+rows.length
+  root.append(h,...rows)
  }
 }
 // The previous graph can already be disposed while the next one is
@@ -9065,6 +9238,7 @@ function browseGalleries(){
   rows.replaceChildren(tabs,tip)
   Array.from(tabs.children).forEach((el,j)=>el.setAttribute('aria-pressed',j===index))
   tip.textContent=index?'地图上青线为暖廊。可以从楼梯步行进入，也可以在廊下按 V 上楼。':'展开建筑选择机位。风雨操场从北门下楼，可步行至冰场和球馆。室内按公开照片局部复原，尺寸和陈设含估算。'
+  if(!index)siteRows(rows,'',true,true)
   if(index)galleries()
   else for(const i of orderedDistricts53()){
    const h=document.createElement('h3')
@@ -9084,7 +9258,7 @@ function browseGalleries(){
     rows.append(group)
    }
   }
-  if(!index)otherRegions52(rows)
+  if(!index)siteRows(rows,'',true)
   rows.scrollTop=0
  }
  function galleries(){
@@ -9112,6 +9286,7 @@ $('hall').onclick=browseGalleries
 function index(){
  const q=$('query').value.toLowerCase().replaceAll(' ','')
  let root=$('rows');root.replaceChildren()
+ siteRows(root,q,false,true)
  for(const i of orderedDistricts53()){
   const alias={'逸夫楼旧址':'邵馆 逸夫楼 施工 拆除','东力楼旧址':'东力楼 拆除 围挡','781 家属楼 · 美食长廊':'麦当劳 尚饮小食集 美食街 781楼 781家属楼 神舟揽月广场美食长廊','快递服务中心':'驿站 快递驿站 乐收 乐收快递服务中心 快递站','风雨操场':'篮球场 网球场 风雨操场北入口','诚意楼':'玻璃外挂电梯 玻璃电梯 23号楼','网信办 · 22 号楼':'网络安全和信息化办公室 网信中心 网络与信息中心 繁荣街155号 网信办 22号楼','2A 栋':'科学园2A楼 科学园2A栋 2A楼','航天馆':'航天博物馆 玻璃展柜 玻璃柱 火箭模型','卧震苍穹广场':'科学园大火箭 火箭广场 长征一号 长征路 卧震苍穹','快舟科普展区':'科学园小火箭 快舟一号甲 航天馆旁','2E 栋':'生命科学楼 生命科学与技术学院 生命学院','A21 公寓建设区':'原2G栋 旧址 复原 平地 气模 基坑气膜 A21学生宿舍','先进技术研究院':'哈工大先研院 哈工大先进科学研究院 哈尔滨工业大学先进技术研究院 HIT IAT 和兴路38号','和兴路校门':'HIT 科学园正门','新民楼':'成教楼','A24 公寓':'B1 B01 中俄联合校园 B区','活动中心':'学生活动中心','学士楼':'学士餐厅','学苑楼':'学苑餐厅','正心楼':'阶梯教室 正心楼后侧 北侧门厅','彩虹暖廊':'彩虹桥 彩虹长廊 彩虹连廊 彩虹走廊 彩虹廊内 四号暖廊 4-4号暖廊','图书馆':i===0?'思民楼':'二校区图书馆','科技创新大厦':'科创大厦 HIT','基础科研楼':'TIB','西大直街校门':'校名石 校门 正门 校名平台','电机楼':'电机楼广场 升旗台','建筑与设计馆':'原行政楼 设计馆','主楼':'三大楼 主楼台阶 主楼石阶 主楼门口 主楼正门 主楼前场 主楼门廊 主楼坡道','二校区主楼':'二校主楼','校庆景观':'106周年 106年雕塑 106雕塑 106纪念装置 i love hit I♥HIT','花园雕塑':'红球 红色球 红色网架球 大红球 红色球体 花园红球','哈工大星':'星际旅行','跨教化街暖廊':'跨街暖廊'}
   let results=META[i].items.filter(it=>(it[0]+' '+(alias[it[0]]||'')).replaceAll(' ','').toLowerCase().includes(q)).sort((a,b)=>a[4]-b[4]||a[0].localeCompare(b[0],'zh-CN'))
@@ -9132,7 +9307,7 @@ function index(){
   for(const j of rooms)root.append(roomButton51(i,j,true))
   results.forEach(it=>{let b=document.createElement('button');b.innerHTML='<span>'+it[0]+(changed[i][it[0]]?'<small class="change">已修订</small>':'')+'</span>'+svg('ChevronRight');b.onclick=()=>{$('sheet').hidden=true;pick(i,it).catch(fail)};root.append(b)})
  }
- otherRegions52(root,q)
+ siteRows(root,q)
  if(!root.children.length)root.textContent='没找到这个名称，试试楼名中的一两个字。'
  root.scrollTop=0
 }
@@ -9141,6 +9316,13 @@ function panel(k){
  showIndex=k;$('sheet').hidden=false;$('sheet').querySelector('h2').textContent=k?'影像与建模依据':'建筑索引'
  clear();$('query').hidden=!!k
  if(!k){$('query').value='';index();$('query').focus();return}
+ if(regional){
+  const info=regional.world.stops[regional.view()]
+  $('rows').innerHTML='<h3>'+sites[regional.code]+' · '+info.name+'</h3><p></p><h3>模型与实景</h3><p>建筑轮廓、门窗与道路参考公开校图、校园照片和 OpenStreetMap。室内尺度、灯具与家具布置含推估。地表、木饰面和石材使用 Poly Haven 的公开材质。</p>'
+  $('rows').querySelector('p').textContent=info.note||'根据公开影像局部重建。'
+  $('rows').scrollTop=0
+  return
+ }
  const locator=[["主楼","西大直街校门","电机楼","校训石","图书馆暖廊","土木楼","跨教化街暖廊","神舟揽月广场","图书馆","哈工大星","一校区体育场","风雨操场","跨教化街暖廊","博物馆","中俄联合校园","机械楼","建筑与设计馆","校庆景观","正心楼","体育馆","学苑楼","学士楼","彩虹暖廊","A24 公寓","A01 公寓","游泳馆","活动中心","校部楼","新技术楼","教学综合实验楼","正心楼","跨教化街暖廊","彩虹暖廊","西区暖廊","图书馆暖廊","教化街桥侧","体育场暖廊","生活区暖廊","风雨操场暖廊","彩虹暖廊","正心楼暖廊","学苑楼暖廊","诚意楼暖廊","材料学院至电机楼风雨连廊","明德楼暖廊","西区暖廊","明德楼暖廊","明德楼暖廊","图书馆暖廊","学苑楼暖廊","学苑楼暖廊","诚意楼暖廊","诚意楼暖廊","诚意楼暖廊","生活区暖廊","正心楼暖廊","正心楼暖廊","正心楼暖廊","风雨操场暖廊","图书馆文化暖廊","图书馆文化暖廊","风雨操场暖廊","生活区暖廊","图书馆暖廊","图书馆暖廊","主楼","彩虹暖廊","彩虹暖廊","彩虹暖廊","彩虹暖廊","西区暖廊","西区暖廊","明德楼暖廊","明德楼暖廊","明德楼暖廊","明德楼暖廊","明德楼暖廊","格物楼","学苑楼暖廊","学苑楼暖廊","学苑楼暖廊","正心楼暖廊","正心楼暖廊","体育馆","正心楼","正心楼暖廊","正心楼暖廊","A03 公寓","A03 公寓","诚意楼","诚意楼暖廊","诚意楼暖廊","诚意楼","诚意楼暖廊","神舟揽月广场","图书馆","图书馆","图书馆","图书馆","图书馆","图书馆","图书馆","校训石","跨教化街暖廊","致知楼","致知楼","新民楼","A01 公寓","A11 公寓","A12 公寓","A12 公寓","A13 公寓","A15 公寓","A16 公寓","生活区暖廊","生活区暖廊","风雨操场暖廊","风雨操场暖廊","风雨操场暖廊","风雨操场暖廊","风雨操场暖廊","体育场暖廊","体育场暖廊","风雨操场暖廊","体育场暖廊","电机楼","电机楼","电机楼","电机楼","电机楼","电机楼","电机楼","机械楼","机械楼","机械楼","机械楼","机械楼","主楼","材料学院至电机楼风雨连廊","材料学院至电机楼风雨连廊","材料楼","材料学院至电机楼风雨连廊","空间材料楼","热加工楼","逸夫楼旧址","逸夫楼旧址","逸夫楼旧址","逸夫楼旧址","逸夫楼旧址","第二足球场","主楼","主楼",null,null,null,null,null,null,null,"网信办 · 22 号楼","诚意楼","781 家属楼 · 美食长廊","快递服务中心","综合楼","西大直街校门","风雨操场","正心楼"],["二校区主楼","花园雕塑","二校区体育场","天香餐厅","图书馆","黄河路校门","文体中心","土木科研楼","交通学院","B08 公寓","B04 公寓","环境工程楼","土木学院楼","H02 图书馆暖廊","H02 公寓暖廊","H04 天香暖廊","H09 成和楼暖廊","H11 文体中心暖廊","寒地实验楼","H02 图书馆暖廊","H02 公寓暖廊","H11 文体中心暖廊","H04 天香暖廊","H09 成和楼暖廊","二校区主楼","H11 文体中心暖廊","H02 公寓暖廊","H04 天香暖廊","H09 成和楼暖廊","H02 图书馆暖廊","H02 图书馆暖廊","二校区体育场","二校区体育场","二校区体育场","二校区体育场","二校区体育场","天香餐厅","B01 公寓","B02 公寓","B03 公寓","B04 公寓","B05 公寓","B06 公寓","B07 公寓","B08 公寓","结构楼","成和楼","H03 公寓连厅","H04 天香暖廊","H09 成和楼暖廊","土木学院楼","B06 公寓","B07 公寓","B03 公寓","锦绣楼","锦绣楼","清泽楼","清泽楼","清泽楼","图书馆","图书馆","西配楼","西配楼","理化楼","理化楼","东配楼","东配楼","东配楼","寒地实验楼","水资源工程中心","H01 西配楼暖廊","H01 西配楼暖廊","H12 东配楼暖廊","H12 东配楼暖廊","主楼东配楼通道","H02 图书馆暖廊","H02 图书馆暖廊","H02 图书馆暖廊","H11 文体中心暖廊","水资源工程中心","网球场","网球场"],["航天馆","马家沟河","中心公园","马家沟河","科技创新大厦","HIT 长廊","A20 公寓","卧震苍穹广场","南苑餐厅","和兴路校门","A17 公寓","科学园暖廊","科学园暖廊","科学园暖廊","科学园暖廊","A23 公寓","A21 公寓建设区","2A 栋","A17 公寓","航天馆","航天馆","航天馆","航天馆","航天馆","和兴路校门","和兴路校门","科技创新大厦","基础科研楼","基础科研楼","A20 公寓","A20 公寓","A20 公寓","南苑餐厅","南苑餐厅","2E 栋","A17 公寓","A17 公寓","科学园暖廊","科学园暖廊","科学园暖廊","2E 栋","先进技术研究院","先进技术研究院","和兴路校门","A21 公寓建设区","先进技术研究院","快舟科普展区",null,null,null,"2A 栋","航天馆","卧震苍穹广场"]]
  const focus=selection?.[0]||(active===2&&airList&&({'卧震苍穹 · 展台全景':'卧震苍穹广场','2A 栋 · 研究楼长翼':'2A 栋','航天馆 · 入口全景':'航天馆'})[nearby])||(mode&&!airList&&roomAt51(active,which)?.[7])||(mode&&high?lift?.d.name:null)||(mode?locator[active][which]:[{'1':'主楼','2':'图书馆','4':'一校区体育场','5':'土木楼','6':'正心楼','7':'A24 公寓'},{'1':'黄河路校门','2':'图书馆','3':'二校区体育场','6':'交通学院'},{'1':'航天馆','2':'科技创新大厦','3':'HIT 长廊','4':'A20 公寓','6':'南苑餐厅','7':'A21 公寓建设区','8':'先进技术研究院','9':'和兴路校门'}][active][which])
  let highlighted=''
@@ -9160,13 +9342,19 @@ function panel(k){
  $('rows').scrollTop=0
 }
 $('query').oninput=index;$('find').onclick=()=>panel(0);$('refs').onclick=()=>panel(1)
-document.querySelectorAll('#tabs button').forEach((n,i)=>n.onclick=()=>{$('sheet').hidden=true;pick(i).catch(fail)})
+$('campusChoice').onchange=e=>document.querySelector('#tabs [data-id="'+e.target.value+'"]').click()
+document.querySelectorAll('#tabs button').forEach(n=>n.onclick=()=>{
+ $('sheet').hidden=true
+ const id=n.dataset.id
+ if(sites[id])return openSite(id).catch(fail)
+ pick(+id).then(()=>{if(active===+id)markRoute('#view-'+id+'-0-'+period.value)}).catch(fail)
+})
 let tabKey29=false
 document.addEventListener('pointerdown',()=>{tabKey29=false},true)
 addEventListener('keydown',e=>{
  if(e.key==='Tab'){tabKey29=true;held.clear();return}
  if(e.key==='Escape'&&!$('sheet').hidden){$('sheet').hidden=true;e.target.blur?.();return}
- if(active<0||!$('loading').hidden||shooting||e.isComposing||e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return
+ if((active<0&&!regional)||!$('loading').hidden||shooting||e.isComposing||e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return
  if(bus.active()&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&$('sheet').hidden){
   if(e.repeat&&['KeyC','Space','KeyF','Escape'].includes(e.code)){e.preventDefault();return}
   if(bus.key(e.code)){e.preventDefault();return}
@@ -9280,16 +9468,19 @@ bus.clearance=(x,y,z)=>{
  if(bridge&&y>bridge.bottom-.28&&y<bridge.top+.19)return false
  return nav[active].level(x,z)>0||nav[active].obstacle(x,z)<y-.2
 }
-window.campus={relief,bus,joined,linked:linked34,perf28,hdr27,domeActive27,converged23,neighborhood,setDistrict,advance,chooseFloor,groundAt,stairAt,levels,close,daylight,period,routes,follow,setTour,panorama,beginWalk,nav,nearest,walkBySite,pick,preset,mode:switchMode,paint:params=>{stop();state=params;draw()},draw,sky,cam,renderer,surface29,debug:()=>({active,mode,state,flying,airList,labels,which,model,move,shadowfocus,tour,high}),resetDetail}
-async function deepLink(start){
- const ride=location.hash.match(/^#(bus|chase)-([02])-(\d{1,2})(?:-([0-3]))?$/)
+window.campus={get site(){return regional},navigate:h=>deepLink(true,h).catch(fail),relief,bus,joined,linked:linked34,perf28,hdr27,domeActive27,converged23,neighborhood,setDistrict,advance,chooseFloor,groundAt,stairAt,levels,close,daylight,period,routes,follow,setTour,panorama,beginWalk,nav,nearest,walkBySite,pick,preset,mode:switchMode,paint:params=>{stop();state=params;draw()},draw,sky,cam,renderer,surface29,debug:()=>({active,mode,state,flying,airList,labels,which,model,move,shadowfocus,tour,high}),resetDetail}
+async function deepLink(start,hash=location.hash){
+ const site=hash.match(/^#region-(wh|sz|sim)(?:-(\d{1,3}))?$/)
+ if(site)return openSite(site[1],Number(site[2])||0)
+ if(regional)leaveSite()
+ const ride=hash.match(/^#(bus|chase)-([02])-(\d{1,2})(?:-([0-3]))?$/)
  if(ride){
   if(ride[4]!=null)daylight(+ride[4])
   return bus.play(+ride[2],+ride[3],ride[1]==='bus')
  }
- const m=location.hash.match(/^#(walk|view|tour)-([012])-(\d{1,3})(?:-([0-3]))?$/)
+ const m=hash.match(/^#(walk|view|tour)-([012])-(\d{1,3})(?:-([0-3]))?$/)
  if(!m){
-  const q=location.hash.match(/^#place-([012])-(\d{1,3})$/)
+  const q=hash.match(/^#place-([012])-(\d{1,3})$/)
   if(q&&META[+q[1]].items[+q[2]]){await pick(+q[1],META[+q[1]].items[+q[2]]);return}
   if(start)await pick(0);return
  }

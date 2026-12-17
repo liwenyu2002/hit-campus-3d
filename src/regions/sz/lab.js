@@ -211,10 +211,23 @@ function assemblyHall(k,y) {
     // Retractable-style banks, with a central aisle and side aisles.
     for(let i=0;i<8;i++){
       const z=11.2-i*1.6
-      solid(side*6.55,.38,z,9.1,.52,.67,'#75342c')
-      box(side*6.55,.68,z+.29,9.08,.79,.19,'#9d443e')
-      box(side*6.55,.65,z-.16,9.09,.105,.48,'#bb5c52')
-      for(let j=0;j<=5;j++) box(side*(2.08+1.78*j),.69,z-.04,.08,.42,.55,bronze)
+      solid(side*6.55,.238,z,9.1,.2,.65,'#3c3537')
+      for(let j=0;j<14;j++){
+        const x=side*(2.325+j*.65)
+        const cloth=['#9e3638','#ab4141','#913539'][(j+i*3)%3]
+        box(x,.418,z,.126,.25,.23,steel)
+        box(x,.584,z-.059,.553,.146,.54,cloth)
+        box(x,.89,z+.207,.559,.666,.142,cloth)
+        box(x,1.184,z+.184,.536,.12,.156,'#b75048')
+        box(x,.881,z+.294,.491,.532,.054,'#69292a')
+        box(x,.978,z+.325,.114,.035,.011,brass)
+      }
+      for(let j=0;j<=14;j++){
+        const x=side*(2+j*.65)
+        box(x,.57,z,.066,.46,.128,steel)
+        box(x,.8,z-.038,.081,.072,.478,bronze)
+      }
+      box(side*1.958,.241,z,.027,.056,.211,'#ffdc97')
     }
   }
   box(0,5.5,24.1,44.2,.69,6.25,white)
@@ -236,8 +249,15 @@ function assemblyHall(k,y) {
   sign('HARBIN INSTITUTE OF TECHNOLOGY, SHENZHEN',0,4.59,-20.54,16.9,.59,0,silver,'transparent')
   for(let i=0;i<10;i++) for(const s of [-1,1])
     box(s*(11.79+i*.43),5.45,-19.94, .36,8.64,.52+.16*(i%2),'#823830')
+  for(let i=-6;i<=6;i++){
+    const x=i*2.24
+    box(x,8.94,-9.7,.08,.98,.096,steel)
+    box(x,8.55,-9.72,.464,.445,.562,'#2f3337')
+    box(x,8.49,-9.44,.312,.278,.022,'#ffefbe')
+    box(x,1.02,-9.834,2.18,.046,.135,brass)
+  }
   for(const x of [-13,-9,9,13]) box(x,.133,16,.1,.015,11,bronze)
-  k.stop('J栋 · 活动中心礼堂',p(-1.2,1.84,20.2),p(1,4.65,-14),
+  k.stop('J栋 · 活动中心礼堂',p(-1.2,1.93,18.49),p(1,3.57,-14),
     '钢结构展厅下方是大跨度礼堂。首层可举办集会和演出，舞台、座席与灯光按活动场景布置。')
 }
 

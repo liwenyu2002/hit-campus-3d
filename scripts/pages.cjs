@@ -55,17 +55,14 @@ function store(id, raw) {
     // Decouple per-campus rasters from the common JS file. Other campuses
     // won't pay for them, even when the user follows a deep link.
     let viewer=zlib.gunzipSync(Buffer.from(raw.toString(),'base64')).toString()
-    // Split the two renderers at build time. Online visitors download only
-    // the code and data for the current scene; offline retains both.
-    const isolate=(html,key)=>{
-      const start=html.indexOf('/* '+key+'_START */')
-      const stop='/* '+key+'_END */', end=html.indexOf(stop)
-      assert(start>0 && end>start, 'Missing viewer section '+key)
-      return html.slice(0,start)+html.slice(end+stop.length)
-    }
-    const regions=isolate(viewer,'HAR_BIN').replace(/<script>const META=.*?<\/script>/s,'')
-    store('htmlRegions',zlib.gzipSync(regions,{level:9}).toString('base64'))
-    viewer=isolate(viewer,'REGION')
+    // The viewer, controls and styles are identical for all six locations.
+    // Only the site-specific rasters are delivered on demand.
+    const pack=JSON.stringify(require('../src/data/regional-finishes.json'))
+    viewer=replaceOnce(viewer,'window.siteMaterials='+pack+';','')
+    store('regionalFinishes',Buffer.from(pack))
+    const rooms=JSON.stringify(require('../src/data/interior-finishes.json'))
+    viewer=replaceOnce(viewer,'window.roomMaterials='+rooms+';','')
+    store('roomFinishes',Buffer.from(rooms))
     for (const chart of require('../src/data/air.json')) viewer=replaceOnce(viewer,chart.data,'')
     for (const map of require('../src/data/skylight.json')) viewer=replaceOnce(viewer,map,'')
     raw=zlib.gzipSync(viewer,{level:9}).toString('base64')
@@ -126,9 +123,9 @@ async function publish() {
     if (id === 'textures' || id.startsWith('district')) inputs[id]=raw
     pos = stop + close.length
   }
-  assert.equal(Object.keys(manifest).length, 65)
+  assert.equal(Object.keys(manifest).length, 66) // 65 embedded, minus home, plus two material packs
   await require('./stream.cjs')(store,inputs)
-  assert(home && manifest.c19 && manifest.htmlRegions && manifest.html1 && manifest.textures)
+  assert(home && manifest.c19 && manifest.roomFinishes && manifest.regionalFinishes && manifest.html1 && manifest.textures)
   for(const id of ['c16','c17','c18','c19']){
     await require('sharp')(base+'/a/'+manifest[id].parts[0][0]).resize({width:1920,withoutEnlargement:true}).webp({quality:87}).toFile(base+'/cover-'+id+'.webp')
   }
@@ -151,7 +148,7 @@ async function publish() {
   shell = replaceOnce(shell, '<head>', '<head>\n' + meta)
   shell = replaceOnce(shell, 'page=n;hash=h', 'page=n;hash=h;enterNetwork(n,h)')
   shell = replaceOnce(shell, 'if(k===token)frame.contentWindow.focus()', 'if(k===token){frame.contentWindow.focus();if(n===0)warmHome()}')
-  shell = replaceOnce(shell, 'const k=++token', 'resetNetwork(); const k=++token')
+  shell = replaceOnce(shell, 'if(frame){frame.remove();frame=null}', 'resetNetwork();if(frame){frame.remove();frame=null}')
   shell = replaceOnce(shell, "online?'请检查手机与电脑是否仍连接同一网络，再试一次。':'请确认文件完整，在新版浏览器中打开。'",
     "typeof DecompressionStream==='undefined'?'请使用新版 Edge、Chrome 或 Safari 浏览器打开。':'网络连接中断，请重新打开。'")
   shell = shell.replaceAll('正在打开离线漫游', '正在打开校园漫游')

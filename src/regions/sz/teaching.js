@@ -92,9 +92,9 @@ export function build(k) {
     const w=m*Math.hypot(u-x,v-z)
     const n=Math.round(w/5.6)
     const pt=(i,y,j)=>[(x+u)*m/2+c*i+s*j,3+y,(z+v)*m/2-s*i+c*j]
-    const b=(i,y,j,l,h,d,col,solid=false)=>{
+    const b=(i,y,j,l,h,d,col,solid=false,finish)=>{
       const p=pt(i,y,j)
-      k.box(...p,l,h,d,col,a)
+      k.box(...p,l,h,d,col,a,finish)
       if(solid)k.block(p[0],p[2],l,d,p[1]-h/2,p[1]+h/2,a)
     }
     const sign=(t,i,y,j,l,h,side=1,bg='#28435b')=>k.sign(t,...pt(i,y,j),l,h,a+(side<0?Math.PI:0),'#ffffff',bg)
@@ -137,7 +137,21 @@ export function build(k) {
     if(!room) return
     // A public study space inspired by the documented writing-wall classrooms.
     b(0,2.4,-6.76,20,4.68,.22,'#d7c9b3',true)
-    b(0,2.5,-6.58,10,3.4,.15,'#faf9ef',true)
+    b(0,2.5,-6.58,10,3.4,.15,'#faf9ef',true,12)
+    for(const side of sides){
+      b(side*5,2.5,-6.502,.06,3.45,.063,alum,false,9)
+      b(side*1.68,2.5,-6.497,.018,3.34,.023,'#aeb7b9',false,9)
+      for(let i=0;i<10;i++)b(side*(5.65+i*.21),2.43,-6.59,.131,4.44,.258,'#b49170',false,0)
+    }
+    b(0,4.2,-6.487,10.06,.065,.067,alum,false,9)
+    b(0,4.39,-5.89,9,.085,.31,'#59616b',false,9)
+    b(0,4.34,-5.89,8.86,.025,.24,'#fffbe9',false,11)
+    for(let j=0;j<4;j++){
+      const x=(j-1.5)*.48
+      b(x,.893,-6.37,.205,.042,.036,'#eae9e2')
+      b(x+.115,.893,-6.37,.053,.044,.037,['#29447e','#912f26','#2d343f','#44736d'][j])
+    }
+    b(-1.43,.904,-6.39,.29,.067,.108,'#414b54')
     b(0,.82,-6.38,10,.1,.25,'#606f79')
     b(1.7,.67,-5.34,2,1.08,.88,'#927152',true)
     b(1.7,1.25,-5.34,2.2,.12,1.03,'#e1c59a')
@@ -151,7 +165,8 @@ export function build(k) {
       b(side*7.72,4.07,6.88,3.14,1.35,.27,'#5e7d8b')
       for(let row=0; row<3; row++){
         const j=-2.77+row*2.54
-        b(side*3.79,4.65,j,5.63,.18,.4,'#fffae5')
+        b(side*3.79,4.65,j,5.63,.18,.4,alum,false,9)
+        b(side*3.79,4.554,j,5.5,.026,.333,'#fffae5',false,11)
         for (let l=0;l<3;l++) {
           const i=side*(1.9+l*2.34)
           b(i,.88,j,1.94,.095,.85,(row+l)%2?'#d8b581':'#cfa977')
@@ -161,12 +176,17 @@ export function build(k) {
             b(i-.41,.973,j,.29,.008,.21,'#f1ebda')
             b(i-.3,.987,j,.016,.018,.167,'#435c83')
           }
-          b(i,.52,j-.24,1.63,.71,.12,'#c5b194')
+          b(i,.654,j-.25,1.62,.332,.054,'#b29b7e',false,0)
+          b(i,.78,j,1.52,.065,.49,'#677078',false,9)
           for(const d of sides) {
-            b(i+.73*d,.48,j,.09,.75,.66,'#78838b')
+            b(i+.73*d,.48,j,.059,.75,.095,'#78838b',false,9)
+            b(i+.73*d,.157,j,.073,.066,.71,'#545d61',false,9)
             b(i+.45*d,.53,j+.72,.53,.13,.46,'#7096a5')
             b(i+.45*d,.77,j+.97,.53,.51,.1,'#54768a')
-            b(i+.45*d,.29,j+.72,.16,.37,.31,'#798085')
+            for(const e of sides){
+              b(i+.45*d+e*.198,.302,j+.72,.032,.357,.045,'#788692',false,9)
+              b(i+.45*d+e*.198,.156,j+.72,.041,.055,.412,'#4c575d',false,9)
+            }
           }
           const [px,,pz]=pt(i,0,j+.31)
           k.block(px,pz,1.94,1.41,3.1,4.04,a)
@@ -174,7 +194,7 @@ export function build(k) {
       }
     }
     studyLight(k,pt,b)
-    k.stop('T5 · 自习教室',pt(0,1.76,5.05),pt(.22,1.72,-5.8),
+    k.stop('T5 · 自习教室',pt(.75,1.81,4.47),pt(.22,1.72,-5.8),
       '教务部资料介绍了书写墙教室和 T5 自习安排。这里将两者组合呈现，座次与楼层均为估绘。')
   }
   wing('T3   教学楼 Ⅲ',[518,624],[503,646])

@@ -1,3 +1,4 @@
+import {roomShader} from './finishes.js'
 // South entrance. Campus map photo 202005141405171374205370, and the
 // ground-floor hall in gh.hit.edu.cn/2023/0417/c12068a303247/page.htm.
 // The hall depth, side returns and termination of the passage are estimates.
@@ -23,13 +24,19 @@ function stoneFloor(T){
  map.magFilter=T.LinearFilter;map.wrapS=map.wrapT=T.RepeatWrapping;map.needsUpdate=true
  const mat=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.73,emissive:0x171719})
  mat.onBeforeCompile=shader=>{
+    roomShader(shader)
   bounce(shader)
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
    #include <map_fragment>
    vec2 p=vMapUv,fw=max(fwidth(p),vec2(.0001));
    vec2 d=abs(fract(p+.5)-.5);
    vec2 seam=(1.-smoothstep(vec2(.001),vec2(.002)+fw,d))*min(vec2(1.),.01/fw);
-   diffuseColor.rgb*=1.-.29*max(seam.x,seam.y);
+   vec3 slab=vec3((p+floor(p)*vec2(.119,.132))*.302,1.);
+   diffuseColor.rgb*=mix(vec3(1.),surfaceGrain(slab),.72)*(1.-.29*max(seam.x,seam.y));
+   // Daylight from the south glazing breaks at the existing mullion axes.
+   float pool=exp(-pow(abs(p.y+138.)*.2,2.));
+   float pane=abs(fract((p.x+.52*(p.y+134.79))/1.296)-.5);
+   diffuseColor.rgb*=1.+.3*pool*smoothstep(.014,.108,pane);
    vec3 ray=inverseTransformDirection(-vViewPosition,viewMatrix);
    ray.y=abs(ray.y);
    float t=(-134.79-p.y)/max(.001,ray.z);
@@ -101,6 +108,7 @@ function floor(x,z){
   return 123
  }
  if(z> -135.29)return w<.65?123:0
+ if(z< -148.802&&(Math.abs(x-401.48)<2.31||Math.abs(x-414.75)<2.31))return 0
  if(z< -149.92)return x>405.63&&x<411.25&&z> -159.07?123:0
  return x>398.15&&x<428.22&&(z< -135.68||w<4.16)?123:0
 }
@@ -248,11 +256,30 @@ export function zheng51(T,root,i,nav){
   for(let k=0;k<52;k++)box(x+(k-25.5)*.138,.51,-135.147,.093,.366,.159,0xbdbfba)
  }
  box(408.44,2.855,-159.469,2.059,.134,.209,0x48312a)
+ // Wall-mounted directory, two side seating areas and a recessed cove.
+ for(const x of [401.48,414.75]){
+  box(x,2.009,-150.176,4.365,2.055,.136,0x8b6846)
+  box(x,2.072,-150.097,4.217,1.926,.039,0xe8e4d8)
+  for(let i=0;i<4;i++){
+   const u=x+(i-1.5)*1.013
+   box(u,2.204,-150.072,.911,1.593,.025,i%2?0x55727b:0x84423d)
+   box(u,2.261,-150.054,.859,1.315,.016,0xf1eadc)
+   box(u,3.524,-150.042,.614,.048,.018,0xffe8b6)
+   for(let k=0;k<6;k++)box(u-.028*(k%3),2.455+k*.147,-150.041,.695-.062*(k%3),.024,.011,0x898880)
+  }
+  for(let j=0;j<7;j++)box(x,.903,-149.412+(j-3)*.102,4.189,.055,.085,j%2?0x89573b:0x9b6946)
+  for(const dir of [-1,1]){
+   box(x+dir*1.852,.46,-149.413,.101,.444,.574,dark)
+   box(x+dir*1.852,.474,-149.413,.205,.064,.623,steel)
+  }
+  box(x,4.183,-150.013,4.635,.092,.424,steel)
+ }
  const lining=new T.MeshStandardMaterial({vertexColors:true,color:0xe3e3e3,roughness:.64,emissive:0x171819})
  lining.onBeforeCompile=bounce
  mesh('南门与挑空大厅',lining)
  for(const x of [401.4,408.44,415.48,422.52])for(const z of [-138.01,-143.01,-148.01])box(x,7.695,z,1.207,.053,.127,0xffffff)
  for(let j=0;j<3;j++)box(408.44,4.467,-151.13-3.31*j,1.105,.149,.138,0xf5fbff)
+ for(const x of [401.48,414.75])box(x,4.154,-149.943,4.519,.025,.092,0xffedca)
  mesh('门厅灯管',new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}))
  for(const [x,y,z,w,h,side] of panes){
   const dx=side?0:w/2,dz=side?w/2:0

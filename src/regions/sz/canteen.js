@@ -90,7 +90,12 @@ function counter({box,block,label}, width, depth, names, industrial) {
       box(x+a*.54,1.025,front+.33,.85,.11,.5,'#dee1d5')
       box(x+a*.54,1.095,front+.33,.73,.05,.41,a>0 ? '#99b35a' : '#d48943')
     }
-    box(x,1.53,front+.58,bay*.79,.09,.3,steel)
+    box(x,1.53,front+.58,bay*.79,.063,.37,steel)
+    box(x,1.49,front+.59,bay*.75,.021,.16,light)
+    for(let j=0;j<6;j++)box(x+bay*.279,1+j*.033,front+.47,.38,.024,.352,'#faf5e4')
+    box(x-bay*.29,1.11,front+.49,.254,.29,.16,'#29383e')
+    box(x-bay*.29,1.14,front+.582,.206,.123,.026,'#71a9aa')
+    box(x,.892,front+.963,bay-.11,.071,.075,'#535962')
   })
 }
 
@@ -105,8 +110,19 @@ function seating({box,block}, w,d,industrial) {
         const z=rows[j]
         box(x,.751,z,2.92,.078,.86,'#e1bb8f')
         for(const b of directions) {
-          box(x+b*1.07,.36,z,.14,.72,1.87,frame)
-          box(x,.449,z+b*.79,2.92,.088,.39,(j+col)%2 ? seat : oak)
+          box(x+b*1.07,.38,z,.07,.696,.09,frame)
+          box(x+b*1.07,.06,z,.077,.081,1.776,frame)
+          for(const q of directions)box(x+b*1.07,.232,z+q*.79,.081,.342,.076,frame)
+          box(x,.388,z+b*.79,2.732,.065,.08,frame)
+          for(const q of [-1,0,1])box(x+.953*q,.449,z+b*.79,.897,.088,.39,(j+col)%2 ? seat : oak)
+          box(x,.705,z+b*.335,2.81,.076,.046,frame)
+        }
+        if((j+col+a)%3===0){
+          box(x-.71,.81,z,.515,.035,.354,'#7d8789')
+          box(x-.76,.835,z,.346,.032,.296,'#f9f5ee')
+          box(x+.32,.877,z,.196,.167,.136,industrial?'#813833':'#36706c')
+          box(x+.32,.979,z,.136,.045,.023,'#faf8ec')
+          for(const b of directions)box(x+.56,.887,z+b*.05,.081,.189,.082,b>0?'#a66936':'#c7bb9e')
         }
         block(x,z,2.94,1.98,0,.8)
       }
@@ -134,8 +150,8 @@ function seating({box,block}, w,d,industrial) {
     }
   }
   for(const a of directions) {
-    box(a*2.08,.007,0,.105,.014,d-.4,seat)
-    box(0,.009,a*1.61,w-.4,.012,.09,seat)
+    box(a*2.08,.007,0,.032,.014,d-.4,seat)
+    box(0,.009,a*1.61,w-.4,.012,.031,seat)
   }
 }
 
@@ -172,7 +188,7 @@ function dining(site, modern) {
     : ['广式肠粉','烧腊','小锅炒菜','自选快餐','粉面','麻辣烫'],modern)
   seating(site,w,d,modern)
   if(modern) {
-    k.stop('荔园四食堂 · 餐厅',pos(.2,1.63,7.7),pos(-5,1.54,-12.5),
+    k.stop('荔园四食堂 · 餐厅',pos(.42,1.731,5.3),pos(-6.47,1.49,-11.5),
       '荔园四食堂扩建后共四层，沿首层中廊可走到东侧花园。档口与座位按公开资料推演。')
   }
 }

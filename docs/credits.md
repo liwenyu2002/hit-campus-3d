@@ -6,6 +6,8 @@
 
 建筑位置、轮廓、材质和标识参考学校公开资料、校园影像及地图重建。三维页面的“影像资料”可跳转至来源，另见[参考索引](../src/data/refs.json)与[科学园和先研院资料](../resources/科学园影像出处.txt)。原始图片、视频、校标和题字的相应权利归各自权利人所有。模型中的施工状态、天空、交通和灯光仅用于场景展示。
 
+松北原创展厅的地球仪采用 [Natural Earth 1:110m Land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/) 海岸线，按等距圆柱投影量化为 2048 × 1024 网格并存入 `src/data/coast.json`，不含行政区划。数据属于[公有领域](https://www.naturalearthdata.com/about/terms-of-use/)。极光和云带为程序绘制。
+
 ## 地势
 
 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) · [原始数据与署名](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)。模型使用 Terrarium 12/3488/1461 与 12/3489/1461。以街区尺度滤波，按主楼平台、运动场和马家沟河道约束调整。存储的 20 米间距网格属于插值结果，不代表实测精度。
@@ -18,6 +20,8 @@
 
 - Poly Haven 天空　[Kloofendal 38d](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky) · [Kloofendal 48d](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky)
 - Poly Haven 铺地与墙面　[Asphalt 04](https://polyhaven.com/a/asphalt_04) · [Brick Pavement 02](https://polyhaven.com/a/brick_pavement_02) · [Concrete Pavement 03](https://polyhaven.com/a/concrete_pavement_03) · [Granite Tile](https://polyhaven.com/a/granite_tile) · [Grey Plaster 02](https://polyhaven.com/a/grey_plaster_02)
+- Poly Haven 室内　[Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01) · [Marble 01](https://polyhaven.com/a/marble_01) · [Terrazzo Tiles](https://polyhaven.com/a/terrazzo_tiles)
+- Poly Haven 立面　[Grey Plaster 02](https://polyhaven.com/a/grey_plaster_02) · [Granite Wall](https://polyhaven.com/a/granite_wall) · [Brick Wall 005](https://polyhaven.com/a/brick_wall_005)
 - Poly Haven 草坪与灌木　[Grass Ground](https://polyhaven.com/a/grass_ground) · [Shrub 03](https://polyhaven.com/a/shrub_03)
 - TerrainTale 乔木　[Ash Tree Large](https://terraintale.com/library/realistic-surfaces/ash-tree-large) · [Birch Tree](https://terraintale.com/library/realistic-surfaces/birch-tree)　树皮素材来自 [ambientCG](https://ambientcg.com/)
 
@@ -38,3 +42,7 @@
 科学园卧震苍穹广场的展品轮廓、字样、题石和台阶参考[哈工大校园参观攻略中的冬季实景](https://finance.sina.com.cn/wm/2024-01-03/doc-inaafpka4486554.shtml)。题石正面沿照片描摹，背面和厚度依据可见轮廓估算。
 
 106 周年装置的造型与铭牌参考[哈工大电视台 2026 年 8 月影像](https://tv.hit.edu.cn/2026/0814/c32a2067/page.htm)。根据正面影像估算支架和厚度，场景按校庆期间布置。屋顶、室内和校园外围建筑采用近似模型。影片中的季节、开放的暖廊端窗、飞行路径和夜景照明为模拟效果。
+
+### 实时漫游材质
+
+`node scripts/surface-pack.cjs <素材目录>` 可从本地 Poly Haven 原素材生成两个 WebP 材质包，普通构建直接使用已提交的文件。每种材质使用 1K 的 `<id>_Diffuse.jpg`、`<id>_nor_gl.jpg` 和 `<id>_Rough.jpg`。前两路法线和粗糙度合并到一张图。天空使用 `kloofendal_48d_partly_cloudy_puresky_hdri.hdr`。木饰面、石材与街区地表均按模型尺寸投影，未对这些建筑做逐面摄影测量。

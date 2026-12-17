@@ -1,6 +1,6 @@
 {
   "name": "hit-campus-3d",
-  "version": "1.11.5",
+  "version": "1.12.0",
   "description": "哈尔滨工业大学本部三维校园漫游，支持离线第一人称飞行、步行和球形全景。",
   "private": true,
   "engines": {

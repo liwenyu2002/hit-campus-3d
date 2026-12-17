@@ -433,6 +433,22 @@ export function build(k) {
   box(0,3.61,-1.51,12.05,3.16,.11,'#efe5d1')
   k.sign('规格严格　功夫到家',0,base+3.65,-1.4,9.88,1.16,0,'#975537')
   block(0,-1.73,12.64,.55,5.4)
+  // Brass reveals around the stone inscription and recessed wall washers.
+  for (const y of [2.01,5.214])box(0,y,-1.446,12.205,.037,.044,'#b2844f')
+  for (const s of sides){
+    box(s*6.087,3.61,-1.445,.041,3.185,.045,'#b2844f')
+    for(let j=0;j<22;j++){
+      const x=s*(6.46+j*.206)
+      box(x,3.728,-1.7,.122,4.813,.208,j%3?'#a77d57':'#97724f')
+    }
+    box(s*8.68,1.47,-1.602,4.5,.374,.359,'#6c604e')
+    box(s*8.68,5.945,-1.318,4.5,.269,.947,'#6b5a49')
+    box(s*8.68,5.799,-1.463,4.378,.04,.132,'#fff1ce')
+  }
+  for(let j=-2;j<=2;j++){
+    cyl(j*2.382,5.92,-.61,.114,.118,.261,'#665747',16)
+    cyl(j*2.382,5.783,-.61,.094,.094,.025,'#fff2ca',16)
+  }
   for (const s of sides) {
     for (const z of [3,12.1]) {
       column(5.85*s,z,landing,4.96,.41,false)
@@ -440,8 +456,9 @@ export function build(k) {
     }
     box(10.91*s,1.48,7.44,.2,.4,18.79,shadow)
     for (const z of [3.1,11.9]) {
-      box(9.7*s,1.75,z,1,.14,3.41,'#8e6242')
-      box(10.13*s,2.05,z,.13,.61,3.41,'#966f53')
+      for(let j=0;j<6;j++)box((9.306+j*.137)*s,1.75,z,.115,.082,3.41,j%2?'#916747':'#9d7151')
+      for(let j=0;j<4;j++)box(10.13*s,1.905+j*.145,z,.09,.12,3.41,'#966f53')
+      for(const u of sides)box(10.18*s,1.845,z+u*1.4,.08,1.034,.088,metal)
       for (const u of sides) box(9.73*s,1.47,z+u*1.4,.74,.4,.15,metal)
       block(9.7*s,z,1,3.41,2.38)
     }

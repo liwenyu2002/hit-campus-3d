@@ -23,7 +23,7 @@ function local(k, ox, oz, angle) {
   const transform=new Matrix4().makeRotationY(angle).setPosition(ox,0,oz)
   return {
     h:(x,z)=>k.h(...point([x,z])),
-    box:(x,y,z,w,h,d,col,a=0)=>k.box(...at(x,y,z),w,h,d,col,a+angle),
+    box:(x,y,z,w,h,d,col,a=0,finish)=>k.box(...at(x,y,z),w,h,d,col,a+angle,finish),
     cyl:(x,y,z,...args)=>k.cyl(...at(x,y,z),...args),
     ball:(x,y,z,rx,ry,rz,col)=>Math.abs(s)>.7
       ? k.ball(...at(x,y,z),rz,ry,rx,col) : k.ball(...at(x,y,z),rx,ry,rz,col),

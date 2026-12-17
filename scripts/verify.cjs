@@ -30,6 +30,14 @@ for (let i = 0; i < 4; i++) {
   assert(app.includes('parent.bundle28'))
   assert(!app.includes('__BUNDLE__'))
   if (i === 1) {
+    const campusIds=['0','1','2','wh','sz','sim']
+    const choices=app.match(/<nav id="tabs"[^>]*>(.*?)<\/nav>/s)[1]
+    assert.deepEqual([...choices.matchAll(/data-id="(\w+)"/g)].map(m=>m[1]),campusIds)
+    assert.deepEqual([...choices.matchAll(/option value="(\w+)"/g)].map(m=>m[1]),campusIds)
+    for(const id of ['world','tabs','radar','query','views','light','campusChoice'])
+      assert.equal(app.split('id="'+id+'"').length,2,'one shared '+id)
+    assert(app.includes('window.roomMaterials=') && app.includes('window.siteMaterials='))
+    assert(!app.includes('id="tour52"') && !app.includes('area52'))
     assert(app.includes('rise29') && app.includes('sink29'))
     assert(app.includes('ShiftLeft') && app.includes('Space'))
   }
@@ -409,9 +417,20 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
  const root=new three.Group(),old=new three.Group()
  old.name='校庆景观'
  root.add(old)
- scene.exports.anniversary({...three,TextureLoader:class {load(){return new three.Texture()}}},root,0)
+ const dusk={value:0}
+ scene.exports.anniversary({...three,TextureLoader:class {load(){return new three.Texture()}}},root,0,dusk)
  const rings=root.getObjectByName('106周年 · 红白飘带')
  rings.updateMatrixWorld(true)
+ const front=rings.getObjectByName('哈尔滨工业大学建校106周年纪念 · 原牌')
+ const metal=rings.getObjectByName('雕塑 · 红漆金属')
+ assert(metal.castShadow && metal.receiveShadow && front.receiveShadow)
+ assert.notEqual(front.material.customProgramCacheKey(),metal.material.customProgramCacheKey())
+ for(const obj of [metal,front]){
+  const program={...three.ShaderLib.standard,uniforms:{}}
+  obj.material.onBeforeCompile(program)
+  assert.equal(program.uniforms.lampLevel,dusk)
+  assert.match(program.fragmentShader,/if\(lampLevel>/)
+ }
  // The centre and both sides of the circular cutout are open, with metal beyond them.
  const angle=Math.atan2(109,-72)
  for(const dr of [-18,-12,0,12,18]){
@@ -421,4 +440,49 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
   assert.equal(ray.intersectObject(rings).length===0,Math.abs(dr)<14.5)
  }
  console.log('Verified shuttle panel clearance and the through-hole in the anniversary sculpture.')
+}
+
+// A ray sample in camera coordinates must land on the same texel as a
+// world-space receiver, including after the camera and sun move together.
+{
+ const lighting={exports:{}}
+ const code=esbuild.buildSync({
+  entryPoints:['src/sunlight.js'],platform:'node',format:'cjs',bundle:true,write:false
+ }).outputFiles[0].text
+ new Function('module','exports',code)(lighting,lighting.exports)
+ const uniforms={
+  beam23:{value:new three.Vector3()},viewToSun:{value:new three.Matrix4()},
+  sunDepth:{},heightAboveGround:{},scatterStrength:{}
+ }
+ const eye=new three.PerspectiveCamera(),sun=new three.DirectionalLight()
+ const {shadow}=sun
+ const update=enabled=>lighting.exports.bindAirLight(uniforms,eye,shadow,enabled)
+ update(true)
+ assert.equal(uniforms.scatterStrength.value,0)
+ shadow.map=new three.WebGLRenderTarget(4,4)
+ for(const dir of Object.values(require('../src/data/sun-directions.json'))){
+  const toLight=new three.Vector3(...dir).normalize()
+  const origin=new three.Vector3(1350,0,-1070)
+  sun.target.position.copy(origin)
+  sun.position.copy(origin).addScaledVector(toLight,2560)
+  sun.target.updateMatrixWorld()
+  sun.updateMatrixWorld()
+  shadow.camera.far=4600
+  shadow.camera.updateProjectionMatrix()
+  shadow.updateMatrices(sun)
+  eye.position.copy(origin).add(new three.Vector3(4,11,7))
+  eye.lookAt(origin)
+  eye.updateMatrixWorld()
+  update(true)
+  assert.equal(uniforms.sunDepth.value,shadow.map.texture)
+  assert.equal(uniforms.scatterStrength.value,1)
+  assert(uniforms.beam23.value.distanceTo(toLight.transformDirection(eye.matrixWorldInverse))<1e-6)
+  const point=origin.clone().add(new three.Vector3(1,.5,-2))
+  const view=point.clone().applyMatrix4(eye.matrixWorldInverse)
+  assert(view.applyMatrix4(uniforms.viewToSun.value).distanceTo(point.applyMatrix4(shadow.matrix))<1e-6)
+  update(false)
+  assert.equal(uniforms.scatterStrength.value,0)
+ }
+ shadow.map.dispose()
+ console.log('Verified sunlight directions, shadow projection and night lighting.')
 }

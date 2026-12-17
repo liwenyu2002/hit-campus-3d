@@ -1,3 +1,4 @@
+import {roomShader} from './finishes.js'
 // Main entrance. The view from the left shows a single door at the side and
 // three paired openings in the middle, with flush granite piers between them.
 // seie.hit.edu.cn/2023/0630/c9262a319508/page.htm, fourth photo
@@ -489,6 +490,7 @@ function foyerMaterial51(T) {
   // Evaluate a small fixed set of indoor lights in room space. This keeps the
   // foyer lit during the winter night pass with no extra scene lights.
   mat.onBeforeCompile=shader=>{
+    roomShader(shader)
     const vars='varying vec3 foyerPos, foyerN;\n'
     shader.vertexShader=vars+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nfoyerPos=position;foyerN=normal;')
@@ -532,7 +534,21 @@ function foyerMaterial51(T) {
         float vein=sin(p.x*8.+p.y*3.4+sin(p.y*7.+p.x*2.));
         E*=1.19-.044*pow(max(0.,vein),12.);
       }
-      float chip=(n.y>.91 && p.y<3.27)?.28:.064;
+      bool polished=n.y>.91 && p.y<3.27;
+      bool wood=b.r>b.b*1.72 && b.r<.42;
+      vec3 finishID=vec3(u*(wood?vec2(.34,.79):vec2(.285)),wood?0.:polished?2.:1.);
+      vec3 grainColor=surfaceGrain(finishID);
+      float gloss=texture(finishRelief,finishID).b;
+      if(b.b<.92 && b.b<b.r*1.1)b*=mix(vec3(1.),grainColor,wood?.88:polished?.65:.46);
+      if(polished){
+        vec3 ray=foyerPos-cameraPosition;
+        vec2 mirror=p.xz+ray.xz*4.82/max(.11,-ray.y);
+        float bulb=length(mirror-vec2(0.,31.91));
+        float pair=length(vec2(abs(mirror.x)-3.48,mirror.y-23.74));
+        float gleam=1.-smoothstep(.14,.58+gloss,min(bulb,pair));
+        b+=vec3(.28,.21,.119)*gleam;
+      }
+      float chip=polished?.121:.036;
       diffuseColor.rgb=b*(E+chip*closeup*grain)*vec3(1.035,.995,.946);
       if(b.b>.925)diffuseColor.rgb=vec3(1.31,1.116,.827)*(.96+.21*n.y);
     `)

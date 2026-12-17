@@ -20,25 +20,18 @@ const compiled = esbuild.buildSync({
   minify: true,
   legalComments: 'inline',
   write: false
-}).outputFiles[0].text
-
-const regionCode = esbuild.buildSync({
-  entryPoints: ['src/regions/visit.js'],
-  loader: {'.css':'text'},
-  target: 'es2020', bundle: true, minify: true,
-  legalComments: 'inline', write: false
 }).outputFiles[0].text.replace(/[ \t]+(?=\n)/g,'')
+
 const credits = ['three', 'lucide'].map(name => read('licenses/' + name + '.txt')).join('\n')
 const template = read('src/viewer.html')
 const start = read('src/load.js') + '\n'
-const preload = String.raw`window.hitPart26('textures');window.hitPart26('district'+(location.hash.match(/^#(?:walk|view|place|tour|bus|chase)-([012])-/)?.[1]||0)).catch(()=>{});`
+const preload = String.raw`window.hitPart26('textures');if(!location.hash.startsWith('#region-'))window.hitPart26('district'+(location.hash.match(/^#(?:walk|view|place|tour|bus|chase)-([012])-/)?.[1]||0)).catch(()=>{});`
 function render(embedded) {
   // The export dialog inserts the same immutable chunks at __RES26__ when downloaded.
   const code = start + (embedded ? '__RES26__' : '') +
-    '\nif(/^#region-(wh|sz|sim)(?:-\\d{1,3})?$/.test(location.hash)){\n' +
-    '/* REGION_START */' + regionCode + '/* REGION_END */' + '\n}else{\n' + (embedded ? '' : preload) +
+    '\nwindow.roomMaterials='+data('interior-finishes').trim()+';\nwindow.siteMaterials='+data('regional-finishes').trim()+';\n'+(embedded?'':preload)+
     '\nwindow.hitPart26("textures").then(t=>{window.assets26=t;window.hitDrop26("textures");' +
-    '/* HAR_BIN_START */' + compiled + '/* HAR_BIN_END */' + '\n}).catch(e=>{if(!document.getElementById("recovery28")){document.getElementById("loading").textContent=String(e.message||e);console.error(e)}});\n}'
+    compiled + '\n}).catch(e=>{if(!document.getElementById("recovery28")){document.getElementById("loading").textContent=String(e.message||e);console.error(e)}});\n'
   const html = template
     .replace('__META__', () => data('meta'))
     .replace('__BINS__', '[]')

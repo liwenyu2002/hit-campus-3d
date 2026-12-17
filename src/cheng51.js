@@ -1,3 +1,4 @@
+import {roomShader} from './finishes.js'
 // 诚意楼. First floor and AED photographs from the campus map, 20200514093307809151230
 // and 20220512153504. Plan depths and the connecting corridor are estimates.
 // The exterior stairs, thresholds, shaft and bridge sockets retain their survey positions.
@@ -98,6 +99,7 @@ function unsealLift(T,g){
 function terrazzo(T){
  const mat=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})
  mat.onBeforeCompile=shader=>{
+    roomShader(shader)
   const decl='varying vec3 floorPoint51;\n'
   shader.vertexShader=decl+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n floorPoint51=position;')
@@ -110,7 +112,8 @@ function terrazzo(T){
    vec2 pixel=max(vec2(.0001),fwidth(grid));
    vec2 seam=abs(fract(grid+.5)-.5);
    vec2 line=(1.-smoothstep(vec2(.001),pixel+.003,seam))*min(vec2(1.),.011/pixel);
-   diffuseColor.rgb*=.94-.36*max(line.x,line.y);
+   vec3 terrazzo=surfaceGrain(vec3(p.xz*.412,2.));
+   diffuseColor.rgb*=mix(vec3(1.),terrazzo,.878)*(.96-.36*max(line.x,line.y));
    vec2 lamp=p.xz+ray.xz*3.06/ray.y;
    vec2 cell=vec2(abs(fract((lamp.x+1.16)/1.86+.5)-.5)*1.86,lamp.y);
    float shine=1.-smoothstep(.01,.44,length(cell));
@@ -285,6 +288,14 @@ export function cheng51(T,root,i,nav,winter){
  }
  box(308.124,1.763,2.798,1.76,1.082,.073,ink)
  box(308.124,1.791,2.75,1.698,1.027,.036,0xe2e3df)
+ // Pinned notices sit forward of the enamel board, with metal clips.
+ for(let i=0;i<4;i++){
+  const x=307.519+i*.401
+  box(x,1.93,2.722,.341,.703,.013,[0xeedaad,0xeef1f1,0xf1eee0,0xc9e2ec][i])
+  box(x,2.479,2.713,.282,.059,.009,i%2?0x3b637b:0x925042)
+  box(x,2.615,2.709,.089,.041,.024,steel)
+  for(let j=0;j<6;j++)box(x-.012*(j%3),2.011+j*.066,2.712,.283-.024*(j%3),.01,.008,0x787f83)
+ }
  for(const x of [307.464,308.784])box(x,1.063,2.907,.051,.925,.056,steel)
  box(305.43,1.06,2.377,.284,1.56,.411,white)
  box(305.58,2.077,2.377,.034,.498,.36,0x39786a)

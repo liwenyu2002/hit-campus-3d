@@ -346,21 +346,12 @@ function shadowMap(type) {
 function shadows(root, ground, rows, type) {
   const pos = [], uv = [], faces = []
   const side = type === 'pine' ? .31 : type === 'palm' ? .38 : .53
-  // Direction opposite the scene sun (-.52,.83,.43). Sample the actual
-  // terrain triangles to keep shadow edges on sloping grass and pavement.
-  const length = Math.hypot(.52, .43), dx = .52 / length, dz = -.43 / length
-  for (const {x, z, h, width} of rows) {
-    for (let j = 0; j <= 4; j++) {
-      for (let i = 0; i <= 5; i++) {
-        const u = i / 5, v = j / 4
-        const along = (u - .1875) * 1.33 * h, across = (v * 2 - 1) * side * width
-        const a = x + dx * along - dz * across, b = z + dz * along + dx * across
-        const id = pos.length / 3
-        pos.push(a, ground(a, b) + .069, b)
-        uv.push(u, v)
-        if (i && j) faces.push(id - 7, id - 1, id - 6, id - 6, id - 1, id)
-      }
-    }
+  // Keep a 5×4 grid per crown. Reproject along the active sun on preset
+  // changes only, including Y on the actual sloping grass and pavement.
+  for(let k=0;k<rows.length;k++)for(let j=0;j<=4;j++)for(let i=0;i<=5;i++){
+    const id=pos.length/3
+    pos.push(0,0,0);uv.push(i/5,j/4)
+    if(i&&j)faces.push(id-7,id-1,id-6,id-6,id-1,id)
   }
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
@@ -372,6 +363,23 @@ function shadows(root, ground, rows, type) {
   })
   const mesh = new T.Mesh(g, mat)
   mesh.name = '林荫 / ' + type
+  mesh.userData.sunlight=(sun,n)=>{
+    const length=Math.max(.012,Math.hypot(sun.x,sun.z))
+    const dx=-sun.x/length,dz=-sun.z/length
+    const stretch=Math.min(3.94,1.63*length/Math.max(.25,sun.y))
+    const xyz=g.attributes.position
+    let id=0
+    for(const {x,z,h,width} of rows){
+      for(let j=0;j<=4;j++)for(let i=0;i<=5;i++){
+        const along=(i/5-.1875)*stretch*h,across=(j*.5-1)*side*width
+        const a=x+dx*along-dz*across,b=z+dz*along+dx*across
+        xyz.setXYZ(id++,a,ground(a,b)+.069,b)
+      }
+    }
+    xyz.needsUpdate=true
+    g.computeBoundingSphere()
+    mat.opacity=[.58,.51,.158,.42][n]
+  }
   root.add(mesh)
 }
 

@@ -1,3 +1,4 @@
+import {architecture,classify} from './materials.js'
 import * as T from 'three'
 import {landscape} from './terrain.js'
 import {plant} from './grove.js'
@@ -37,46 +38,23 @@ function spatial(){
  return {add,floor,blocked}
 }
 
-function finishMaterial(){
- // Fine grain in world units stays put as the viewer moves. Small-scale
- // detail fades under the pixel footprint before it can shimmer.
- const mat=new T.MeshStandardMaterial({roughness:.82,metalness:.035})
- mat.onBeforeCompile=shader=>{
-  shader.vertexShader='varying vec3 hitWorld;\n'+shader.vertexShader.replace('#include <project_vertex>',`
-   #include <project_vertex>
-   vec4 p52=vec4(transformed,1.);
-   #ifdef USE_INSTANCING
-   p52=instanceMatrix*p52;
-   #endif
-   hitWorld=(modelMatrix*p52).xyz;`)
-  shader.fragmentShader='varying vec3 hitWorld;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-   #include <color_fragment>
-   vec3 cell52=fract(floor(hitWorld*29.)*vec3(.1031,.11369,.13787));
-   cell52+=dot(cell52,cell52.yzx+19.19);
-   float n52=fract((cell52.x+cell52.y)*cell52.z);
-   float grain52=1.-smoothstep(.012,.065,length(fwidth(hitWorld)));
-   diffuseColor.rgb*=1.+grain52*.115*(n52-.5);
-   diffuseColor.rgb*=.976+.024*sin(dot(hitWorld,vec3(.76,.19,.52)))*cos(hitWorld.y*1.63);`)
- }
- return mat
-}
-
 export function buildKit(root,region,build){
  const mapBlocks=[]
  const batches=new Map(),geometry=new Map(),collisions=spatial(),windows=[],signs=[],roads=[],trees=[],lamps=[],stops=[]
  const m=new T.Matrix4(),v=new T.Vector3(),u=new T.Vector3(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),tint=new T.Color()
  const poly={p:[],i:[],c:[]}
  let bounds,color
- function submit(kind,x,y,z,w,h,d,c,rotation=0){
+ function submit(kind,x,y,z,w,h,d,c,rotation=0,finish){
   if(!w||!h||!d)return
   if(!Number.isFinite(x+y+z+w+h+d))throw new Error('区域坐标异常 '+kind+' '+[x,y,z])
   const id=kind==='box'?kind+':'+Math.floor(x/184)+':'+Math.floor(z/184):kind
   let batch=batches.get(id)
-  if(!batch){batch={kind,matrices:[],colors:[]};batches.set(id,batch)}
+  if(!batch){batch={kind,matrices:[],colors:[],finishes:[]};batches.set(id,batch)}
   const spin=typeof rotation==='number'?q.setFromAxisAngle(up,rotation):rotation
   m.compose(v.set(x,y,z),spin,u.set(Math.abs(w),Math.abs(h),Math.abs(d)))
   batch.matrices.push(...m.elements)
   tint.set(c??'#b4b1a9').toArray(batch.colors,batch.colors.length)
+  batch.finishes.push(finish??classify(kind,tint,Math.abs(w),Math.abs(h),Math.abs(d)))
  }
  function cylinder(top,bot,n){
   n=Math.min(96,Math.max(3,Math.round(n)))
@@ -90,7 +68,7 @@ export function buildKit(root,region,build){
  const k={
   terrain(fn,extent,shade){k.h=fn;bounds=extent;color=shade},
   h:()=>0,
-  box(x,y,z,w,h,d,c,a=0){submit('box',x,y,z,w,h,d,c,a)},
+  box(x,y,z,w,h,d,c,a=0,finish){submit('box',x,y,z,w,h,d,c,a,finish)},
   cyl(x,y,z,t,b,h,c,n=16){const r=Math.max(t,b);submit(cylinder(t,b,n),x,y,z,r,h,r,c)},
   ball(x,y,z,w,h,d,c){submit('orb',x,y,z,w,h,d,c)},
   beam(a,b,r,c,n=8){
@@ -123,9 +101,11 @@ export function buildKit(root,region,build){
  for(const [x,z,height] of trees){const w=Math.min(.42,height*.025);k.block(x,z,w,w,surface(x,z),surface(x,z)+height*.48)}
  plant(k,root,trees,lamps,region)
  facade(k,root,windows,signs,region)
- const material=finishMaterial()
- for(const {kind,matrices,colors} of batches.values()){
-  const mesh=new T.InstancedMesh(geometry.get(kind),material,matrices.length/16)
+ const material=architecture()
+ for(const {kind,matrices,colors,finishes} of batches.values()){
+  const geo=geometry.get(kind).clone()
+  geo.setAttribute('surfaceType',new T.InstancedBufferAttribute(new Uint8Array(finishes),1))
+  const mesh=new T.InstancedMesh(geo,material,matrices.length/16)
   mesh.instanceMatrix.array.set(matrices)
   mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3)
   mesh.castShadow=mesh.receiveShadow=true

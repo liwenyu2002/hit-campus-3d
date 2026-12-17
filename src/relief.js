@@ -45,6 +45,9 @@ export function relief(i,x,z){
  return row(n)*(1-v+b)+row(n+width)*(v-b)
 }
 export function terrainView(i,x,z){
+ // Other sites provide absolute elevations for both meshes and camera.
+ // Bypass this survey for their colour, shadow and reflection passes.
+ if(i<0){frame.set([0,0,-1,0]);return}
  frame[0]=i===2?2550:i===1?900:1200
  frame[1]=i===2?730:i===1?1200:1800
  frame[2]=i===1?1:0
@@ -56,6 +59,7 @@ const decl=`
 uniform highp sampler2D reliefGrid;
 uniform vec4 reliefFrame;
 float terrainY43(vec2 p){
+ if(reliefFrame.z<0.)return 0.;
  vec2 limit=mix(vec2(180.,120.),vec2(90.),reliefFrame.z);
  vec2 cell=clamp((p+reliefFrame.xy)*.05,vec2(0.),limit);
  vec2 corner=min(floor(cell),limit-1.);

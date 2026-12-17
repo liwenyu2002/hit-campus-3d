@@ -1,3 +1,4 @@
+import coast from '../../data/coast.json'
 import * as T from 'three'
 
 // Original public science gallery. The origin is at the centre of the entrance.
@@ -23,8 +24,8 @@ function painting(width, height, paint) {
   return map
 }
 
-// Hand-drawn thematic globe. Coordinates describe a decorative land silhouette,
-// with no national boundaries. The two luminous ovals are deliberately enlarged.
+// Natural Earth 1:110m land in equirectangular atlas pixels. No boundaries.
+// The polar glow is artistic and has been widened for the exhibition.
 function atlas(c, rnd) {
   const sea = c.createLinearGradient(0, 0, 0, 512)
   for (const [v, col] of [[0,'#42678c'],[.32,'#114674'],[.5,'#22658d'],[.8,'#103b64'],[1,'#558799']])
@@ -38,26 +39,17 @@ function atlas(c, rnd) {
   const land = c.createLinearGradient(0, 0, 0, 512)
   ;['#d2ebeb','#8bb7a6','#a8b8a5','#69a8a0','#98c0b9','#d3ede6'].forEach((col, i) => land.addColorStop(i / 5, col))
   c.fillStyle = land
-  const coast = (...points) => {
-    c.beginPath()
-    for (let i=0; i<points.length; i+=2) c.lineTo(u(points[i]), v(points[i+1]))
+  c.lineWidth=.54
+  c.beginPath()
+  for(const ring of coast){
+    for(const [i,[x,y]] of ring.entries()){
+      if(!i)c.moveTo(x*.5,y*.5)
+      else c.lineTo(x*.5,y*.5)
+    }
     c.closePath()
-    c.fill()
-    c.stroke()
   }
-  coast(-9,36,-9,43,-2,44,-5,49,9,54,10,57,4,58,14,67,26,71,41,67,52,68,66,73,71,67,84,74,108,77,115,73,135,72,151,71,164,68,178,69,180,65,161,62,157,51,152,59,138,56,141,48,131,43,129,35,122,39,119,35,122,30,118,24,110,21,108,16,109,12,105,9,101,14,104,2,99,6,96,16,90,22,82,16,78,8,73,15,68,24,58,26,54,24,57,20,45,13,35,29,30,37,22,38,16,43,14,39,8,44,2,42)
-  coast(-17,15,-14,26,-6,36,9,37,23,32,32,31,42,12,51,11,45,2,40,-5,41,-14,34,-23,27,-34,18,-34,12,-18,14,-6,8,4,-5,5)
-  coast(-169,65,-159,71,-137,69,-132,70,-111,69,-90,74,-78,69,-87,61,-78,54,-69,59,-55,52,-63,46,-71,42,-81,33,-81,25,-87,30,-96,28,-95,20,-85,21,-83,12,-79,9,-79,7,-95,15,-107,22,-118,33,-124,44,-124,49,-136,58,-149,61,-160,57)
-  coast(-79,8,-70,12,-60,8,-50,0,-36,-6,-40,-20,-49,-27,-57,-36,-65,-46,-67,-55,-73,-51,-74,-22,-81,-6)
-  coast(-52,60,-62,68,-55,74,-69,79,-47,83,-19,81,-22,71,-40,64)
-  coast(113,-22,123,-14,131,-12,138,-17,143,-11,153,-27,146,-38,134,-32,116,-35)
-  coast(130,32,137,35,142,40,141,45,145,43,141,36,133,33)
-  coast(95,5,104,0,106,-6,101,-3)
-  coast(109,2,117,6,119,0,114,-4,109,-3)
-  coast(131,-2,141,-3,151,-10,141,-8)
-  coast(-8,50,-6,58,-3,57,1,51)
-  coast(49,-12,50,-18,45,-26,44,-20)
-  coast(-180,-90,-180,-78,-120,-72,-72,-66,-55,-76,0,-72,45,-67,80,-69,146,-66,180,-78,180,-90)
+  c.fill('evenodd')
+  c.stroke()
   c.lineWidth = .8
   c.strokeStyle = '#baedff54'
   c.beginPath()
@@ -283,6 +275,18 @@ export function outreach(k) {
     sideGallery(k,side,y0)
   }
   panorama(k,y0)
+  for(let i=0;i<24;i++){
+    const a=i*tau/24
+    k.box(3.27*sin(a),y0+.134,z+3.27*cos(a),.038,.012,.116,gold,a,9)
+  }
+  for(const side of [-1,1]){
+    for(let j=0;j<5;j++){
+      const x=side*5.8,depth=-4-j*4.63
+      k.cyl(x,y0+6.94,depth,.219,.226,.426,dark,16)
+      k.cyl(x,y0+6.721,depth,.182,.182,.023,ice,16)
+      k.box(side*14.7,y0+.13,depth,.05,.09,3.9,cyan,0,11)
+    }
+  }
   globe(k,z,y0)
   k.box(0,y0+5.88,-7.72,7.86,1.43,.16,dark)
   for (const x of [-3.61,3.61]) k.cyl(x,y0+6.84,-7.72,.026,.026,.94,gold)

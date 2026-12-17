@@ -1,3 +1,4 @@
+import {weather} from './materials.js'
 import * as T from 'three'
 
 // One instanced draw per occupied tile. The first six indices always form the
@@ -74,6 +75,8 @@ const paneFragment = /* glsl */ `
   #include <fog_pars_fragment>
   #include <logdepthbuf_pars_fragment>
   uniform sampler2D skyMap;
+  uniform float siteWeather;
+  uniform vec2 facadeSun;
   uniform bool hasSky;
   uniform vec3 trimColor;
   varying vec4 vCell, vTint, vAxis;
@@ -147,6 +150,11 @@ const paneFragment = /* glsl */ `
       room = mix(room,linen*mix(.81,pleats,detail),fabric*close*(.76-.38*wall));
     }
     float strength = .28+.145*wall+.45*fresnel;
+    if(siteWeather==2.){
+      float lit=step(.52,fract(seed*29.07+.18*floor(p.x)+.31*floor(p.y)));
+      room=room*.24+vec3(.76,.47,.218)*lit*(.28+.79*seed);
+      coat*=vec3(.095,.166,.32);
+    }else if(siteWeather==1.)coat*=vec3(1.14,.862,.649);
     vec3 glass = mix(room,coat,strength);
     float rim = min(edge.x,edge.y);
     float reveal = min(outer.x,outer.y);
@@ -163,7 +171,7 @@ const paneFragment = /* glsl */ `
   }
   void main() {
     #include <logdepthbuf_fragment>
-    float sun = max(0.,dot(vAxis.xy,vec2(-.52,.43)));
+    float sun = max(0.,dot(vAxis.xy,facadeSun));
     vec3 trim = mix(trimColor,vec3(.123,.167,.191),vTint.w*.67)*(.62+.82*sun);
     vec3 color;
     if (vAxis.w < .01) color = glazed(trim);
@@ -181,7 +189,7 @@ function glazing(root, windows, region) {
   const trim = { wh:0xc2c5c3, sz:0x9ca8a9, sim:0xa3aeb6 }
   const uniforms = {
     ...T.UniformsUtils.clone(T.UniformsLib.fog),
-    skyMap:{value:null}, hasSky:{value:false}, trimColor:{value:new T.Color(trim[region])}
+    facadeSun:{value:new T.Vector2()},siteWeather:weather,skyMap:{value:null}, hasSky:{value:false}, trimColor:{value:new T.Color(trim[region])}
   }
   const material = new T.ShaderMaterial({
     name:'窗玻璃与铝合金框', uniforms, fog:true,
@@ -222,6 +230,10 @@ function glazing(root, windows, region) {
     geo.boundingSphere = bounds.getBoundingSphere(new T.Sphere())
     const mesh = new T.Mesh(geo,material)
     mesh.name = '立面 · 窗阵'
+    mesh.userData.sunlight=(sun,n)=>{
+      uniforms.facadeSun.value.set(sun.x,sun.z)
+      uniforms.trimColor.value.set(trim[region]).multiplyScalar([1,.75,.18,.93][n])
+    }
     mesh.raycast = () => {}
     const cameraPoint = new T.Vector3()
     mesh.onBeforeRender = (_,scene,camera) => {

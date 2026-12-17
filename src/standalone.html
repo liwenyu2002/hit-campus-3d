@@ -97,9 +97,11 @@ noscript{color:#fff}
   get soft(){return bypass},
   retry(soft){bypass=!!soft;mount()},
   mark(h){
-   // A change of scene needs a fresh iframe and a Back entry. A camera
-   // change only updates the shareable URL of the current scene.
-   if(page===1&&region(h)!==region(hash))return go(1,h)
+   if(page===1){
+    const label=region(h)||labels[1]
+    document.title='哈尔滨工业大学 · '+label
+    if(frame)frame.title=label
+   }
    hash=h
    const v=value(page,h)
    if(location.hash!=='#'+v)try{history.replaceState(null,'','#'+v)}catch{}
@@ -116,8 +118,14 @@ noscript{color:#fff}
  async function mount(){
   const k=++token
   get('hostRetry').hidden=true
+  const [n,h]=parse()
+  if(page===1&&n===1&&frame?.contentWindow?.campus?.navigate&&hash!==h){
+   frame.contentWindow.startHash28=h
+   frame.contentWindow.campus.navigate(h)
+   return
+  }
   if(frame){frame.remove();frame=null}
-  const [n,h]=parse();page=n;hash=h
+  page=n;hash=h
   const label=region(h)||labels[n]
   get('hostLabel').textContent='正在打开'+label+'…'
   document.title='哈尔滨工业大学 · '+label

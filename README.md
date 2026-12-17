@@ -1,6 +1,6 @@
 # 哈尔滨工业大学三维校园漫游
 
-**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 230 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.11.5/HIT-Campus-3D.html)　[GitHub Release v1.11.5](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.11.5)　[游览指南](docs/如何游览.txt)
+**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 234 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.12.0/HIT-Campus-3D.html)　[GitHub Release v1.12.0](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.12.0)　[游览指南](docs/如何游览.txt)
 
 手机和电脑都可以直接打开网页版。离线游览时，将 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都在文件里，查看外部参考资料时需要联网。
 
@@ -15,6 +15,17 @@
 | [深圳校区](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-0) | [H 栋主楼大厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-2) · [国际报告厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-13) · [大沙河畔](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-21) |
 | [哈尔滨松北 · 空间环境地面模拟装置](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-0) | [园区林荫道](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-3) · [北极光科普厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-6) · [园区沙盘](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-16) |
 
+## v1.12.0 同页漫游 · 2026 年 12 月 17 日
+
+在顶栏选择一校区、二校区、科学园、威海、深圳或松北，窄屏手机点当前校区名称切换。六处共用同一张画布和操作栏。切换时保留光照和画质设置。用「建筑索引」搜索所有地点，用「室内」查看可进入的房间。
+
+- [威海图书馆中庭](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-17)可以看到穹顶、环廊与总服务台。回到[日月湖](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-3)可看岸边倒影。
+- [深圳活动中心礼堂](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-7)补了分座、扶手和舞台灯具。[自习教室](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-5)和[荔园四食堂](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-16)可以走近看家具。
+- 松北的[科普厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-6)和[园区沙盘](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-16)为漫游设计。地球仪按海岸线数据绘制。
+- 本部更新了主楼门厅、图书馆咖啡吧、正心楼、诚意楼、阳光大厅、二校区图书馆和航天馆的部分材质与陈设。
+
+室内的座次、尺寸、灯具和展品细节含估算。此版更新实时三维场景。《四季工大》影片沿用 v1.11.5。
+
 ## v1.11.5 游览路线 · 2026 年 12 月 15 日
 
 **冬日二校区**　从[二校区主楼](https://liwenyu2002.github.io/hit-campus-3d/film/#t=153)沿中轴飞过红球花园和图书馆，向东经过球场，在水资源工程中心旁转上 [H11 暖廊](https://liwenyu2002.github.io/hit-campus-3d/film/#t=171)。越过体育场东侧，沿[交通学院](https://liwenyu2002.github.io/hit-campus-3d/film/#t=176)、土木学院楼、穹顶楼和天香餐厅一路向西。穿过[学生公寓区](https://liwenyu2002.github.io/hit-campus-3d/film/#t=184)，沿 H02 暖廊南下，经锦绣楼、清泽楼和林荫道回到[阳光大厅](https://liwenyu2002.github.io/hit-campus-3d/film/#t=194)。
@@ -27,9 +38,9 @@
 
 **在科学园看地块变迁**　打开[A21 公寓建设区](https://liwenyu2002.github.io/hit-campus-3d/#place-2-5)，或在「建筑索引」搜「2G」。默认的「现状平地」已移除气膜。点「施工气膜」复原施工时期的白色气膜，点「原 2G 栋」查看拆前建筑。后方的 [2E 生命科学楼](https://liwenyu2002.github.io/hit-campus-3d/#place-2-18)始终保留。想在林间散步，可直接到桥头灯旁的[落叶松林木栈道](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-67-0)。
 
-**切换园区**　在首页点园区名称，或在本部的「建筑索引」搜「威海」「深圳」或「松北」。进入后点「机位」搜地点，或放大小地图后点红点跳转。左上角的地区菜单可切回「哈尔滨本部」。
+**切换园区**　在首页点校区名称，进入三维漫游后随时从顶栏切换。威海、深圳和松北共 70 个机位，展开小地图可点击名称或红点。
 
-威海、深圳和松北分别加载，外景依据公开地图和影像估建，部分门厅、教室和展厅可步入。松北的科普厅和沙盘为漫游设计。各场景的资料和可游览范围见[威海校区](docs/威海校区.md)、[深圳校区](docs/深圳校区.md)和[松北园区](docs/大科学工程.md)建模记录。
+外景依据公开地图和影像估建，部分门厅、教室和展厅可步入。松北的科普厅和沙盘为漫游设计。各场景的资料和可游览范围见[威海校区](docs/威海校区.md)、[深圳校区](docs/深圳校区.md)和[松北园区](docs/大科学工程.md)建模记录。
 
 ![从空中俯瞰哈工大校园，第一人称飞行画面](docs/flight.jpg)
 
@@ -39,11 +50,11 @@
 | --- | --- |
 | 移动与加速 | W / A / S / D 移动，按住 R 加速 |
 | 起飞与落地 | 空格上升，Shift 下降，松开悬停 |
-| 环视 | 拖动画面转向，滚轮调整视野。本部可点画面或按 F 锁定鼠标，Esc 释放 |
+| 环视 | 拖动画面转向，滚轮调整视野。点画面或按 F 锁定鼠标，Esc 释放 |
 | 本部暖廊与机位 | 靠近可通行的暖廊入口按 V 换层，点小地图空地可直接落地 |
-| 界面和光照 | H 隐藏界面。本部按 L 切换光照，B 切换街区，P 查看性能 |
+| 界面和光照 | H 隐藏界面。按 L 切换光照，P 查看性能。在本部按 B 切换街区 |
 
-**手机**　推荐直接打开[网页版](https://liwenyu2002.github.io/hit-campus-3d/)。左手推摇杆移动，右手滑动环视，用右侧箭头升降。在本部可双指缩放，点省略号展开其他工具。部分手机的文件预览器无法运行网页脚本。在没有外网时，可将 [Mac 扫码工具](tools/手机扫码打开校园漫游.command) 与单文件版放在同一文件夹，通过可信的同一局域网访问。需 Python 3.9 或更新版本，按 Ctrl+C 结束。
+**手机**　推荐直接打开[网页版](https://liwenyu2002.github.io/hit-campus-3d/)。左手推摇杆移动，右手滑动环视，用右侧箭头升降。可双指缩放，点省略号展开其他工具。部分手机的文件预览器无法运行网页脚本。在没有外网时，可将 [Mac 扫码工具](tools/手机扫码打开校园漫游.command) 与单文件版放在同一文件夹，通过可信的同一局域网访问。需 Python 3.9 或更新版本，按 Ctrl+C 结束。
 
 **如果画面卡顿**　本部按 P 查看渲染设备，试用「流畅」模式。威海、深圳和松北可关闭「原画」。使用双显卡的 Windows 电脑可在系统的图形设置中给浏览器指定高性能显卡，开启浏览器图形加速后彻底重启浏览器。设备不支持 WebGL 2 时，可从首页直接进入预渲染全景。
 
