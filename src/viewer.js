@@ -1152,8 +1152,15 @@ const surfaceSize46=handheld28?512:mob?768:1536
 const surfacesReady=atlasReady(atlases,surfaces12,progressive46?128:surfaceSize46)
 const photoPlans46=new WeakMap()
 let fullShared46,fullSurfaces46
-function fetchDetail46(key){
- return window.hitPart26(key).finally(()=>window.hitDrop26(key))
+function formingStillView(){
+ return splats.progress<1&&!perf28.moving&&!bus.active()&&!expanded
+}
+async function fetchDetail46(key){
+ const data=await window.hitPart26(key).finally(()=>window.hitDrop26(key))
+ // Download in parallel, but keep the cloud and its lighting stable during
+ // formation. Decoding the HD maps and refreshing probes can stall a frame.
+ while(formingStillView())await new Promise(requestAnimationFrame)
+ return data
 }
 const refresh46=()=>{dirty=true}
 const warn46=e=>console.warn('保留已加载的纹理',e)
@@ -9002,7 +9009,7 @@ function frame(now){
    }
    started=now;requestAnimationFrame(frame);return
   }
-  if(pendingPeer!==null&&(splats.progress===1||bus.active()||expanded||perf28.moving)){
+  if(pendingPeer!==null&&!formingStillView()){
    mountPeer(pendingPeer);pendingPeer=null
   }
   drive(now)
