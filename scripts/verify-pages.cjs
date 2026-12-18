@@ -59,6 +59,10 @@ async function verify(i,mobile){
  const region=require('node:zlib').gunzipSync(Buffer.from(encoded,'base64')).toString()
  assert(region.includes('const META=') && region.includes('id="tabs"') && !region.includes('tour52'))
  assert(!catalog.htmlRegions)
+ assert(region.includes(',REFS=[];'),'the materials index should not delay startup')
+ const references=await test.raw('references')
+ assert.equal(references,require('./references.cjs'))
+ assert(!region.includes(references))
  assert(!region.includes(fonts.CampusSans))
  assert(!region.includes(pack.canopy[0].src),'Tree rasters must stay in the regional pack')
  // Export must still select the original district, with unmodified image ids.

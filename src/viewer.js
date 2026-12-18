@@ -1,3 +1,4 @@
+import {refreshClock} from './frame-budget.js'
 import {gaussianMode,formation} from './gaussians.js'
 import {prepareRooms} from './finishes.js'
 import {createRegion,prepareMaterials,sites,inside as siteRooms} from './regions/visit.js'
@@ -7,6 +8,7 @@ import sunDirections from './data/sun-directions.json'
 import {terrace57} from './terrace57.js'
 import {moon58} from './moon58.js'
 import {ramp57} from './ramp57.js'
+import {jointCampus,jointPlan} from './joint.js'
 import {atParlour,parlour} from './parlour.js'
 import {enclose,boundaryPlan} from './perimeter.js'
 import {spatial} from './regions/kit.js'
@@ -115,7 +117,10 @@ const handheld28=Boolean(navigator.userAgentData?.mobile||
  const compact28=handheld28&&(navigator.deviceMemory||4)<=4
  let renderer
 try{
- renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'})
+ // Desktop post-processing already resolves the multisampled scene.
+ // Keep native canvas MSAA for direct mobile and large-canvas rendering.
+ const direct=handheld28||innerWidth<=640||devicePixelRatio<1.5||innerWidth*innerHeight*4>6250000
+ renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:direct,preserveDrawingBuffer:true,powerPreference:'high-performance'})
 }catch(e){
  recover28('浏览器未能启动 WebGL 2','请在 Edge 或 Chrome 的设置中开启图形加速，完全退出浏览器后再试。也可以打开同一文件夹中的光追全景，自由转动查看校园。')
  throw e
@@ -537,6 +542,7 @@ async function readNav(i,air46){
   ctx.fillStyle='#a31827'
   ctx.fillRect(144.63,24.68,13.55,1.91)
   gatePlan42(ctx)
+  jointPlan(ctx)
   ctx.fillStyle='#bcae96';ctx.strokeStyle='#37765d';ctx.lineWidth=2.1
   for(const site of renewalSites46){
    if(restored47(site))continue
@@ -1329,15 +1335,18 @@ function captureProbe(){
  const compartment14=mode&&high?lift?.d:inside19?(next.z< -78.73?'lobby19':next.z< -75.37?'wind19':'stoop19'):null
  const radius14=inside19?(mob?7.62:4.62):compartment14?(mob?29:14):(mob?52:27)
  const same34=probeState&&probeState.i===active&&probeState.n===n&&probeState.mode===mode&&probeState.deck===compartment14
- const rolling34=same34&&perf28.moving&&!shooting&&!cam.view?.enabled&&!mob
+ // Keep a complete reflection while the next six directions are built.
+ // A long flight must not submit all six faces on the first frame at rest.
+ const rolling34=same34&&!shooting&&!cam.view?.enabled&&!mob
+ if(rolling34&&!perf28.moving&&pendingCube34&&pendingCube34.p.distanceToSquared(next)>.04)pendingCube34=null
  if(!rolling34)pendingCube34=null
  // Keep the previous complete cube for one extra frame on a shadow refresh.
  // This avoids drawing two heavy views on the same vertical-sync interval.
  if(rolling34&&renderer.shadowMap.needsUpdate)return
  // In clear air, reflected scenery moves slowly. Keep the 384px faces and
  // cadence near walls. Refresh all six directions on settling or entering a room.
- const air=rolling34&&flying?THREE.MathUtils.smoothstep(cam.near,.3,2.6):0
- const rise34=rolling34&&flying?THREE.MathUtils.clamp(next.y*(.17+.14*air),2.39,48):2.39
+ const air=rolling34&&perf28.moving&&flying?THREE.MathUtils.smoothstep(cam.near,.3,2.6):0
+ const rise34=rolling34&&perf28.moving&&flying?THREE.MathUtils.clamp(next.y*(.17+.14*air),2.39,48):2.39
  const span48=Math.max(radius14,rise34*(1.35+1.65*air))
  if(same34&&!pendingCube34&&Math.abs(probeState.p.y-next.y)<rise34&&probeState.p.distanceTo(next)<span48)return
  if(!capture)capture=new THREE.WebGLCubeRenderTarget(mob?192:384,{type:THREE.UnsignedByteType,generateMipmaps:true,minFilter:THREE.LinearMipMapLinearFilter})
@@ -6983,13 +6992,19 @@ function load(i){
 async function load26(i){
  const [res]=await Promise.all([window.hitPart26('district'+i).then(data=>assemble26(i,data)),surfacesReady,window.roomMaterials?prepareRooms(mob):null])
  const root=res.scene
+ // A neighbouring district is built in the same thread as navigation.
+ // Yield between independent construction steps, never inside a mesh edit.
+ const background=active>=0&&i!==active
+ if(background)await yield28()
  root.updateMatrixWorld(true);fillInstances26(root);if(i===0)renewal46(THREE,root,batch);clearLane(root,i,nav[i]);if(i===0)alignCourtLights(root)
+ if(background)await yield28()
  const lights=makeLampField(i,root)
 
  for(const g of [...root.children]){
   if(!g.userData.reuse)continue
   batch(g,root)
  }
+ if(background)await yield28()
  const seen=new Set(),localVariants=new Map()
  root.traverse(q=>{
   if(q.isMesh){
@@ -7026,6 +7041,7 @@ async function load26(i){
  })
  anniversary(THREE,root,i,blueHour)
  if(i===0){addPortico(root);firstTrack(root);removeTrackPaint(root);main51(THREE,root,i);mainReveal39(root)}
+ if(background)await yield28()
  if(i===2)hexingLeaves27(root)
  if(i===2)dressA20(THREE,root)
  if(i===2){
@@ -7040,10 +7056,12 @@ async function load26(i){
  network41(THREE,root,i)
  arena42(THREE,root,i,winter)
  shops42(THREE,root,i)
+ if(background)await yield28()
  const field=grassField(i);if(field)root.add(field)
  gate42(THREE,root,i)
  if(i===1)garden51(THREE,root)
  root.add(await district(i,root),lights)
+ if(background)await yield28()
  lights.visible=period.value===2
 
 {
@@ -7070,6 +7088,7 @@ addTraffic32(root,i)
    n.level=(x,z)=>linkProbe(i,x,z)?.walk?101:old(x,z)
    n.obstacle=(x,z)=>linkProbe(i,x,z)?.walk?0:air(x,z)
  }
+ if(background)await yield28()
  root.add(drainage(i))
  if(i!==1)root.add(stationSigns(i))
  // Interiors share the original exterior mesh, walk grid and terrain.
@@ -7079,18 +7098,21 @@ addTraffic32(root,i)
  }
  if(i===1)sun51(THREE,root,i,nav[i],winter)
  if(i===2)park51(THREE,root,i,nav[i],winter)
+ if(background)await yield28()
  metro51(THREE,root,i,nav[i],winter)
  library51(THREE,root,i,nav[i],winter)
  libraryEast51(THREE,root,i,nav[i],winter)
  civil51(THREE,root,i,nav[i],winter)
  history51(THREE,root,i,nav[i],winter)
  food51(THREE,root,i,nav[i],winter)
+ if(background)await yield28()
  gym51(THREE,root,i,nav[i],winter)
  ming51(THREE,root,i,nav[i],winter)
  motor51(THREE,root,i,nav[i],winter)
  cheng51(THREE,root,i,nav[i],winter)
  zheng51(THREE,root,i,nav[i],winter)
  south51(THREE,root,i,nav[i],winter)
+ if(background)await yield28()
  space51(THREE,root,i,nav[i],winter)
  coast51(THREE,root,i,nav[i],winter)
  treeClear51(THREE,root,i,nav[i],winter)
@@ -7120,10 +7142,14 @@ addTraffic32(root,i)
   ctx.restore();mask.needsUpdate=true
   delete root.userData.larchPositions54
  }
+ if(background)await yield28()
  river57(THREE,root,i,nav[i],winter)
  inscriptionFinish(THREE,root,i)
  streetDetails(THREE,root,i,nav[i])
- if(i===0)parlour(THREE,root,nav[i])
+ if(i===0){
+  parlour(THREE,root,nav[i])
+  jointCampus(THREE,root,nav[i],{probe,intensity,winter,blueHour})
+ }
  const walls=spatial(),land=nav[i]
  // The survey vertex shader applies relief to the colour and depth passes.
  enclose(THREE,root,i,()=>0,walls)
@@ -7134,6 +7160,7 @@ addTraffic32(root,i)
   land.obstacle=(x,z)=>Math.max(hit(x,z)?.hi||0,obstacle(x,z))
   land.perimeter=true
  }
+ if(background)await yield28()
  terrainMeshes(root)
  if(i===2)understory54(THREE,root,i,winter,amber,grassSurface51(root,i))
  interiorCull51(THREE,root,i,relief)
@@ -7363,7 +7390,9 @@ function portalMetal27(root){
  }
 
 }
+let movingShadow=false
 function shadow(){
+ if(movingShadow&&!perf28.moving){shadowfocus=[];movingShadow=false}
  const fleet27=poolCars27.get(model)
  if(fleet27)for(const update of fleet27)update(cam.position)
  let [x,y,z,d]=state
@@ -7377,7 +7406,9 @@ function shadow(){
   x-=Math.sin(state[4]*D)*r*.38*ahead;z-=Math.cos(state[4]*D)*r*.38*ahead
  }
  if(r>650){x=active===1?-30:0;z=active===0?-298:active===1?-237:0}
- if(shadowfocus[0]===r && Math.hypot(x-shadowfocus[1],z-shadowfocus[2])<.21*r)return
+ const range=perf28.moving&&flying&&r>=138?.34:.21
+ if(shadowfocus[0]===r && Math.hypot(x-shadowfocus[1],z-shadowfocus[2])<range*r)return
+ movingShadow=perf28.moving
  shadowfocus=[r,x,z]
  const c=sun.shadow.camera;sun.shadow.normalBias=r<139?.033:Math.min(.56,.00085*r);sun.shadow.bias=r<139?-.000019:-.000064;c.left=-r;c.bottom=-r;c.top=r;c.right=r;c.near=1;c.far=4600;c.updateProjectionMatrix()
  const width13=2.*r/sun.shadow.mapSize.x
@@ -7426,13 +7457,13 @@ const softMaterial=new THREE.ShaderMaterial({
 softScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),softMaterial))
 const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
  defines:{AIR_SAMPLES:8},
- uniforms:{progress:{value:1},viewToSun:{value:new THREE.Matrix4()},sunDepth:{value:null},
+ uniforms:{aoSamples:{value:18},progress:{value:1},viewToSun:{value:new THREE.Matrix4()},sunDepth:{value:null},
  heightAboveGround:{value:0},scatterStrength:{value:0},
  lensShift27:{value:new THREE.Vector2()},s23:{value:0},beam23:{value:new V()},glint:{value:glareTarget.texture},after:blueHour,warmth:amber,iced:winter,colr:{value:frameColor.texture},zd:{value:frameColor.depthTexture},param:{value:new THREE.Vector4()},pix:{value:new THREE.Vector2()}},
  vertexShader:`varying vec2 coord;
  void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`
- uniform float s23;uniform vec3 beam23;uniform sampler2D colr,zd,glint;uniform float after,warmth,iced;
+ uniform int aoSamples;uniform float s23;uniform vec3 beam23;uniform sampler2D colr,zd,glint;uniform float after,warmth,iced;
  ${airLight}
  ${formation}
  uniform vec4 param;uniform vec2 lensShift27;
@@ -7465,8 +7496,8 @@ const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
    float phase=6.2831853*random;
    vec2 v=vec2(cos(phase),sin(phase));
    mat2 rot=mat2(-.7373688,.6754903,-.6754903,-.7373688);
-   for(int i=0;i<18;i++){
-    float scale=(float(i)+.67)/18.;
+   for(int i=0;i<aoSamples;i++){
+    float scale=(float(i)+.67)/float(aoSamples);
     vec2 tc=coord+v*(1.22*pix.y+scale*scale*r)*vec2(param.w/param.z,1.);
     vec3 delta=fetch(tc)-p;
     float d=length(delta);
@@ -7474,7 +7505,7 @@ const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
     shade+=max(0.,cosT-.087)*(1.-smoothstep(.0,1.,d/radius));
     v=rot*v;
    }
-   shade*=1.-smoothstep(490.,1550.,dist);
+   shade*=(18./float(aoSamples))*(1.-smoothstep(490.,1550.,dist));
   }
   vec3 tone=max(c.rgb,vec3(0.));
   tone*=1.-surface*vec3(.71,.675,.62)*min(.88,shade*mix(.447,.338,after));
@@ -7651,11 +7682,16 @@ function film(next23=null,cached=null){
   else renderer.render(sky,cam)
   return
  }
- const src=splats.active?(cached||splatScene(canvas.width,canvas.height)):frameColor
- if(src===frameColor){
-  frameColor.setSize(canvas.width,canvas.height)
-  renderer.setRenderTarget(frameColor);renderer.render(sky,cam)
+ // At high pixel density the moving frame already samples more than
+ // twice per CSS pixel. Reserve 4x MSAA for stops and panorama tiles.
+ const live=perf28.moving&&!shooting&&!cam.view?.enabled
+ const src=splats.active?(cached||splatScene(canvas.width,canvas.height)):
+  live&&canvas.height>=H*1.5?motionBuffer28(canvas.width,canvas.height):frameColor
+ if(!splats.active){
+  src.setSize(canvas.width,canvas.height)
+  renderer.setRenderTarget(src);renderer.render(sky,cam)
  }
+ composition.uniforms.aoSamples.value=live||src.progress<1?7:18
  const {width:w,height:h}=src,t=Math.tan(cam.fov*D*.5)
  softMaterial.uniforms.pic.value=composition.uniforms.colr.value=src.texture
  composition.uniforms.zd.value=src.depthTexture
@@ -7731,8 +7767,11 @@ function polish(){
 // Motion geometry: reuse the original positions, normal, UV, colour and class buffers.
 // Temporary index buffers and packed transforms are cached per source, never per frame.
 const lod28View=new THREE.Frustum(),lod28VP=new THREE.Matrix4(),lod28Sphere=new THREE.Sphere()
-const lod28Variants=new WeakMap(),lod28Batches=new WeakMap(),lod28State=new WeakMap(),lod28Restore=[]
+const lodSource=new WeakMap(),lod28Variants=new WeakMap(),lod28Batches=new WeakMap(),lod28State=new WeakMap(),lod28Restore=[]
 function lod28Index(g,type,level){
+ // The adjacent district already carries reduced index buffers. Always
+ // address the original vertices when selecting a coarser crown.
+ if(level===4)g=lodSource.get(g)||g
  let cache=lod28Variants.get(g)
  if(!cache)lod28Variants.set(g,cache=[])
  if(cache[level])return cache[level]
@@ -7744,13 +7783,15 @@ function lod28Index(g,type,level){
   // A folded quad has four triangles. At distance flatten its midrib, keeping
   // the same corners, normals, UV mapping and exact outline.
   for(let i=0;i<p.length/15;i++){
-   if(level===3&&i%4===1)continue
+   // At less than ~20 px per crown, keep the original branch planes
+   // and skip the decorative second whorl and its folded midrib.
+   if(level===4?i%4!==0:level===3&&i%4===1)continue
    const j=5*i
    out.push(j,j+1,j+2,j,j+2,j+3)
   }
  }else{
   const trunk=type==='trunk',window=type==='window',vehicle=type==='car'
-  const min=trunk?[0,.026,.069,.124][level]:vehicle?[0,.003,.009,.026][level]:
+  const min=trunk?[0,.026,.069,.124,.31][level]:vehicle?[0,.003,.009,.026][level]:
    window?[0,.006,.019,.039][level]:[0,.003,.015,.052][level]
   const limit=4*min*min
   for(let i=0;i<idx.length;i+=3){
@@ -7774,6 +7815,7 @@ function lod28Index(g,type,level){
  q.attributes=g.attributes
  q.boundingBox=g.boundingBox;q.boundingSphere=g.boundingSphere
  q.setIndex(out)
+ lodSource.set(q,g)
  return cache[level]=q
 }
 // Motion pass only. Every occluding rectangle is an exact pair of triangles
@@ -8001,10 +8043,10 @@ function lod28Pack(o,eye,cover,base,shadowPlanes,pixel){
    near=Math.min(near,d)
    if(trim&&d>reach+41)continue
    mask=planeMask(planes,c.x,c.y-base,c.z,c.w,c.h,c.d)
-   if(shadowPlanes&&mask!==0&&planeMask(shadowPlanes,c.x,c.y,c.z,c.w,c.h,c.d)!==-1)mask=0
+   if(shadowPlanes&&mask!==0&&planeMask(shadowPlanes,c.x,c.y-base,c.z,c.w,c.h+2,c.d)!==-1)mask=0
    if(mask===-1)continue
    if(cover&&behind30(cover,c.x,c.y,c.z,c.w,c.h+2,c.d))continue
-  }else if(shadowPlanes)mask=0
+  }
   const rows=c?.rows,size=rows?.length||n
   outer:for(let i=0;i<size;i++){
    const j=rows?rows[i]:i
@@ -8023,7 +8065,15 @@ function lod28Pack(o,eye,cover,base,shadowPlanes,pixel){
    if(mask)for(let t=0;t<6;t++){
     if(!(mask&(1<<t)))continue
     const P=planes[t],N=P.normal
-    if(x*N.x+y*N.y+z*N.z+P.constant< -radius-.65)continue outer
+    if(x*N.x+y*N.y+z*N.z+P.constant< -radius-.65){
+     if(!shadowPlanes)continue outer
+     // Unpartitioned trees and lamps may span both frusta.
+     for(const plane of shadowPlanes){
+      const a=plane.normal
+      if(x*a.x+y*a.y+z*a.z+plane.constant< -radius-2.65)continue outer
+     }
+     break
+    }
    }
    if(cover&&radius<60){
     let code=r.cache30[j]
@@ -8072,7 +8122,8 @@ function lod28(model,view48,active,mode,quality){
  lod28Restore.length=0
  if(!model||quality===0)return
  const shadowPass=renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate
- if(shadowPass&&quality>0)return
+ // The light's frustum is independent of the eye. On a shadow update
+ // include casters outside the view instead of sending the whole district.
  const base=relief(active,state[0],state[2])
  if(shadowPass){sun.updateMatrixWorld();sun.shadow.updateMatrices(sun)}
  const light=shadowPass?sun.shadow.getFrustum():null
@@ -8081,7 +8132,7 @@ function lod28(model,view48,active,mode,quality){
  // Negative tiers keep full-resolution shading, grass and near silhouettes.
  const exact34=quality<0
  const probe48=view48!==cam
- const pixel=Math.tan(view48.fov*D*.5)*2/(probe48?384:canvas.height)
+ const pixel=Math.tan(view48.fov*D*.5)*2/(probe48?384:quality>0?perf28.h:canvas.height)
  const rec30=visibility30.get(model),cover=shadowPass||probe48?null:cover30(rec30,eye)
  // The other district has its own distant meshes already. Use the active
  // walls against world-space bounds and never decimate those meshes twice.
@@ -8090,6 +8141,21 @@ function lod28(model,view48,active,mode,quality){
   if(!o.isMesh||o.userData.archive47)return
   const g=o.geometry,name=o.name,tag=o.userData
   const caster=light&&o.castShadow&&light.intersectsObject(o)
+  // Keep near detail and lettering. Omit only tiny isolated parts below
+  // the projected footprint on the *moving* framebuffer.
+  if(quality>0&&!caster&&!tag.clusters&&!tag.mobileCar&&o.frustumCulled&&!o.children.length){
+   const bounds=o.isInstancedMesh?o.boundingSphere:g.boundingSphere
+   if(bounds){
+    const b=lod28Sphere.copy(bounds).applyMatrix4(o.matrixWorld)
+    const threshold=quality===1?1.15:quality===2?1.65:2.1
+    const metres=Math.max(0,eye.distanceTo(b.center)-b.radius)*pixel
+    const trim=metres>.58&&/^(路缘石|和兴路 · 修篱|道路 · 铸铁|窗框·|卧震苍穹 · |2A · 玻璃)|[窗门]套|窗栏|金属檐口/.test(name)
+    if(trim||tag.jointTrim&&metres>.19||b.radius*2<metres*(remote?3.2:threshold)){
+     lod28Restore.push({o,geometry:g,matrix:o.instanceMatrix,color30:o.instanceColor,count:o.count})
+     o.visible=false;return
+    }
+   }
+  }
   if(remote&&o.frustumCulled){
    if(!caster&&!lod28View.intersectsObject(o))return
    if(cover&&!tag.mobileCar){
@@ -8127,7 +8193,7 @@ function lod28(model,view48,active,mode,quality){
    }
    return
   }
-  if(tag.perimeter||tag.mobileCar||!o.count||!g.index||g.index.count*o.count<600||
+  if((tag.perimeter&&o.parent?.parent?.isLOD)||tag.mobileCar||!o.count||!g.index||g.index.count*o.count<600||
      !remote&&!caster&&o.frustumCulled&&!lod28View.intersectsObject(o))return
   const tree=tag.roadTrees||tag.treeStyle!==undefined
   const leaf=o.material.name.startsWith('枝叶')
@@ -8145,6 +8211,15 @@ function lod28(model,view48,active,mode,quality){
   }else{
    const b=lod28Sphere.copy(o.boundingSphere).applyMatrix4(o.matrixWorld)
    dist=eye.distanceTo(b.center)-b.radius
+  }
+  if(tag.perimeter)return
+  if(!exact34&&tree&&!caster){
+   const far=dist*pixel>(rec.coarse?.32:.42)
+   rec.coarse=far
+   if(far&&(leaf||type==='trunk')){
+    o.geometry=lod28Index(g,type,4)
+    return
+   }
   }
   if(remote)return
   if(exact34){
@@ -8185,6 +8260,7 @@ function lod28(model,view48,active,mode,quality){
 
 // The browser chooses the adapter. Query its own renderer string locally, with a
 // neutral fallback for browsers that suppress driver information.
+const cadence=refreshClock()
 const perf28=(()=>{
  const gl=renderer.getContext()
  const name=adapter28,sw=isSoft28
@@ -8209,13 +8285,13 @@ const perf28=(()=>{
    span+=dt;ticks++
    if(span>=385||ticks>=26){fps=Math.round(1000*ticks/span);ticks=span=0}
    if(dt<125||growth>1)avg=avg?avg*.78+.22*dt:dt
-   stalls30=dt>46?stalls30+1:0
+   stalls30=dt>Math.max(46,cadence.ms*1.65)?stalls30+1:0
    if(stalls30>=3&&setting!=='full'&&band>0){
     band=Math.max(0,band-2);stalls30=slow=fast=growth=avg=0
    }else if(++growth>5&&setting!=='full'){
-    const budget=setting==='smooth'?19.6:21.9
+    const budget=cadence.ms+(setting==='smooth'?3:5.2)
     slow=avg>budget?slow+1:Math.max(0,slow-2)
-    fast=avg<17.75?fast+1:0
+    fast=avg<cadence.ms+1.1?fast+1:0
     if(slow>=5&&band>0){
      band=Math.max(0,band-(avg>37?2:1));slow=fast=growth=avg=0
     }else if(fast>=126&&band<peak&&width*height<canvas.width*canvas.height*.91){
@@ -8247,7 +8323,7 @@ const perf28=(()=>{
   stamp=n
   return tier
  }
- function stat(){return {gpu:name,software:sw,integratedHint:shared,preference,setting,motion:activeMotion,preview,tier,width,height,ratio:+(width/Math.max(canvas.width,1)).toFixed(3),fps,frames,draws:lastCost,band,displayWidth:canvas.width,displayHeight:canvas.height}}
+ function stat(){return {gpu:name,software:sw,integratedHint:shared,preference,setting,motion:activeMotion,preview,tier,width,height,ratio:+(width/Math.max(canvas.width,1)).toFixed(3),interval:cadence.ms,fps,frames,draws:lastCost,band,displayWidth:canvas.width,displayHeight:canvas.height}}
  function paint(force=false){
   const panel=$('profile28')
   if(!panel||(!force&&(panel.hidden||activeMotion&&performance.now()-lastHud<250)))return
@@ -8294,6 +8370,15 @@ const splats=gaussianMode(renderer,mob||isSoft28,()=>{
 function splatScene(w,h){
  return splats.draw(sky,cam,w,h,false,active*4+period.value,perf28.moving,mob?null:frameColor)
 }
+function motionBuffer28(w,h){
+ if(!motionRT28){
+  motionRT28=new THREE.WebGLRenderTarget(w,h,{depthTexture:new THREE.DepthTexture(w,h,THREE.UnsignedIntType),
+   type:frameColor.texture.type})
+  motionRT28.texture.colorSpace=frameColor.texture.colorSpace
+ }
+ motionRT28.setSize(w,h)
+ return motionRT28
+}
 function renderMotion28(q){
  const w=perf28.w,h=perf28.h
  if(splats.active){
@@ -8301,11 +8386,7 @@ function renderMotion28(q){
   presentMotion28(frame)
   return frame.triangles
  }
- if(!motionRT28){
-  motionRT28=new THREE.WebGLRenderTarget(w,h,{samples:0,depthBuffer:true,stencilBuffer:false,type:hdr27?THREE.HalfFloatType:THREE.UnsignedByteType})
-  motionRT28.texture.colorSpace=frameColor.texture.colorSpace
- }
- motionRT28.setSize(w,h)
+ motionBuffer28(w,h)
  let count
  try{
   renderer.setRenderTarget(motionRT28);renderer.render(sky,cam)
@@ -8386,9 +8467,8 @@ function draw(input28=false){
   cam.projectionMatrix.elements[9]+=Math.tan(bias27)/Math.tan(fov*D*.5)
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
  }
- cam.updateMatrixWorld();updateDistrict();shadow()
-
  const level28=perf28.begin(input28)
+ cam.updateMatrixWorld();updateDistrict();shadow()
  riverVisible=!high&&!winter.value&&!shooting&&!level28&&!perf28.moving&&seesRiver(active,cam,86)
  if(model&&!visibility30.has(model))prepare30(model,active)
  companion34()
@@ -8585,9 +8665,29 @@ function drive(now){
 }
 $('tour').onclick=()=>{if(tour)setTour();else{$('sheet').hidden=true;setTour(0)}}
 $('views').addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();$('views').scrollLeft+=e.deltaY}},{passive:false})
-const proof=[{"主楼":["916c","916d","99f","916e","916f","00","914f","50","913f","913d","31","01","9a2","9a1","9a0","52","54","02","99e","92","93","98","91c"],"机械楼":["914f","99","50","914d","9149","9148","9140","913f","913d","31","913a","01","9a1","06"],"电机楼":["02","914f","914e","40","50","99e","96d","56","9147","9146","9145","9103","9144","9143","9142","9141","913d","31","01","9a1","45"],"图书馆":["03","91","910b","910a","9109","964","9108","9107","9106","9105","9104","9103","983","9102","9101","9100","9ff","968","95","9fd","982","981","90","93","94","31","41","42"],"西大直街校门":["9168","917d","9a0","06","14","91c","10","12"],"校训石":["964","9105","9fe","9fd","9fc","40","92","14","04","07","41"],"神舟揽月广场":["33","9e7","9e6","42","10"],"跨教化街暖廊":["913e","9103","983","9102","01","97d","96f","96e","30","34","90","94","95","96","99","9b","9c","08"],"体育场暖廊":["03","23","96c","971","91"],"风雨操场":["9179","917a","9a","03","26","911d"],"一校区体育场":["97","05","03"],"博物馆":["97e","62","60","11"],"土木楼":["91c","31","61"],"中俄联合校园":["03","91c","16","10"],"体育馆":["03","9c5","9d","9f","9bf","9be","9bd","9bc","910","31"],"教学综合实验楼":["970","2a","25"],"A04 公寓建设区":["991","990","20","49"],"西区暖廊":["970","2a","9a6"],"建筑与设计馆":["9b9","949","30","9b6","98","31"],"明德楼":["9bb","9ba","9b9","949","94a","93","94","31","32"],"哈工大星":["06","42","43","10"],"校庆景观":["9183","9184","91c","06","10"],"材料楼":["40","96d","56","9145","9103","913e","983","10","34"],"材料学院至电机楼风雨连廊":["40","96d","56","9103","913e","10"],"格物楼":["03","949","30","9b8","9b7","96e","96f","93","98c","01","9a4"],"管理楼":["30","96f"],"理学楼":["9ba","30"],"学苑楼":["9ff","968","9c3","9c2","9c1","90","03","919","939","93a","93c"],"学子楼":["9c2","90","94","936","937","96e","96f","30","93","03"],"A01 公寓":["91","03","23","983","91d","910f","96c","26"],"A11 公寓":["91","26","9117","9115","9114","910e","92a","96c","23","92b"],"彩虹暖廊":["9a4","01","9a3","03","98c","93","30","96f","96e","97d","94","9c"],"正心楼":["9178","03","968","95","9c5","9c3","9c0","9d","9e","94","9a","31"],"A13 公寓":["9117","9116","910e","910d","92f","9a","92e"],"诚意楼":["9177","9176","911","912","9da","9e5","9e4","9e3","9e2","96b","9e0","9df","9dd","9db"],"新技术楼":["96b","913"],"机工厂楼":["914"],"行政办公楼":["915"],"动力楼":["970","2a","9a6","9a5","916"],"东力楼旧址":["9181","917e","9182","9a5","916"],"节能楼":["917e","916"],"逸夫楼旧址":["917f","9180","917e","00","56","914c","914b","914a","913d","913c","917"],"铸造实验室":["918"],"制造楼":["918"],"活动中心":["996","91a","93d","940"],"校部楼":["31","91b"],"A10 公寓":["03","9c4","971","929"],"专家院 2 号楼":["03","23","26"],"专家院 3 号楼":["03","23","26"],"A03 公寓":["33","03","9e7","9e6","9e5","9e4","9e3","9e1","9e0","9de","10","920","921"],"A02 公寓":["9e1","91e","91f"],"A05 公寓":["922","923"],"A06 公寓":["924"],"A07 公寓":["924","925"],"A08 公寓":["971","924","926","927"],"A09 公寓":["928"],"A12 公寓":["9114","910e","92c","92d"],"A15 公寓":["91","910c","930","932","931","996"],"A16 公寓":["911c","911b","9118","910c","930","932","933","996","96c"],"A18 公寓":["934"],"A19 公寓":["935"],"快递服务中心":["938","9172"],"学士楼":["9df","9dc","9c1","93b","93c"],"游泳馆":["93d","93e","93f","941"],"A24 公寓":["942","943","944","945"],"正心楼暖廊":["9178","95","9c5","9c4","971","98c","96f","30","34","968","9b"],"学苑楼暖廊":["03","968","95","9c3","9c2","9c1","971","96f","34","9b","30"],"风雨操场暖廊":["9179","917a","03","9a","96c","983","26","96b","971","9117","9116","9115","9114","9113","9112","9111","9110","91c","968","96a","911d"],"生活区暖廊":["91","9a","983","971","911b","911a","9119","9118","996","98b","96f","96c","30","34","968"],"图书馆暖廊":["9101","9100","9ff","968","95","9fb","98b","982","981","980","97f","97d","96f","96e","30","90"],"明德楼暖廊":["9bb","03","9ba","9b9","949","30","94a","96f","98c","96e","93"],"诚意楼暖廊":["33","9e3","9e2","96b","9e1","9e0","9df","9de","9dd","9dc","9db","971","96f","30"],"土木楼暖廊":["969","30"],"图书馆文化暖廊":["9109","95","982","981","980","97f"],"新民楼":["9108","9103","9ff","9f7","9f6"],"致知楼":["9ff","9fb","9fa","9f9","9f8"],"空间材料楼":["00","56","913c","913b"],"热加工楼":["00","56","913c","913b"],"第二足球场":["915a","9159"],"网信办 · 22 号楼":["9172","9170","9171"],"综合楼":["9172","9173"],"781 家属楼 · 美食长廊":["917b","917c"]},{"图书馆":["03","98a","9137","9132","912b","912a","9120","98e","965","70","17","32"],"二校区主楼":["9133","9129","9124","9123","9122","98a","989","988","987","986","984","70","72","32"],"二校区体育场":["03","9b5","9b4","9b3","32","94d","9b2","0a","70"],"B08 公寓":["9cd","94c","30","949","29"],"黄河路校门":["984","91c","71","72"],"花园雕塑":["98a","04","989","986","985","0a","32","70"],"土木科研楼":["03","94","949","94d","30"],"土木学院楼":["94a","9c6","977","03","949","94d","94e","30"],"交通学院":["30","949","94a","977","03","946","947","94b"],"环境学院":["94","949","94a","950","30"],"天香餐厅":["9d7","9d6","9d5","949","977","947","30","9d9","9138"],"B05 公寓":["9cc","948","30","974","972","949"],"B06 公寓":["9d1","9d0","9cf","30","948","949","94c","94d","9d8","9d9"],"文体中心":["915b","9a9","9a8","98f","9a7","30","977","976","949"],"水资源工程中心":["9139","94a","911f","949","94f"],"暖通楼":["949","94a","950"],"结构楼":["94a","9d4","9d3","9d2","30","949","94d"],"寒地实验楼":["915c","9158","03","912f","975","976","911f","911e","30","977","949"],"建筑设计楼":["949","30"],"东配楼":["915c","03","9133","9129","9126","9123","976","911e","30","949"],"西配楼":["03","9137","9135","9134","9129","9127","9124","9122","9120","30","949","974","973"],"理化楼":["9135","9134","9128","9124","9122","949","30"],"锦绣楼":["03","9136","9131","912e","912d","9121","972","949","30","9138"],"清泽楼":["03","9136","9130","912c","9125","9121","972","949","30","9138"],"B02 公寓":["03","9c9","30","973","949","94d","9d8"],"B03 公寓":["03","9ca","30","948","973","949","94d","9d8"],"B04 公寓":["03","9cb","30","948","973","949","94a","94d","9d8"],"B07 公寓":["9d1","9ce","94c","30","948","949","9d9"],"青年公寓":["94a","30"],"环境工程楼":["30","94a","977","94d"],"实验楼":["94a"],"校医院":["94c","30"],"计算机学院楼":["30"],"B01 公寓":["9c8","9c7","30","9d8"],"H02 公寓暖廊":["03","9136","9131","9121","9d1","9cc","948","30","972","98d","949","974","973"],"H02 图书馆暖廊":["03","98a","9137","9120","98e","972","98d","96","30","949","974","973"],"H04 天香暖廊":["9d7","9d5","9d0","9cd","94c","30","972","98d","96","949","977","973","9d9"],"H11 文体中心暖廊":["915c","9158","9139","94a","911f","98f","30","949","977","976"],"H09 成和楼暖廊":["94a","9d4","9d2","30","9c6","96","949","977"],"H03 公寓连厅":["03","30"],"成和楼":["94a","9d4","9d2","30"],"H12 东配楼暖廊":["915c","03","975","976","911e"],"H01 西配楼暖廊":["9135","9134","9127","9122"],"主楼东配楼通道":["9133","9123"],"网球场":["915c","915b","975","9159","9158"]},{"A20 公寓":["915d","21","22","9f5","9f4","24","9f3","27","9f2","30","979","97b","97c","967"],"A21 公寓建设区":["22","21","9161","993","992"],"南苑餐厅":["22","9f4","9ec","951","9eb","958","30"],"中心公园":["24","30"],"航天馆":["9ad","915d","979","97b","9e8","9af","9ab","9ae","9b1","9b0","15","9ac","9aa","91c","22","966","18","32","14"],"HIT 长廊":["99d","35","30"],"科技创新大厦":["80","32","9f0","9ef","9ee","962","9ed","30","97c","97b","963"],"马家沟河":["84","85","86","87","97a","979","24","30","88","89","8a","8b","8c","8d","8e","8f","810","811"],"基础科研楼":["80","32","9f1","9ef","9ee","30","979","97b"],"智谷大厦":["81"],"卧震苍穹广场":["9175","9168","9169","9b1","42","10","30"],"2H 栋":["979","97b","9e8","9b1","9b0","9ae","9ac","9aa","97c","959","18","30"],"和兴路校门":["83","82","9164","9165","9167","962","9ed","30","9e9","91c","963"],"A17 公寓":["84","85","86","87","952","9157","9156","9155","9154","9153","95e","9152","9151","9150","99d","88","89","8a","8b","8c","8d","8e","8f","810","811"],"A17 公寓北翼":["952","9157","9156","9153","95e","9152","9150"],"2A 栋":["953","9174","99d"],"2B 栋":["954"],"2C 栋":["99a","955"],"2D 栋":["956"],"2F 栋":["957"],"A 栋":["999","95a"],"B 栋组团":["999","95b","95c"],"C 栋组团":["998","95b","95d","95e"],"D 栋":["997","95b","95e"],"E 栋":["997","95e","95f"],"GC 栋":["960","30"],"JQR 栋":["961"],"家属楼 D2":["30"],"家属楼 D3、D4":["30"],"A22 公寓":["994","30"],"A23 公寓":["995","994","30"],"科学园暖廊":["9185","915d","9f2","979","97b","99c","99b","97c","97a","978"],"电力部":["99d"],"2E 栋":["915e","915f","9160","22","9161"],"CG 栋":["9161","9166","30"],"先进技术研究院":["9162","9163","30"],"快舟科普展区":["916a","916b","9168","9169"]}]
-const changed=[{"A01 公寓":"依照 2026 年 12 月发布的地面走拍和校图，重排两翼的深色窗带、机井、成组竖窗与橙色门廊。楼顶设备、细部材料和各层标高为近似值。","A02 公寓":"黄色与白色横向分带、六层围合式内院、较密的顶层窗间柱和低平屋面。","A03 公寓":"依照校图全景、游客近照和 2026 年 11 月发布的雪后航拍，重排高翼端墙和窗列，补入冲孔铝屏、内收门厅和西翼转折窗带。广场一侧改为绘有圆画的斜墙、外梯和围栏。楼层与端墙尺寸为图像估计。","A05 公寓":"联发街一侧可见底层深色石基、拱廊和柱头。","A06 公寓":"暖廊平面示意标明与 A07、A08 的关系。未获得改造后的可辨立面，采用同组近似。","A07 公寓":"楼角近照可辨外墙、门前多级台阶和挑檐。校图标明六层。近照可能早于改造。","A08 公寓":"保留通行图中的分叉接口，修整端部立面竖条与外机，避开廊顶和门洞。连接处细部无正视图，以通行净空为限。","A09 公寓":"校图注明六层，配图为远景。低视角的门窗和入口为估算。","A10 公寓":"按校图 X2 号廊端实景补出两组独立门套和窄窗白门，门上有蓝色指示牌。门套尺寸与相对间距据图估算。","A11 公寓":"复核 2026 年 12 月发布的地面走拍，打开地面穿楼通道。复原内院红色梯间、落地玻璃门厅和三处暖廊接点。通道净宽按影像估计。","A12 公寓":"按校图和院落全景区分 A12 与 A11。A12 街侧留有两个并列通道，院侧为红框高窗门厅和突出梯间，短翼连接 N4。","A13 公寓":"按校图重排 16 层窗列、红色端翼及两层玻璃门厅。金色楼名从正面照片描摹，主入口上方接入 N3 的上行台阶。","A15 公寓":"按地上 13 层重排 U 形体量的窗带、橙色墙肋、内收阳台和灰色门斗，调整 N2 接口。","A16 公寓":"按 13 层和学生走拍补出凹阳台、入口台阶、侧开门与三道竖窗。靠游泳馆一侧的完整围合高度证据有限。","A18 公寓":"褐色外墙、水平分层线、外挂机和暗色入口挑檐。未确认改造后色彩。","A19 公寓":"相册旧照为西苑宾馆时期，沿用弧形转角与白色外墙，未照搬旧招牌。","学子楼":"入口地面照有宽台阶、浅褐挑檐、金属玻璃框和餐厅标识。","快递服务中心":"乐收快递服务中心在综合楼对面。沿街取件厅、玻璃门、灰色楼体和门前铺地按校图全景近似复原。","专家院 2 号楼":"依据风雨操场航拍重做黄色外墙、红白封闭阳台和浅灰坡屋面。","专家院 3 号楼":"依据暖廊航拍重做浅色坡屋面及连续封闭阳台。","学苑楼":"仅整理连接 4-6 号暖廊的西面一处窗框、端板与金属压条。保留东面入口和其它暖廊。","学士楼":"依照外观旧照和 2025 年维修图，降低体量，加入蓝色弧面玻璃、斜面构件、沿街雨篷、偏置天井和屋面机房。门向及后侧开窗为推定。照片中的字太小，门楣保留近似字体。","活动中心":"依据 11 月 21 日围挡示意图，门前至 A16、A15 一带的三个院落增设临时围挡。围挡尺寸与着色按一般构造推定。上层 N1 暖廊单独处理，未核实当天通行状态。建筑保持改造前形态。围挡渲染改为不透明压型板，避免出现透窗和室内灯光。","游泳馆":"据校方斜前方照片、室内拱顶和大众点评访客随拍，修正短边入口、三列窗墙、蓝色竖字、金色横字、弧形金属檐口及停车场。后段墙面与曲率为估计。照校方图集的停车场实拍分开提取入口金字和侧墙蓝字。部分字有透视压缩、阴影或灯杆遮挡，端部及相连处近似。","A24 公寓":"新增中俄联合校园 B 区综合服务楼及联发街一侧的街坊。按 2026 年交付照片和视频重建黄砖高低翼、拱窗山花、凸窗栏、屋顶老虎窗、露台、内院红铺地与成排采光顶。建筑落位、未入镜立面和沿街低楼按规划图及旧底图估算，仅开放室外漫游。","正心楼":"北侧补出成对窗列和门厅，X2 暖廊到 A10 一端分向 A08。背面遮挡处和高度按实景估算。","体育馆":"按航拍及校图重建高低折顶、三角高窗、绿色分格山墙、侧墙箱体、停车区两侧楼梯与低平台花池。楼梯可上行。2026 年维修公告未确认外墙整体更换，背侧台阶和平台尺寸按照片估计。","校部楼":"校史照片中的米黄立面、白色壁柱、椭圆老虎窗和外挑露台。背立面和院落中的具体位置仍需复核。","诚意楼":"繁荣街一侧中央为外挂玻璃电梯，左侧井道、右侧台阶和候梯厅，两侧各三列窗。按学校施工图及街拍估算，井道高度、顶部与爬山虎覆盖为近似。","新技术楼":"转角有弧面窗，浅褐色中段穿插青绿色水平窗带。窗带的开间和背面根据楼体估计。","动力楼":"按校图与航拍区分端翼、主体两段坡屋面。复华街一端向复华二道街凸出，窗格和外墙色参考旧照。","逸夫楼旧址":"主楼北侧。11 月 29 日和 12 月 2 日的现场照片可见拆除中的主体与绿色围挡。按拆除后的工地示意，残余结构、土方与围挡线为估计。","机工厂楼":"主门按校园地图近照重画。中央红色对开木门，两侧为高窗，上方两层均有三联拱窗。","铸造实验室":"据校园地图同区域的俯拍照片将长车间拆分，内院与天窗长度按屋面比例推定。","行政办公楼":"临路下层为木色格栅，上方深灰腰带。上部为浅粉墙面，顶层有砖橙色带窗。","教学综合实验楼":"按学校两张位置图重新定位临街面，区分主楼和低翼，重做退台、设备间、窗格及路边绿化。立面细节依据有限。","彩虹暖廊":"4-4 号暖廊跨法院街，接格物楼与学子楼二层。按 11 月航拍修正两端各两小窗、中间四大窗和凹槽顶。彩幅仅置于可见的一侧，颜色取自秋季镜头，文字据远景推读。学生画展、层高与照明为模拟。","东力楼旧址":"11 月 21 日现场视频可见拆除作业。这里按施工区域示意，与北侧仍有暖廊接入的动力楼分开。","节能楼":"参照同组楼群的俯拍改为五排窗和浅色外墙，具体楼层有待复核。","西大直街校门":"校名石位于圆角平台上。两侧是门岗和分流车道，进入右侧可沿折弯路和斜停车带前往明德楼。平台标高、雨棚和车位数按图估算。","主楼":"按校方高位照片和 2026 年秋冬视频重建。门廊两侧的车行坡道接到柱下，七级浅色石阶前是灰色沥青，弧形花带外依次是横向车道和停车区。灯笼和活动矮栏随晴日、夕照场景显示。台阶和车位尺寸由影像估算。","校训石":"校图尺寸与照片共同定位。八字按影像量取轮廓并内刻，重新模拟五彩玉石纹理，背面补四行文字、左列与落款。纪年牌采用 2026 年 6 月 7 日校庆实拍的静态读数。","图书馆":"依据 2026 年 11 月航拍和 12 月馆前视频，重建门前小弧阶、下沉广场与向东延伸的宽弧阶。级数和标高由影像推估。重做铜字匾、直檐、斜墙转角、双门风斗、教化街折面与两块菱形玻璃天窗。通过南门两道玻璃门和闸机可进入一层中庭。","土木楼":"正门上方校名按学校标准字形制作，字距、厚度依据近照估算。","中俄联合校园":"门楣校名替换为官网字形，正门背面与旧院仍为轮廓示意。","校庆景观":"106 周年纪念雕塑。按 9 月正面、12 月雪景和 8 月斜侧影像，校正双环、塔形数字、红白肋板与铭牌比例。背部构造和尺寸为推估。","跨教化街暖廊":"仅调整材料楼一端的收边起点，使梁端和玻璃压条贴合侧墙。保留跨街段拱梁、标识、室内走线及思民楼一端。","材料学院至电机楼风雨连廊":"按校方导视图确认材料学院楼三层和电机楼二层两处入口。依 6 月 7 日校园斜俯照片，将较高一端放在电机楼侧。按五对窗洞的位置调整日照、扶手、墙板和踏步，清除转折处穿插。内部、坡高、台阶数量及灯具为估计。","西区暖廊":"依照 2026 年 9 月施工图和 11 月通行图重新定位复华二道街短跨，更新两端收口、门牌和沿全段的格栅吊顶。内装、桁架与标高仍为推定。","明德楼暖廊":"4-3 号从建筑与设计馆到格物楼斜角再折向明德楼，4-2 号经管理楼转入明德楼低翼，4-1 号以斜折玻璃接理学楼。按照片重排可透视分格、白色斜撑、嵌灯、包板双柱和落水管。4-2 的做法、标高及不可见内装修推估。","图书馆暖廊":"按 4-6 号暖廊照片重做双柱、嵌灯、四分高窗、白斜撑、下缘竖片与暖气。四处接楼分别处理，保留原通过高度和室内展架。","学苑楼暖廊":"6 号在学苑楼端改为双侧可上下的楼梯，以中央扶手分隔。7-1 号按近照补出圆柱、扶手、条形顶和紫绿包杆，7-2 号加窄框玻璃门、门垫与盆栽。踏步数、装饰长度和局部方向据画面推估。","诚意楼暖廊":"按校图实景区分 1、2、4 号。1 号用木地板和蓝白挂旗，2 号接入 A03 金属屏，4 号在诚意楼端有九道黄黑梯缘和中扶手。新技术楼支段绕到楼后，外装与内饰为估计。","生活区暖廊":"按照校图全景与实拍复原 N1 活动中心端八级台阶、中央扶手和 A16 端双门。N2 公寓支廊补入分岔路牌、窗台散热片、落地盆栽及玻璃幕墙的开启扇。踏步高度系估计。","正心楼暖廊":"从正心楼北侧接向 A10，在靠 A10 的一端可转入 A08 支廊。","风雨操场暖廊":"N5 和 X7 端部按两处弧形落点调整，通至地面。去地下场馆请走北门。","体育场暖廊":"复核 2025 年 A11 至体育场五期线路图和 2026 年航拍，重排暖廊转折与桥墩，补出两个玻璃楼梯厅。内部折返方向与梯级数为推定。","土木楼暖廊":"校方 2025 年 3 月封闭施工图标出土木楼和餐厅之间的低连廊。依据校图补上沿街一侧的连接体和餐厅端墙，立面、进深和现况为估计。","材料楼":"按街角旧景和近照校准圆弧窗面、窗边压条、端窗和桥位。旧院内整块体量拆为深色低翼和后部窄段，避免再伸入热加工楼和空间材料楼。","图书馆文化暖廊":"保持展墙、琴台、指引牌和原走线。切开思民楼北侧对应门口，移除门框上方误入展廊的墙面，保持内外地面连续。","A04 公寓建设区":"地上连廊 12 月 10 日定标结果公示。招标资料未给出可辨认的准确线位，暂不连接到其他暖廊。","格物楼":"对照 2026 年 11 月发布的航拍，将靠两条暖廊的一端拆出五开间的棕色两层低翼和斜角小屋面，高层留深色玻璃带与双檐。补出楼前弧形低顶和窄棚，玻璃颜色、用途和尺寸未实测。","明德楼":"依 4-3 号实景补出靠廊端楼的单列窗和四条狭缝，重排低翼双层窗、横向百叶和外机架。暖廊尽头的斜角墙、窗数以及设备围网位置为估计。","建筑与设计馆":"靠暖廊端墙由均匀窗格改为灰白分格石材、两侧成组竖窗和中间三处栏杆阳台。廊端以下被遮挡部分按同楼窗型补齐。","理学楼":"按校园地图和四期外景中的弧形端面补出楼梯间竖柱、分格窗和暖廊短收口。照片未注分段，弧面细部、折转方向和尺度均为比对推估。","管理楼":"4-2 号在近转角处接入，按校园地图标注管理楼 2.5 层，保留既有行走标高。尚无可逐扇核对该段玻璃和室内高差的独立实拍。","神舟揽月广场":"按游客近照把独立圆筒改为 A03 斜墙上的画面。另据冬季实拍在广场东缘补层纹景石和凹刻四字，前三字按实拍测轮廓，月字受透视遮挡手工补描。景石位置和尺寸为估算。","致知楼":"依据校园实景重做入口转角、蓝色弧窗、外梯、坡道、台阶、方砖墙面及成对窗列。另一侧连接暖廊，背面与台阶尺度按图估算。","新民楼":"改为南高北低的楼身。高段按校方 12 层记录与实拍校准，补白窗、外机格栅和门厅。与相邻公寓的接口位置及未拍全的低段为推估。","电机楼":"按近照重做红石楼名、二号楼铭牌、六角窗、三樘木门和拱顶扇形花格。把门前平台、宽梯与两条弧形车道连起来，补石墙、花带、六瓣灯头和山墙爬藤。侧翼分四组三联拱窗，接桥处留出净面。","机械楼":"按三号楼全景与返校合影还原门侧蓝牌、金色楼名、六角深窗、扇形卷花、两级低台和入口上方小石栏。重做朝向内院的密窗组、横翼、坡面小窗及林间小路。","热加工楼":"按院内斜俯照片区分低跨、高段、三层横向条窗、楼梯玻璃和较高的小屋面。保留低跨高窗、分跨墩和卷门。与白色邻楼的楼内分区没有实测资料。","空间材料楼":"以邻楼和复华街侧照片为参照，重画白色面砖、绿窗竖格、下部挑带、院子一侧分层方窗与青蓝玻璃交接。校图两张照片都含相邻建筑，功能归属和背面窗数按相对位置推估。","第二足球场":"校图和体育部均有冬季浇冰记载。在雪景中把草坪切换为刻有冰刀痕的冰面。补球门立柱碰撞。雪边、冰面位置和结冰状态为模拟。","网信办 · 22 号楼":"繁荣街 155 号，22 号楼。两层高窗、入口雨棚和蓝色楼牌面向街道，补入旁侧院落与停车区。院墙和车位尺寸为估计值。","综合楼":"按繁荣街全景补出高门廊、台阶和两侧铺地。门额依据旧照，近况待核。","781 家属楼 · 美食长廊":"神舟揽月广场旁的沿街商铺。校图标注麦当劳和尚饮小食集，其他柜台顺序、面宽及门头按近景估算。","风雨操场":"北门玻璃厅向下两段楼梯通往地下大厅。右侧和左侧通道连接球馆、冰上运动馆和训练区。室内布局、层高及通道按实拍估算。"},{"土木学院楼":"按门前全景与施工照片重做白砖凹窗、两端外框、局部双肋、深灰门厅和停车黄线。H09 接口旁取消窗列并保留外框。门楣上的六个金字分别从正门全景测取笔画，细线转角与金属侧厚为近似。","土木科研楼":"原高层方盒改为较低的浅色楼体，增设中部圆穹顶、檐下小窗与深色坡顶，按远景估算尺度。","交通学院":"按施工图将交通科研楼塔楼与交通学院东侧翼楼间改为 H08 短廊，H07 从塔楼西侧接土木学院。两侧洞口和高度采用影像估计。","水资源工程中心":"据 2026 年 11 月 14 日研学合影，重新排出两列错落的银色题字，补水精灵雕塑和同心环形铺地。窗轴、金属百叶和 H11 暖廊收口另核 2024 年航拍。雕塑下部、铺地尺度与笔画为近似。","文体中心":"依据校图原片与 2024 年暖廊夜间航拍重做西门。五根圆柱托起四道采光槽，北翼有转角带窗和三排窄窗，南侧是悬吊玻璃雨篷与黄褐色小窗墙。主台阶、坡道及侧门平台可步行，H11 接在柱廊北侧。背面、门厅内部和尺寸为估算。","寒地实验楼":"校正网球场方向左右关系、横长窗和镂空墙。文体中心对面复原英文门额、砖墙深门洞、花池与台阶缓坡，分别给 H11、H12 留出连接面。补花池中的深色土层、压顶和成团细枝，枝叶密度为模拟。","暖通楼":"按暖廊施工照中低层横翼复原浅灰窗墙。","环境学院":"院方宣传照片可见浅色折形楼翼、深色竖向窗和中间低入口。","环境工程楼":"参考校图和施工照片，保留靠近体育场的蓝色坡顶。该处在施工图上标作污泥国家工程实验室，分别与成和楼和暖通楼一侧相连。","实验楼":"按现场照保留窄长体量、竖向窄窗与深灰屋面。","结构楼":"复原高低不同的两道实验长厅、端部高厅、低门厅和三跨柱廊，参考全景及校图相册补上阶墙和上层窗带。门头据较新的相册照片配置，笔画参照学院正门，未能确认两块匾的笔法一致。","西配楼":"补开敞转角盘梯、独柱、分组采光窗及屋面天窗。成品窗避开 H01 和 H02，盘梯为外观构件。","东配楼":"复原四层长翼、折角两层讲堂、半圆窗、拱形采光带、院侧弧形檐口和短翼入口。H12 端口避开横窗。","理化楼":"复原四层、水平线脚与退入门厅，贴接主楼部位裁止相互埋入的檐板。薄金属门篷落在 H01 净空外。","建筑设计楼":"按校园图拆出两处天井和中央玻璃采光带。高度沿用公开底图，入口细节示意。","B07 公寓":"还原学义路侧突出门斗、窄坡和台阶、三组开间、转角封窗及带圆饰的山花。","B06 公寓":"依校方地点卡改为地上七层，主门移至庭院底部，补低门斗、山花、转角阳台和修剪篱带。保留 H02、H04 两端接楼。正门前按照 2023 年 8 月图集布置中部红花、侧面橙花及庭院树木，季节性绿化为示意。","B05 公寓":"改成面向院内的低门厅、绿色玻璃楼梯间和两翼短门，保留两处接廊。竣工后的立面材料待核。","B04 公寓":"复核 2026 年 11 月航拍，改为北侧凸厅、叠层阳台和端部蓝色楼梯带，补花坛、台阶和二层弧形窗楣。","B03 公寓":"补弧形砖红窗眉、局部双层出挑、外机护笼与院内转折玻璃楼梯间。","B02 公寓":"按体育场一侧俯拍与校图相册复原双翼错位的连续转角窗和门上开间。","B01 公寓":"按校图对齐红顶楼的位置，将高层横楼与南侧低翼分开，复原红白墙带、山墙圆饰、侧门和停车前场。","青年公寓":"校方 2024 年资料确认青年公寓地上七层，门窗位置为推估。","B08 公寓":"校准十层与八层立面错位，补海河路深色窗带、浅框棕肋、入口分列扶手和挑檐下灯具，接 H04 处留空。","天香餐厅":"改成两层高窗、方砖与灰石墙脚，重画三对门扇、金属挑檐、成组灯笼、全景可见的红色题字、石阶、侧门和沿街树列。后侧机房为推估。上方四个红字按全景中可见的笔画与浅色包边单独放样，缺口、边缘及厚度为推估。","锦绣楼":"按 2017 年题字与近照、校图全景和 2026 年初雪航拍整理两层红厅、山墙轮廓、成对窗格、石球与后场低翼。上层窗止于 H02 端口。","清泽楼":"以实景还原六段起伏的檐口、分色墙面、侧开风挡和窄坡，补橙色低翼。与 H02 相接处收齐低檐，招牌字形近似。门头的“清泽”据全景近似描摹，“餐厅”借用锦绣门头的笔形。单株疏枝依校图还原。","校医院":"依据 2023 年视频保留浅蓝屋面，与天香共用接触面，去除交界一侧穿墙的窗套、檐带和雨管。","计算机学院楼":"平面和红色屋面参照校园图，窗列为示意。","二校区体育场":"按 2026 年 11 月航拍、2025 年雪地杯合影和建筑学院竣工图重做中央四折和两翼各七峰的顶篷、三角玻璃、蓝座支托、红座和场边外梯。八部外梯可接入前排通道和席间台阶。补齐弧形露天座、球门、蓝跑道、投掷区与篮球场。几何和座席分布按照片估算，未复原席下训练空间或临时雪道。","图书馆":"按两侧实景及 2026 年航拍复原四座分段银顶、玻璃采光带、双翼弧檐、方窗组、花园侧柱廊和五级台阶。南门通往一层大厅与数字阅读区。","黄河路校门":"弧墙外角改为石材悬挑、后退的高窗和独立方柱。按近照校正金字比例、门楣深色格栅、金属柱头与 73 号门牌。补敞廊台基、红铺装路缘和一侧小亭。沿街设施按不同时期影像近似。","H02 公寓暖廊":"锦绣与清泽两处收口按门楣、内侧防寒门和地砖重新建模。校正 B02 院侧竖幅与转角窗的间距。","H02 图书馆暖廊":"按校图实景在西配楼端增加两股短梯、中扶手、抬高门厅与扇窗。图书馆端分为两组双扇黄门。三角厅、露台和原三段外梯保持。","H04 天香暖廊":"复核 B06、B08 和天香三端落位，撤去被廊身封住的外窗与竖肋，门套和门槛按比例补配。没有足以定位内部换层的侧照。","H09 成和楼暖廊":"按施工航拍在四层窄楼的靠北两列留出接口，土木学院、成和楼两端增加封边、门扇和门槛。门后室内未展开。","H11 文体中心暖廊":"消除水资源楼幕墙和寒地楼窗构件对接廊面凸出。保留原支线、门厅和桥下道路。","二校区主楼":"从南门穿过阳光大厅，可经北门下台阶进入花园。回廊、柱脚和展陈位置按照片估算。","花园雕塑":"结合 2026 年 10 月校方视频和正面、俯拍图，旋转红色球体至五向结点朝向主楼，重做支脚、方座、斜面说明台和格栅灯。中心路径两端改为石材拼花，增补低绿篱、嵌边和环形秋花。花色与长势为季节性示意。","成和楼":"从原合并体量中拆出四层短翼，校准十二列窗、三根雨管、山墙窄窗和两处暖廊接点。","H03 公寓连厅":"根据初雪视频宽面玻璃厅，补地面至廊下的深色窗带与底层入口，保留跨接 B03、B04、B02 的原走廊路由。连厅吊顶、导视与灯具按同校区样式估计，低层内部未展开。","主楼东配楼通道":"把外部玻璃桁架改为实体短翼内的通道，保留原楼层与两个端点。校图显示短翼外观，内部细部按相邻暖廊估计。","H01 西配楼暖廊":"校图核对走向，补玻璃门扇与终点牌，清除与西配楼侧面重叠的窗与挑檐。","H12 东配楼暖廊":"对照施工区域图和 2026 年 11 月航拍保留短折角，补寒地实验室和东配楼的接廊门，错开窗洞及腰线。","网球场":"12 月 7 日与 10 日的视频可见球场围网、蓝沿白色挡板和成排座椅。冬季冰场位于网排球场与体育场之间。雪后模式增加临时围板、钢立柱、背撑及根部压雪，切换至无雪场景会收起。围板分段、开口和场边座位为推估。"},{"南苑餐厅":"按校图和 2025 年学生随拍补出红色六字店招、玻璃门、拱形门廊与侧坡道。台阶数量、后部屋面和门头标高据外观估计。为保留坡道与围挡之间的间隙，落位与旧底图相差约 7 米。","A17 公寓":"对照 2024 年 1 月东立面原片与校园全景，重排八列宿舍窗、左侧外机和底部两层深窗洞，补入侧门外梯、蓝色扶手和西院弧形玻璃门厅。中央连接段现在接在两翼之间。连接段宽度与背窗分格按图估算。","A17 公寓北翼":"从科学园 A 栋院口的全景、端面旧照和校图斜视图核对北翼。高处是窄楼梯间，端部较低的五开间楼翼向西折回。补入退进的楼梯窗和端部棚顶。北侧次门与设备位置为估计。","2A 栋":"两道浅色立柱夹着玻璃楼梯间，旁边是弧形低层门厅。长翼上部为条窗，下部有竖向分隔。外墙细节参考校图，背面、层高和空调分布为估算。","2B 栋":"按正立面和侧面调为四层，增加顶部开放格架、入口雨篷和成组窗列。","2C 栋":"参考斜挑檐和金属遮阳片，修正屋面坡度和深色长窗。","2D 栋":"按鸟瞰照片补三处深色屋顶采光罩、双塔式门框和台阶。","2F 栋":"按空中斜视补两组坡形采光罩、屋顶小房间和浅色框架。","2H 栋":"按校图全景保留国际会议中心与航天馆垂直相接的入口关系。调整接角墙和檐板，清理藏在航天馆外墙内的墙角与重复窗格。","A 栋":"参照近照改浅灰白外墙和深色玻璃底层，入口位置近似。","B 栋组团":"空拍可见院落组合、浅色平屋顶和连续窗列。D 栋按同幅照片的前排楼近似建模。","C 栋组团":"空拍可见院落组合、浅色平屋顶和连续窗列。D 栋按同幅照片的前排楼近似建模。","D 栋":"空拍可见院落组合、浅色平屋顶和连续窗列。D 栋按同幅照片的前排楼近似建模。","E 栋":"以公寓为参照，核对相邻研究组团高低和院落关系。","GC 栋":"校图标识为 GC 栋，按沿河航拍补转折翼的红瓦坡屋顶。","JQR 栋":"依据邻近南苑的俯拍修正低层建筑的屋面和蓝灰顶端部楼翼。","和兴路校门":"按校图和游客实拍重建石材门楣、中央题字、校训花台和红色翼墙。科创大厦临街上方有红色 HIT，对街先研院楼顶为 HIT IAT。对照医学与健康学院照片补入红墙前由地面伸至门楣的白色 HIT 字柱，间距和尺寸为估计值。字柱夜间亮度为示意。","科技创新大厦":"按设计资料核为地上 21 层、高 89.35 米。按校图和校内实景重做和兴路侧弧玻璃与离墙金属环、层间亮带、窗下细栏、屋顶开口和 HIT 红字。弧半径与分格尺寸为推估。","家属楼 D2":"校图确认名称为家属楼，去除旧误标。轮廓沿用地图，层数及外观待核。","家属楼 D3、D4":"校图确认名称为家属楼，去除旧误标。轮廓沿用地图，层数及外观待核。","A22 公寓":"电子地图可查到位置，图集缺少实拍，保留体量并取消缺乏依据的标准门头。","A23 公寓":"招租公告明确这栋楼有六层，一层有五间门市。按资料下调高度并建底商橱窗。立面缺少可定位的照片，门面布置、朝向和色彩推估。","A20 公寓":"按中建竣工资料和 2024–2026 的校内外影像改为 T 形，主楼 32 层、临和兴路一翼 19 层。短翼中部九对窗，端角用深色窗带。补出挑格栅、雨篷与天窗、架空通口、景墙校徽和体育馆牌。低屋面高度暂估。","A21 公寓建设区":"原 2G 栋地块。按近期现场反馈显示平地，可切换至气膜施工期和 2G 拆前。2E 仍保留。","航天馆":"沿正门的银灰百叶向右看，玻璃展柜里是白色火箭模型。展柜、分格与展品涂装参考游客近照，尺度按图估算。正门通往弧形序厅，可参观卫星和载人航天展区。","卧震苍穹广场":"长征一号横卧坡顶，前方题石刻有卧震苍穹。后排按现场补充和侧面照片表现为短截，长度、间距和支座为估绘。","科学园暖廊":"按 11 月 12 日发布的 A20 俯拍重做两段钢梯、中间平台和外露钢架。航天馆侧参考 12 月 2 日拍摄者发布的桁架、脚手架和蓝围挡。梁柱尺寸、梯级数量和跨河线位为推估。仅供虚拟观察，未确认实际开放。","基础科研楼":"按校图实拍和全景重排深色基座与十二列窗，做出九组折面蓝玻璃、下部弧形门厅、拉杆雨篷和 TIB 红字。保留工程推定的高架暖廊端点，立面窗框和包边避开廊面。","2E 栋":"生命科学楼。对照校方电子地图正门全景、旧航拍和 2026 年工地照片恢复后排楼体、三组玻璃门、五列蓝窗和两侧坡道。背立面、窗距与尺度为估算。","先进技术研究院":"和兴路 38 号 1 号楼，原市人力资源服务中心楼。按哈工大先研院实拍重建正面与入口。楼高、侧后立面和停车场细节为推估。","CG 栋":"位于 2E 后侧。校图、俯拍与早期院系资料可辨蓝色双坡屋顶。按旧影像估计轮廓，近期使用情况、门窗和层高待核。","快舟科普展区":"航天馆旁的独立展区。按校方地图和游客实拍还原平地铺装、四组灰色展墩和木条长椅。展品外形、树位和细部为近似。"}]
+const proof=[{"主楼":["916c","916d","99f","916e","916f","00","914f","50","913f","913d","31","01","9a2","9a1","9a0","52","54","02","99e","92","93","98","91c"],"机械楼":["914f","99","50","914d","9149","9148","9140","913f","913d","31","913a","01","9a1","06"],"电机楼":["02","914f","914e","40","50","99e","96d","56","9147","9146","9145","9103","9144","9143","9142","9141","913d","31","01","9a1","45"],"图书馆":["03","91","910b","910a","9109","964","9108","9107","9106","9105","9104","9103","983","9102","9101","9100","9ff","968","95","9fd","982","981","90","93","94","31","41","42"],"西大直街校门":["9168","917d","9a0","06","14","91c","10","12"],"校训石":["964","9105","9fe","9fd","9fc","40","92","14","04","07","41"],"神舟揽月广场":["33","9e7","9e6","42","10"],"跨教化街暖廊":["913e","9103","983","9102","01","97d","96f","96e","30","34","90","94","95","96","99","9b","9c","08"],"体育场暖廊":["03","23","96c","971","91"],"风雨操场":["9179","917a","9a","03","26","911d"],"一校区体育场":["97","05","03"],"博物馆":["97e","62","60","11"],"土木楼":["91c","31","61"],"南岗博物馆":["6a","6b","16","6c"],"中俄联合校园":["16","64","65","66","03","944","67","68","69","91c","10"],"体育馆":["03","9c5","9d","9f","9bf","9be","9bd","9bc","910","31"],"教学综合实验楼":["970","2a","25"],"A04 公寓建设区":["991","990","20","49"],"西区暖廊":["970","2a","9a6"],"建筑与设计馆":["9b9","949","30","9b6","98","31"],"明德楼":["9bb","9ba","57","9b9","949","94a","93","94","31","32"],"哈工大星":["06","42","43","10"],"校庆景观":["9183","9184","91c","06","10"],"材料楼":["40","96d","56","9145","9103","913e","983","10","34"],"材料学院至电机楼风雨连廊":["40","96d","56","9103","913e","10"],"格物楼":["03","949","30","9b8","9b7","96e","96f","93","98c","01","9a4"],"管理楼":["30","96f"],"理学楼":["9ba","30"],"学苑楼":["9ff","968","9c3","9c2","9c1","90","03","919","939","93a","93c"],"学子楼":["9c2","90","94","936","937","96e","96f","30","93","03"],"A01 公寓":["91","03","23","983","91d","910f","96c","26"],"A11 公寓":["91","26","9117","9115","9114","910e","92a","96c","23","92b"],"彩虹暖廊":["9a4","01","9a3","03","98c","93","30","96f","96e","97d","94","9c"],"正心楼":["9178","03","968","95","9c5","9c3","9c0","9d","9e","94","9a","31"],"A13 公寓":["9117","9116","910e","910d","92f","9a","92e"],"诚意楼":["9177","9176","911","912","9da","9e5","9e4","9e3","9e2","96b","9e0","9df","9dd","9db"],"新技术楼":["96b","913"],"机工厂楼":["914"],"行政办公楼":["915"],"动力楼":["970","2a","9a6","9a5","916"],"东力楼旧址":["9181","917e","9182","9a5","916"],"节能楼":["917e","916"],"逸夫楼旧址":["917f","9180","917e","00","56","914c","914b","914a","913d","913c","917"],"铸造实验室":["918"],"制造楼":["918"],"活动中心":["996","91a","93d","940"],"校部楼":["31","91b"],"A10 公寓":["03","9c4","971","929"],"专家院 2 号楼":["03","23","26"],"专家院 3 号楼":["03","23","26"],"A03 公寓":["33","03","9e7","9e6","9e5","9e4","9e3","9e1","9e0","9de","10","920","921"],"A02 公寓":["9e1","91e","91f"],"A05 公寓":["922","923"],"A06 公寓":["924"],"A07 公寓":["924","925"],"A08 公寓":["971","924","926","927"],"A09 公寓":["928"],"A12 公寓":["9114","910e","92c","92d"],"A15 公寓":["91","910c","930","932","931","996"],"A16 公寓":["911c","911b","9118","910c","930","932","933","996","96c"],"A18 公寓":["934"],"A19 公寓":["935"],"快递服务中心":["938","9172"],"学士楼":["9df","9dc","9c1","93b","93c"],"游泳馆":["93d","93e","93f","941"],"A24 公寓":["942","943","944","945"],"正心楼暖廊":["9178","95","9c5","9c4","971","98c","96f","30","34","968","9b"],"学苑楼暖廊":["03","968","95","9c3","9c2","9c1","971","96f","34","9b","30"],"风雨操场暖廊":["9179","917a","03","9a","96c","983","26","96b","971","9117","9116","9115","9114","9113","9112","9111","9110","91c","968","96a","911d"],"生活区暖廊":["91","9a","983","971","911b","911a","9119","9118","996","98b","96f","96c","30","34","968"],"图书馆暖廊":["9101","9100","9ff","968","95","9fb","98b","982","981","980","97f","97d","96f","96e","30","90"],"明德楼暖廊":["9bb","03","9ba","9b9","949","30","94a","96f","98c","96e","93"],"诚意楼暖廊":["33","9e3","9e2","96b","9e1","9e0","9df","9de","9dd","9dc","9db","971","96f","30"],"土木楼暖廊":["969","30"],"图书馆文化暖廊":["9109","95","982","981","980","97f"],"新民楼":["9108","9103","9ff","9f7","9f6"],"致知楼":["9ff","9fb","9fa","9f9","9f8"],"空间材料楼":["00","56","913c","913b"],"热加工楼":["00","56","913c","913b"],"第二足球场":["915a","9159"],"网信办 · 22 号楼":["9172","9170","9171"],"综合楼":["9172","9173"],"781 家属楼 · 美食长廊":["917b","917c"]},{"图书馆":["03","98a","9137","9132","912b","912a","9120","98e","965","70","17","32"],"二校区主楼":["9133","9129","9124","9123","9122","98a","989","988","987","986","984","70","72","32"],"二校区体育场":["03","9b5","9b4","9b3","32","94d","9b2","0a","70"],"B08 公寓":["9cd","94c","30","949","29"],"黄河路校门":["984","91c","71","72"],"花园雕塑":["98a","04","989","986","985","0a","32","70"],"土木科研楼":["03","94","949","94d","30"],"土木学院楼":["94a","9c6","977","03","949","94d","94e","30"],"交通学院":["30","949","94a","977","03","946","947","94b"],"环境学院":["94","949","94a","950","30"],"天香餐厅":["9d7","9d6","9d5","949","977","947","30","9d9","9138"],"B05 公寓":["9cc","948","30","974","972","949"],"B06 公寓":["9d1","9d0","9cf","30","948","949","94c","94d","9d8","9d9"],"文体中心":["915b","9a9","9a8","98f","9a7","30","977","976","949"],"水资源工程中心":["9139","94a","911f","949","94f"],"暖通楼":["949","94a","950"],"结构楼":["94a","9d4","9d3","9d2","30","949","94d"],"寒地实验楼":["915c","9158","03","912f","975","976","911f","911e","30","977","949"],"建筑设计楼":["949","30"],"东配楼":["915c","03","9133","9129","9126","9123","976","911e","30","949"],"西配楼":["03","9137","9135","9134","9129","9127","9124","9122","9120","30","949","974","973"],"理化楼":["9135","9134","9128","9124","9122","949","30"],"锦绣楼":["03","9136","9131","912e","912d","9121","972","949","30","9138"],"清泽楼":["03","9136","9130","912c","9125","9121","972","949","30","9138"],"B02 公寓":["03","9c9","30","973","949","94d","9d8"],"B03 公寓":["03","9ca","30","948","973","949","94d","9d8"],"B04 公寓":["03","9cb","30","948","973","949","94a","94d","9d8"],"B07 公寓":["9d1","9ce","94c","30","948","949","9d9"],"青年公寓":["94a","30"],"环境工程楼":["30","94a","977","94d"],"实验楼":["94a"],"校医院":["94c","30"],"计算机学院楼":["30"],"B01 公寓":["9c8","9c7","30","9d8"],"H02 公寓暖廊":["03","9136","9131","9121","9d1","9cc","948","30","972","98d","949","974","973"],"H02 图书馆暖廊":["03","98a","9137","9120","98e","972","98d","96","30","949","974","973"],"H04 天香暖廊":["9d7","9d5","9d0","9cd","94c","30","972","98d","96","949","977","973","9d9"],"H11 文体中心暖廊":["915c","9158","9139","94a","911f","98f","30","949","977","976"],"H09 成和楼暖廊":["94a","9d4","9d2","30","9c6","96","949","977"],"H03 公寓连厅":["03","30"],"成和楼":["94a","9d4","9d2","30"],"H12 东配楼暖廊":["915c","03","975","976","911e"],"H01 西配楼暖廊":["9135","9134","9127","9122"],"主楼东配楼通道":["9133","9123"],"网球场":["915c","915b","975","9159","9158"]},{"A20 公寓":["915d","21","22","9f5","9f4","24","9f3","27","9f2","30","979","97b","97c","967"],"A21 公寓建设区":["22","21","9161","993","992"],"南苑餐厅":["22","9f4","9ec","951","9eb","958","30"],"中心公园":["24","30"],"航天馆":["9ad","915d","979","97b","9e8","9af","9ab","9ae","9b1","9b0","15","9ac","9aa","91c","22","966","18","32","14"],"HIT 长廊":["99d","35","30"],"科技创新大厦":["80","32","9f0","9ef","9ee","962","9ed","30","97c","97b","963"],"马家沟河":["84","85","86","87","97a","979","24","30","88","89","8a","8b","8c","8d","8e","8f","810","811"],"基础科研楼":["80","32","9f1","9ef","9ee","30","979","97b"],"智谷大厦":["81"],"卧震苍穹广场":["9175","9168","9169","9b1","42","10","30"],"2H 栋":["979","97b","9e8","9b1","9b0","9ae","9ac","9aa","97c","959","18","30"],"和兴路校门":["83","82","9164","9165","9167","962","9ed","30","9e9","91c","963"],"A17 公寓":["84","85","86","87","952","9157","9156","9155","9154","9153","95e","9152","9151","9150","99d","88","89","8a","8b","8c","8d","8e","8f","810","811"],"A17 公寓北翼":["952","9157","9156","9153","95e","9152","9150"],"2A 栋":["953","9174","99d"],"2B 栋":["954"],"2C 栋":["99a","955"],"2D 栋":["956"],"2F 栋":["957"],"A 栋":["999","95a"],"B 栋组团":["999","95b","95c"],"C 栋组团":["998","95b","95d","95e"],"D 栋":["997","95b","95e"],"E 栋":["997","95e","95f"],"GC 栋":["960","30"],"JQR 栋":["961"],"家属楼 D2":["30"],"家属楼 D3、D4":["30"],"A22 公寓":["994","30"],"A23 公寓":["995","994","30"],"科学园暖廊":["9185","915d","9f2","979","97b","99c","99b","97c","97a","978"],"电力部":["99d"],"2E 栋":["915e","915f","9160","22","9161"],"CG 栋":["9161","9166","30"],"先进技术研究院":["9162","9163","30"],"快舟科普展区":["916a","916b","9168","9169"]}]
+const changed=[{"A01 公寓":"依照 2026 年 12 月发布的地面走拍和校图，重排两翼的深色窗带、机井、成组竖窗与橙色门廊。楼顶设备、细部材料和各层标高为近似值。","A02 公寓":"黄色与白色横向分带、六层围合式内院、较密的顶层窗间柱和低平屋面。","A03 公寓":"依照校图全景、游客近照和 2026 年 11 月发布的雪后航拍，重排高翼端墙和窗列，补入冲孔铝屏、内收门厅和西翼转折窗带。广场一侧改为绘有圆画的斜墙、外梯和围栏。楼层与端墙尺寸为图像估计。","A05 公寓":"联发街一侧可见底层深色石基、拱廊和柱头。","A06 公寓":"暖廊平面示意标明与 A07、A08 的关系。未获得改造后的可辨立面，采用同组近似。","A07 公寓":"楼角近照可辨外墙、门前多级台阶和挑檐。校图标明六层。近照可能早于改造。","A08 公寓":"保留通行图中的分叉接口，修整端部立面竖条与外机，避开廊顶和门洞。连接处细部无正视图，以通行净空为限。","A09 公寓":"校图注明六层，配图为远景。低视角的门窗和入口为估算。","A10 公寓":"按校图 X2 号廊端实景补出两组独立门套和窄窗白门，门上有蓝色指示牌。门套尺寸与相对间距据图估算。","A11 公寓":"复核 2026 年 12 月发布的地面走拍，打开地面穿楼通道。复原内院红色梯间、落地玻璃门厅和三处暖廊接点。通道净宽按影像估计。","A12 公寓":"按校图和院落全景区分 A12 与 A11。A12 街侧留有两个并列通道，院侧为红框高窗门厅和突出梯间，短翼连接 N4。","A13 公寓":"按校图重排 16 层窗列、红色端翼及两层玻璃门厅。金色楼名从正面照片描摹，主入口上方接入 N3 的上行台阶。","A15 公寓":"按地上 13 层重排 U 形体量的窗带、橙色墙肋、内收阳台和灰色门斗，调整 N2 接口。","A16 公寓":"按 13 层和学生走拍补出凹阳台、入口台阶、侧开门与三道竖窗。靠游泳馆一侧的完整围合高度证据有限。","A18 公寓":"褐色外墙、水平分层线、外挂机和暗色入口挑檐。未确认改造后色彩。","A19 公寓":"相册旧照为西苑宾馆时期，沿用弧形转角与白色外墙，未照搬旧招牌。","学子楼":"入口地面照有宽台阶、浅褐挑檐、金属玻璃框和餐厅标识。","快递服务中心":"乐收快递服务中心在综合楼对面。沿街取件厅、玻璃门、灰色楼体和门前铺地按校图全景近似复原。","专家院 2 号楼":"依据风雨操场航拍重做黄色外墙、红白封闭阳台和浅灰坡屋面。","专家院 3 号楼":"依据暖廊航拍重做浅色坡屋面及连续封闭阳台。","学苑楼":"仅整理连接 4-6 号暖廊的西面一处窗框、端板与金属压条。保留东面入口和其它暖廊。","学士楼":"依照外观旧照和 2025 年维修图，降低体量，加入蓝色弧面玻璃、斜面构件、沿街雨篷、偏置天井和屋面机房。门向及后侧开窗为推定。照片中的字太小，门楣保留近似字体。","活动中心":"依据 11 月 21 日围挡示意图，门前至 A16、A15 一带的三个院落增设临时围挡。围挡尺寸与着色按一般构造推定。上层 N1 暖廊单独处理，未核实当天通行状态。建筑保持改造前形态。围挡渲染改为不透明压型板，避免出现透窗和室内灯光。","游泳馆":"据校方斜前方照片、室内拱顶和大众点评访客随拍，修正短边入口、三列窗墙、蓝色竖字、金色横字、弧形金属檐口及停车场。后段墙面与曲率为估计。照校方图集的停车场实拍分开提取入口金字和侧墙蓝字。部分字有透视压缩、阴影或灯杆遮挡，端部及相连处近似。","A24 公寓":"新增中俄联合校园 B 区综合服务楼及联发街一侧的街坊。按 2026 年交付照片和视频重建黄砖高低翼、拱窗山花、凸窗栏、屋顶老虎窗、露台、内院红铺地与成排采光顶。建筑落位、未入镜立面和沿街低楼按规划图及旧底图估算，仅开放室外漫游。","正心楼":"北侧补出成对窗列和门厅，X2 暖廊到 A10 一端分向 A08。背面遮挡处和高度按实景估算。","体育馆":"按航拍及校图重建高低折顶、三角高窗、绿色分格山墙、侧墙箱体、停车区两侧楼梯与低平台花池。楼梯可上行。2026 年维修公告未确认外墙整体更换，背侧台阶和平台尺寸按照片估计。","校部楼":"校史照片中的米黄立面、白色壁柱、椭圆老虎窗和外挑露台。背立面和院落中的具体位置仍需复核。","诚意楼":"繁荣街一侧中央为外挂玻璃电梯，左侧井道、右侧台阶和候梯厅，两侧各三列窗。按学校施工图及街拍估算，井道高度、顶部与爬山虎覆盖为近似。","新技术楼":"转角有弧面窗，浅褐色中段穿插青绿色水平窗带。窗带的开间和背面根据楼体估计。","动力楼":"按校图与航拍区分端翼、主体两段坡屋面。复华街一端向复华二道街凸出，窗格和外墙色参考旧照。","逸夫楼旧址":"主楼北侧。11 月 29 日和 12 月 2 日的现场照片可见拆除中的主体与绿色围挡。按拆除后的工地示意，残余结构、土方与围挡线为估计。","机工厂楼":"主门按校园地图近照重画。中央红色对开木门，两侧为高窗，上方两层均有三联拱窗。","铸造实验室":"据校园地图同区域的俯拍照片将长车间拆分，内院与天窗长度按屋面比例推定。","行政办公楼":"临路下层为木色格栅，上方深灰腰带。上部为浅粉墙面，顶层有砖橙色带窗。","教学综合实验楼":"按学校两张位置图重新定位临街面，区分主楼和低翼，重做退台、设备间、窗格及路边绿化。立面细节依据有限。","彩虹暖廊":"4-4 号暖廊跨法院街，接格物楼与学子楼二层。按 11 月航拍修正两端各两小窗、中间四大窗和凹槽顶。彩幅仅置于可见的一侧，颜色取自秋季镜头，文字据远景推读。学生画展、层高与照明为模拟。","东力楼旧址":"11 月 21 日现场视频可见拆除作业。这里按施工区域示意，与北侧仍有暖廊接入的动力楼分开。","节能楼":"参照同组楼群的俯拍改为五排窗和浅色外墙，具体楼层有待复核。","西大直街校门":"校名石位于圆角平台上。两侧是门岗和分流车道，进入右侧可沿折弯路和斜停车带前往明德楼。平台标高、雨棚和车位数按图估算。","主楼":"按校方高位照片和 2026 年秋冬视频重建。门廊两侧的车行坡道接到柱下，七级浅色石阶前是灰色沥青，弧形花带外依次是横向车道和停车区。灯笼和活动矮栏随晴日、夕照场景显示。台阶和车位尺寸由影像估算。","校训石":"校图尺寸与照片共同定位。八字按影像量取轮廓并内刻，重新模拟五彩玉石纹理，背面补四行文字、左列与落款。纪年牌采用 2026 年 6 月 7 日校庆实拍的静态读数。","图书馆":"依据 2026 年 11 月航拍和 12 月馆前视频，重建门前小弧阶、下沉广场与向东延伸的宽弧阶。级数和标高由影像推估。重做铜字匾、直檐、斜墙转角、双门风斗、教化街折面与两块菱形玻璃天窗。通过南门两道玻璃门和闸机可进入一层中庭。","土木楼":"正门上方校名按学校标准字形制作，字距、厚度依据近照估算。","南岗博物馆":"联发街 1 号。墨绿色木门、金字横匾、方塔和窗廊按游记估绘，馆舍轮廓参考街区底图。","中俄联合校园":"A 区按实拍补入红顶塔楼、绿色窗廊、三语石牌和院落。B 区见 A24 公寓。C 区师生活动中心按规划意向估绘，位置、尺寸和背面均为推估。","校庆景观":"106 周年纪念雕塑。按 9 月正面、12 月雪景和 8 月斜侧影像，校正双环、塔形数字、红白肋板与铭牌比例。背部构造和尺寸为推估。","跨教化街暖廊":"仅调整材料楼一端的收边起点，使梁端和玻璃压条贴合侧墙。保留跨街段拱梁、标识、室内走线及思民楼一端。","材料学院至电机楼风雨连廊":"按校方导视图确认材料学院楼三层和电机楼二层两处入口。依 6 月 7 日校园斜俯照片，将较高一端放在电机楼侧。按五对窗洞的位置调整日照、扶手、墙板和踏步，清除转折处穿插。内部、坡高、台阶数量及灯具为估计。","西区暖廊":"依照 2026 年 9 月施工图和 11 月通行图重新定位复华二道街短跨，更新两端收口、门牌和沿全段的格栅吊顶。内装、桁架与标高仍为推定。","明德楼暖廊":"4-3 号从建筑与设计馆到格物楼斜角再折向明德楼，4-2 号经管理楼转入明德楼低翼，4-1 号以斜折玻璃接理学楼。按照片重排可透视分格、白色斜撑、嵌灯、包板双柱和落水管。4-2 的做法、标高及不可见内装修推估。","图书馆暖廊":"按 4-6 号暖廊照片重做双柱、嵌灯、四分高窗、白斜撑、下缘竖片与暖气。四处接楼分别处理，保留原通过高度和室内展架。","学苑楼暖廊":"6 号在学苑楼端改为双侧可上下的楼梯，以中央扶手分隔。7-1 号按近照补出圆柱、扶手、条形顶和紫绿包杆，7-2 号加窄框玻璃门、门垫与盆栽。踏步数、装饰长度和局部方向据画面推估。","诚意楼暖廊":"按校图实景区分 1、2、4 号。1 号用木地板和蓝白挂旗，2 号接入 A03 金属屏，4 号在诚意楼端有九道黄黑梯缘和中扶手。新技术楼支段绕到楼后，外装与内饰为估计。","生活区暖廊":"按照校图全景与实拍复原 N1 活动中心端八级台阶、中央扶手和 A16 端双门。N2 公寓支廊补入分岔路牌、窗台散热片、落地盆栽及玻璃幕墙的开启扇。踏步高度系估计。","正心楼暖廊":"从正心楼北侧接向 A10，在靠 A10 的一端可转入 A08 支廊。","风雨操场暖廊":"N5 和 X7 端部按两处弧形落点调整，通至地面。去地下场馆请走北门。","体育场暖廊":"复核 2025 年 A11 至体育场五期线路图和 2026 年航拍，重排暖廊转折与桥墩，补出两个玻璃楼梯厅。内部折返方向与梯级数为推定。","土木楼暖廊":"校方 2025 年 3 月封闭施工图标出土木楼和餐厅之间的低连廊。依据校图补上沿街一侧的连接体和餐厅端墙，立面、进深和现况为估计。","材料楼":"按街角旧景和近照校准圆弧窗面、窗边压条、端窗和桥位。旧院内整块体量拆为深色低翼和后部窄段，避免再伸入热加工楼和空间材料楼。","图书馆文化暖廊":"保持展墙、琴台、指引牌和原走线。切开思民楼北侧对应门口，移除门框上方误入展廊的墙面，保持内外地面连续。","A04 公寓建设区":"地上连廊 12 月 10 日定标结果公示。招标资料未给出可辨认的准确线位，暂不连接到其他暖廊。","格物楼":"对照 2026 年 11 月发布的航拍，将靠两条暖廊的一端拆出五开间的棕色两层低翼和斜角小屋面，高层留深色玻璃带与双檐。补出楼前弧形低顶和窄棚，玻璃颜色、用途和尺寸未实测。","明德楼":"依 4-3 号实景补出靠廊端楼的单列窗和四条狭缝，重排低翼双层窗、横向百叶和外机架。暖廊尽头的斜角墙、窗数以及设备围网位置为估计。","建筑与设计馆":"靠暖廊端墙由均匀窗格改为灰白分格石材、两侧成组竖窗和中间三处栏杆阳台。廊端以下被遮挡部分按同楼窗型补齐。","理学楼":"按校园地图和四期外景中的弧形端面补出楼梯间竖柱、分格窗和暖廊短收口。照片未注分段，弧面细部、折转方向和尺度均为比对推估。","管理楼":"4-2 号在近转角处接入，按校园地图标注管理楼 2.5 层，保留既有行走标高。尚无可逐扇核对该段玻璃和室内高差的独立实拍。","神舟揽月广场":"按游客近照把独立圆筒改为 A03 斜墙上的画面。另据冬季实拍在广场东缘补层纹景石和凹刻四字，前三字按实拍测轮廓，月字受透视遮挡手工补描。景石位置和尺寸为估算。","致知楼":"依据校园实景重做入口转角、蓝色弧窗、外梯、坡道、台阶、方砖墙面及成对窗列。另一侧连接暖廊，背面与台阶尺度按图估算。","新民楼":"改为南高北低的楼身。高段按校方 12 层记录与实拍校准，补白窗、外机格栅和门厅。与相邻公寓的接口位置及未拍全的低段为推估。","电机楼":"按近照重做红石楼名、二号楼铭牌、六角窗、三樘木门和拱顶扇形花格。把门前平台、宽梯与两条弧形车道连起来，补石墙、花带、六瓣灯头和山墙爬藤。侧翼分四组三联拱窗，接桥处留出净面。","机械楼":"按三号楼全景与返校合影还原门侧蓝牌、金色楼名、六角深窗、扇形卷花、两级低台和入口上方小石栏。重做朝向内院的密窗组、横翼、坡面小窗及林间小路。","热加工楼":"按院内斜俯照片区分低跨、高段、三层横向条窗、楼梯玻璃和较高的小屋面。保留低跨高窗、分跨墩和卷门。与白色邻楼的楼内分区没有实测资料。","空间材料楼":"以邻楼和复华街侧照片为参照，重画白色面砖、绿窗竖格、下部挑带、院子一侧分层方窗与青蓝玻璃交接。校图两张照片都含相邻建筑，功能归属和背面窗数按相对位置推估。","第二足球场":"校图和体育部均有冬季浇冰记载。在雪景中把草坪切换为刻有冰刀痕的冰面。补球门立柱碰撞。雪边、冰面位置和结冰状态为模拟。","网信办 · 22 号楼":"繁荣街 155 号，22 号楼。两层高窗、入口雨棚和蓝色楼牌面向街道，补入旁侧院落与停车区。院墙和车位尺寸为估计值。","综合楼":"按繁荣街全景补出高门廊、台阶和两侧铺地。门额依据旧照，近况待核。","781 家属楼 · 美食长廊":"神舟揽月广场旁的沿街商铺。校图标注麦当劳和尚饮小食集，其他柜台顺序、面宽及门头按近景估算。","风雨操场":"北门玻璃厅向下两段楼梯通往地下大厅。右侧和左侧通道连接球馆、冰上运动馆和训练区。室内布局、层高及通道按实拍估算。"},{"土木学院楼":"按门前全景与施工照片重做白砖凹窗、两端外框、局部双肋、深灰门厅和停车黄线。H09 接口旁取消窗列并保留外框。门楣上的六个金字分别从正门全景测取笔画，细线转角与金属侧厚为近似。","土木科研楼":"原高层方盒改为较低的浅色楼体，增设中部圆穹顶、檐下小窗与深色坡顶，按远景估算尺度。","交通学院":"按施工图将交通科研楼塔楼与交通学院东侧翼楼间改为 H08 短廊，H07 从塔楼西侧接土木学院。两侧洞口和高度采用影像估计。","水资源工程中心":"据 2026 年 11 月 14 日研学合影，重新排出两列错落的银色题字，补水精灵雕塑和同心环形铺地。窗轴、金属百叶和 H11 暖廊收口另核 2024 年航拍。雕塑下部、铺地尺度与笔画为近似。","文体中心":"依据校图原片与 2024 年暖廊夜间航拍重做西门。五根圆柱托起四道采光槽，北翼有转角带窗和三排窄窗，南侧是悬吊玻璃雨篷与黄褐色小窗墙。主台阶、坡道及侧门平台可步行，H11 接在柱廊北侧。背面、门厅内部和尺寸为估算。","寒地实验楼":"校正网球场方向左右关系、横长窗和镂空墙。文体中心对面复原英文门额、砖墙深门洞、花池与台阶缓坡，分别给 H11、H12 留出连接面。补花池中的深色土层、压顶和成团细枝，枝叶密度为模拟。","暖通楼":"按暖廊施工照中低层横翼复原浅灰窗墙。","环境学院":"院方宣传照片可见浅色折形楼翼、深色竖向窗和中间低入口。","环境工程楼":"参考校图和施工照片，保留靠近体育场的蓝色坡顶。该处在施工图上标作污泥国家工程实验室，分别与成和楼和暖通楼一侧相连。","实验楼":"按现场照保留窄长体量、竖向窄窗与深灰屋面。","结构楼":"复原高低不同的两道实验长厅、端部高厅、低门厅和三跨柱廊，参考全景及校图相册补上阶墙和上层窗带。门头据较新的相册照片配置，笔画参照学院正门，未能确认两块匾的笔法一致。","西配楼":"补开敞转角盘梯、独柱、分组采光窗及屋面天窗。成品窗避开 H01 和 H02，盘梯为外观构件。","东配楼":"复原四层长翼、折角两层讲堂、半圆窗、拱形采光带、院侧弧形檐口和短翼入口。H12 端口避开横窗。","理化楼":"复原四层、水平线脚与退入门厅，贴接主楼部位裁止相互埋入的檐板。薄金属门篷落在 H01 净空外。","建筑设计楼":"按校园图拆出两处天井和中央玻璃采光带。高度沿用公开底图，入口细节示意。","B07 公寓":"还原学义路侧突出门斗、窄坡和台阶、三组开间、转角封窗及带圆饰的山花。","B06 公寓":"依校方地点卡改为地上七层，主门移至庭院底部，补低门斗、山花、转角阳台和修剪篱带。保留 H02、H04 两端接楼。正门前按照 2023 年 8 月图集布置中部红花、侧面橙花及庭院树木，季节性绿化为示意。","B05 公寓":"改成面向院内的低门厅、绿色玻璃楼梯间和两翼短门，保留两处接廊。竣工后的立面材料待核。","B04 公寓":"复核 2026 年 11 月航拍，改为北侧凸厅、叠层阳台和端部蓝色楼梯带，补花坛、台阶和二层弧形窗楣。","B03 公寓":"补弧形砖红窗眉、局部双层出挑、外机护笼与院内转折玻璃楼梯间。","B02 公寓":"按体育场一侧俯拍与校图相册复原双翼错位的连续转角窗和门上开间。","B01 公寓":"按校图对齐红顶楼的位置，将高层横楼与南侧低翼分开，复原红白墙带、山墙圆饰、侧门和停车前场。","青年公寓":"校方 2024 年资料确认青年公寓地上七层，门窗位置为推估。","B08 公寓":"校准十层与八层立面错位，补海河路深色窗带、浅框棕肋、入口分列扶手和挑檐下灯具，接 H04 处留空。","天香餐厅":"改成两层高窗、方砖与灰石墙脚，重画三对门扇、金属挑檐、成组灯笼、全景可见的红色题字、石阶、侧门和沿街树列。后侧机房为推估。上方四个红字按全景中可见的笔画与浅色包边单独放样，缺口、边缘及厚度为推估。","锦绣楼":"按 2017 年题字与近照、校图全景和 2026 年初雪航拍整理两层红厅、山墙轮廓、成对窗格、石球与后场低翼。上层窗止于 H02 端口。","清泽楼":"以实景还原六段起伏的檐口、分色墙面、侧开风挡和窄坡，补橙色低翼。与 H02 相接处收齐低檐，招牌字形近似。门头的“清泽”据全景近似描摹，“餐厅”借用锦绣门头的笔形。单株疏枝依校图还原。","校医院":"依据 2023 年视频保留浅蓝屋面，与天香共用接触面，去除交界一侧穿墙的窗套、檐带和雨管。","计算机学院楼":"平面和红色屋面参照校园图，窗列为示意。","二校区体育场":"按 2026 年 11 月航拍、2025 年雪地杯合影和建筑学院竣工图重做中央四折和两翼各七峰的顶篷、三角玻璃、蓝座支托、红座和场边外梯。八部外梯可接入前排通道和席间台阶。补齐弧形露天座、球门、蓝跑道、投掷区与篮球场。几何和座席分布按照片估算，未复原席下训练空间或临时雪道。","图书馆":"按两侧实景及 2026 年航拍复原四座分段银顶、玻璃采光带、双翼弧檐、方窗组、花园侧柱廊和五级台阶。南门通往一层大厅与数字阅读区。","黄河路校门":"弧墙外角改为石材悬挑、后退的高窗和独立方柱。按近照校正金字比例、门楣深色格栅、金属柱头与 73 号门牌。补敞廊台基、红铺装路缘和一侧小亭。沿街设施按不同时期影像近似。","H02 公寓暖廊":"锦绣与清泽两处收口按门楣、内侧防寒门和地砖重新建模。校正 B02 院侧竖幅与转角窗的间距。","H02 图书馆暖廊":"按校图实景在西配楼端增加两股短梯、中扶手、抬高门厅与扇窗。图书馆端分为两组双扇黄门。三角厅、露台和原三段外梯保持。","H04 天香暖廊":"复核 B06、B08 和天香三端落位，撤去被廊身封住的外窗与竖肋，门套和门槛按比例补配。没有足以定位内部换层的侧照。","H09 成和楼暖廊":"按施工航拍在四层窄楼的靠北两列留出接口，土木学院、成和楼两端增加封边、门扇和门槛。门后室内未展开。","H11 文体中心暖廊":"消除水资源楼幕墙和寒地楼窗构件对接廊面凸出。保留原支线、门厅和桥下道路。","二校区主楼":"从南门穿过阳光大厅，可经北门下台阶进入花园。回廊、柱脚和展陈位置按照片估算。","花园雕塑":"结合 2026 年 10 月校方视频和正面、俯拍图，旋转红色球体至五向结点朝向主楼，重做支脚、方座、斜面说明台和格栅灯。中心路径两端改为石材拼花，增补低绿篱、嵌边和环形秋花。花色与长势为季节性示意。","成和楼":"从原合并体量中拆出四层短翼，校准十二列窗、三根雨管、山墙窄窗和两处暖廊接点。","H03 公寓连厅":"根据初雪视频宽面玻璃厅，补地面至廊下的深色窗带与底层入口，保留跨接 B03、B04、B02 的原走廊路由。连厅吊顶、导视与灯具按同校区样式估计，低层内部未展开。","主楼东配楼通道":"把外部玻璃桁架改为实体短翼内的通道，保留原楼层与两个端点。校图显示短翼外观，内部细部按相邻暖廊估计。","H01 西配楼暖廊":"校图核对走向，补玻璃门扇与终点牌，清除与西配楼侧面重叠的窗与挑檐。","H12 东配楼暖廊":"对照施工区域图和 2026 年 11 月航拍保留短折角，补寒地实验室和东配楼的接廊门，错开窗洞及腰线。","网球场":"12 月 7 日与 10 日的视频可见球场围网、蓝沿白色挡板和成排座椅。冬季冰场位于网排球场与体育场之间。雪后模式增加临时围板、钢立柱、背撑及根部压雪，切换至无雪场景会收起。围板分段、开口和场边座位为推估。"},{"南苑餐厅":"按校图和 2025 年学生随拍补出红色六字店招、玻璃门、拱形门廊与侧坡道。台阶数量、后部屋面和门头标高据外观估计。为保留坡道与围挡之间的间隙，落位与旧底图相差约 7 米。","A17 公寓":"对照 2024 年 1 月东立面原片与校园全景，重排八列宿舍窗、左侧外机和底部两层深窗洞，补入侧门外梯、蓝色扶手和西院弧形玻璃门厅。中央连接段现在接在两翼之间。连接段宽度与背窗分格按图估算。","A17 公寓北翼":"从科学园 A 栋院口的全景、端面旧照和校图斜视图核对北翼。高处是窄楼梯间，端部较低的五开间楼翼向西折回。补入退进的楼梯窗和端部棚顶。北侧次门与设备位置为估计。","2A 栋":"两道浅色立柱夹着玻璃楼梯间，旁边是弧形低层门厅。长翼上部为条窗，下部有竖向分隔。外墙细节参考校图，背面、层高和空调分布为估算。","2B 栋":"按正立面和侧面调为四层，增加顶部开放格架、入口雨篷和成组窗列。","2C 栋":"参考斜挑檐和金属遮阳片，修正屋面坡度和深色长窗。","2D 栋":"按鸟瞰照片补三处深色屋顶采光罩、双塔式门框和台阶。","2F 栋":"按空中斜视补两组坡形采光罩、屋顶小房间和浅色框架。","2H 栋":"按校图全景保留国际会议中心与航天馆垂直相接的入口关系。调整接角墙和檐板，清理藏在航天馆外墙内的墙角与重复窗格。","A 栋":"参照近照改浅灰白外墙和深色玻璃底层，入口位置近似。","B 栋组团":"空拍可见院落组合、浅色平屋顶和连续窗列。D 栋按同幅照片的前排楼近似建模。","C 栋组团":"空拍可见院落组合、浅色平屋顶和连续窗列。D 栋按同幅照片的前排楼近似建模。","D 栋":"空拍可见院落组合、浅色平屋顶和连续窗列。D 栋按同幅照片的前排楼近似建模。","E 栋":"以公寓为参照，核对相邻研究组团高低和院落关系。","GC 栋":"校图标识为 GC 栋，按沿河航拍补转折翼的红瓦坡屋顶。","JQR 栋":"依据邻近南苑的俯拍修正低层建筑的屋面和蓝灰顶端部楼翼。","和兴路校门":"按校图和游客实拍重建石材门楣、中央题字、校训花台和红色翼墙。科创大厦临街上方有红色 HIT，对街先研院楼顶为 HIT IAT。对照医学与健康学院照片补入红墙前由地面伸至门楣的白色 HIT 字柱，间距和尺寸为估计值。字柱夜间亮度为示意。","科技创新大厦":"按设计资料核为地上 21 层、高 89.35 米。按校图和校内实景重做和兴路侧弧玻璃与离墙金属环、层间亮带、窗下细栏、屋顶开口和 HIT 红字。弧半径与分格尺寸为推估。","家属楼 D2":"校图确认名称为家属楼，去除旧误标。轮廓沿用地图，层数及外观待核。","家属楼 D3、D4":"校图确认名称为家属楼，去除旧误标。轮廓沿用地图，层数及外观待核。","A22 公寓":"电子地图可查到位置，图集缺少实拍，保留体量并取消缺乏依据的标准门头。","A23 公寓":"招租公告明确这栋楼有六层，一层有五间门市。按资料下调高度并建底商橱窗。立面缺少可定位的照片，门面布置、朝向和色彩推估。","A20 公寓":"按中建竣工资料和 2024–2026 的校内外影像改为 T 形，主楼 32 层、临和兴路一翼 19 层。短翼中部九对窗，端角用深色窗带。补出挑格栅、雨篷与天窗、架空通口、景墙校徽和体育馆牌。低屋面高度暂估。","A21 公寓建设区":"原 2G 栋地块。按近期现场反馈显示平地，可切换至气膜施工期和 2G 拆前。2E 仍保留。","航天馆":"沿正门的银灰百叶向右看，玻璃展柜里是白色火箭模型。展柜、分格与展品涂装参考游客近照，尺度按图估算。正门通往弧形序厅，可参观卫星和载人航天展区。","卧震苍穹广场":"长征一号横卧坡顶，前方题石刻有卧震苍穹。后排按现场补充和侧面照片表现为短截，长度、间距和支座为估绘。","科学园暖廊":"按 11 月 12 日发布的 A20 俯拍重做两段钢梯、中间平台和外露钢架。航天馆侧参考 12 月 2 日拍摄者发布的桁架、脚手架和蓝围挡。梁柱尺寸、梯级数量和跨河线位为推估。仅供虚拟观察，未确认实际开放。","基础科研楼":"按校图实拍和全景重排深色基座与十二列窗，做出九组折面蓝玻璃、下部弧形门厅、拉杆雨篷和 TIB 红字。保留工程推定的高架暖廊端点，立面窗框和包边避开廊面。","2E 栋":"生命科学楼。对照校方电子地图正门全景、旧航拍和 2026 年工地照片恢复后排楼体、三组玻璃门、五列蓝窗和两侧坡道。背立面、窗距与尺度为估算。","先进技术研究院":"和兴路 38 号 1 号楼，原市人力资源服务中心楼。按哈工大先研院实拍重建正面与入口。楼高、侧后立面和停车场细节为推估。","CG 栋":"位于 2E 后侧。校图、俯拍与早期院系资料可辨蓝色双坡屋顶。按旧影像估计轮廓，近期使用情况、门窗和层高待核。","快舟科普展区":"航天馆旁的独立展区。按校方地图和游客实拍还原平地铺装、四组灰色展墩和木条长椅。展品外形、树位和细部为近似。"}]
+let referenceTask
+function loadReferences(element,render){
+ const status=document.createElement('span')
+ status.textContent='正在载入影像索引…'
+ element.replaceChildren(status)
+ referenceTask??=parent.bundle28.raw('references').then(data=>{
+  REFS.push(...JSON.parse(data))
+ }).catch(error=>{referenceTask=null;throw error})
+ // Ignore a late response if the panel now shows a different landmark.
+ referenceTask.then(()=>{
+  if(status.parentNode===element)render()
+ },()=>{
+  if(status.parentNode!==element)return
+  const retry=document.createElement('button')
+  retry.textContent='资料载入失败，点此重试'
+  retry.onclick=()=>loadReferences(element,render)
+  element.replaceChildren(retry)
+ })
+}
 function citePlace(n){
+ if(!REFS.length)return loadReferences($('proof'),()=>{if(selection?.[0]===n)citePlace(n)})
  let list=proof[active][n],cat=n==='校庆景观'?'2026 年 12 月实景比对':n==='A21 公寓建设区'?'现状与历史影像':n.includes('建设区')?'在建范围估计':n==='西区暖廊'?'11 月 28 日开放 · 楼层推估':list?'有地标参考资料':'轮廓与外观估算'
  if(changed[active][n]&&!/建设|暖廊/.test(n))cat='本轮修订 · '+(list||[]).length+' 条资料'
  const area=$('proof');area.replaceChildren()
@@ -8982,6 +9082,7 @@ function corridor34(){
 }
 let lastShadow47=0
 function frame(now){
+ cadence.observe(now,!perf28.moving&&!dirty&&!force&&!shooting&&splats.progress===1&&!document.hidden)
  if(shooting){started=now;requestAnimationFrame(frame);return}
  if(active>=0||regional){
   if(move){
@@ -9038,6 +9139,9 @@ function frame(now){
   else if(!perf28.moving&&splats.progress<1){
    const cloud=splats.redraw()
    if(cloud)film(null,cloud)
+  }else if(!perf28.moving&&pendingCube34&&!document.hidden){
+   captureProbe();streetMode()
+   if(!pendingCube34)dirty=true
   }else if(!perf28.moving)still23(now)
  }
  started=now;requestAnimationFrame(frame)
@@ -9288,7 +9392,9 @@ function drawSite(input){
  regional.render(state,(!mob&&!level)||perf28.stat().setting==='full',perf28.w,perf28.h,splats,perf28.moving)
  perf28.finish(renderer.info.render.triangles)
  updateAltitude29()
- regional.plan(inset,expanded,mapPointer)
+ if(!perf28.moving||expanded||performance.now()-miniTime28>70){
+  regional.plan(inset,expanded,mapPointer);miniTime28=performance.now()
+ }
  $('needle').setAttribute('transform','rotate('+(regional.north+state[4])+' 28 28)')
  const occupied=[],v=new V(),cam=regional.camera
  const joystick=mob&&labels&&!tour?pad.getBoundingClientRect():null
@@ -9409,6 +9515,8 @@ function index(){
   return
  }
  if(q==='咖啡'||q==='咖啡吧')streetGuide(root,null,streetJump,'咖啡')
+ if(/南岗|博物馆|联发街|中俄|圣大|联合|红顶|塔楼|山花|师生|活动中心|树池|花园街|国际校园|窗廊|石牌|教学区|绿顶|a24/.test(q))
+  streetGuide(root,null,streetJump,q.replace('国际校园','中俄联合校园'))
  siteRows(root,q,false,true)
  for(const i of orderedDistricts53()){
   const alias={'逸夫楼旧址':'邵馆 逸夫楼 施工 拆除','东力楼旧址':'东力楼 拆除 围挡','781 家属楼 · 美食长廊':'麦当劳 尚饮小食集 美食街 781楼 781家属楼 神舟揽月广场美食长廊','快递服务中心':'驿站 快递驿站 乐收 乐收快递服务中心 快递站','风雨操场':'篮球场 网球场 风雨操场北入口','诚意楼':'玻璃外挂电梯 玻璃电梯 23号楼','网信办 · 22 号楼':'网络安全和信息化办公室 网信中心 网络与信息中心 繁荣街155号 网信办 22号楼','2A 栋':'科学园2A楼 科学园2A栋 2A楼','航天馆':'航天博物馆 玻璃展柜 玻璃柱 火箭模型','卧震苍穹广场':'科学园大火箭 火箭广场 长征一号 长征路 卧震苍穹','快舟科普展区':'科学园小火箭 快舟一号甲 航天馆旁','2E 栋':'生命科学楼 生命科学与技术学院 生命学院','A21 公寓建设区':'原2G栋 旧址 复原 平地 气模 基坑气膜 A21学生宿舍','先进技术研究院':'哈工大先研院 哈工大先进科学研究院 哈尔滨工业大学先进技术研究院 HIT IAT 和兴路38号','和兴路校门':'HIT 科学园正门','新民楼':'成教楼','A24 公寓':'B1 B01 中俄联合校园 B区','活动中心':'学生活动中心','学士楼':'学士餐厅','学苑楼':'学苑餐厅','正心楼':'阶梯教室 正心楼后侧 北侧门厅','彩虹暖廊':'彩虹桥 彩虹长廊 彩虹连廊 彩虹走廊 彩虹廊内 四号暖廊 4-4号暖廊','图书馆':i===0?'思民楼':'二校区图书馆','科技创新大厦':'科创大厦 HIT','基础科研楼':'TIB','西大直街校门':'校名石 校门 正门 校名平台','电机楼':'电机楼广场 升旗台','建筑与设计馆':'原行政楼 设计馆','主楼':'三大楼 主楼台阶 主楼石阶 主楼门口 主楼正门 主楼前场 主楼门廊 主楼坡道','二校区主楼':'二校主楼','校庆景观':'106周年 106年雕塑 106雕塑 106纪念装置 i love hit I♥HIT','花园雕塑':'红球 红色球 红色网架球 大红球 红色球体 花园红球','哈工大星':'星际旅行','跨教化街暖廊':'跨街暖廊'}
@@ -9437,20 +9545,72 @@ function index(){
 function panel(k){
  if(!$('sheet').hidden&&showIndex===k){$('sheet').hidden=true;return}
  showIndex=k;$('sheet').hidden=false;$('sheet').querySelector('h2').textContent=k?'影像与建模依据':'建筑索引'
- clear();$('query').hidden=!!k
- if(!k){$('query').value='';index();$('query').focus();return}
+ clear()
+ const query=$('query')
+ query.hidden=false;query.value=''
+ query.placeholder=k?'搜地名、楼名、视频或资料来源':'搜楼名、室内机位或「街景」'
+ query.setAttribute('aria-label',query.placeholder)
+ if(!k){index();query.focus();return}
+ if(!REFS.length)return loadReferences($('rows'),referencePanel)
+ referencePanel()
+}
+const isFilm=([label,,url])=>/tv[.]hit[.]edu[.]cn|bilibili[.]com|douyin[.]com[/]video|B08 公寓视频/.test(url+' '+label)
+function listMaterials(q){
+ const rows=$('rows')
+ let count=0
+ const groups=[]
+ for(const [title,items] of REFS){
+  const found=!q?items:items.filter(line=>{
+   if(q==='视频')return isFilm(line)
+   return (title+line.join(' ')).replace(/\s/g,'').toLowerCase().includes(q)
+  })
+  if(!found.length)continue
+  count+=found.length
+  const section=document.createElement('details'),heading=document.createElement('summary')
+  heading.textContent=title+'　'+found.length
+  section.className='films';section.append(heading)
+  section.ontoggle=()=>{
+   if(section.children.length>1)return
+   for(const [label,note,url] of found){
+    const a=document.createElement('a'),box=document.createElement('div')
+    const b=document.createElement('b'),span=document.createElement('span')
+    b.textContent=label;span.textContent=note
+    a.href=url;a.target='_blank';a.rel='noopener noreferrer'
+    box.append(b,span);a.append(box);a.insertAdjacentHTML('beforeend',svg('ArrowUpRight'))
+    section.append(a)
+   }
+  }
+  if(q)section.open=true
+  groups.push(section)
+ }
+ const title=document.createElement('h3')
+ title.textContent=count?(q?'找到资料 · ':'全部资料 · ')+count+' 项':'没有找到，试试“中俄”“深圳”或“校门”。'
+ rows.append(title,...groups)
+}
+function referencePanel(){
+ if(showIndex!==1||$('sheet').hidden||!REFS.length)return
+ const q=$('query').value.toLowerCase().replace(/\s/g,'')
+ const rows=$('rows')
+ rows.replaceChildren();rows.scrollTop=0
+ if(q){
+  listMaterials(q)
+  streetGuide(rows,null,streetJump,q)
+  return
+ }
  if(regional){
   const info=regional.world.stops[regional.view()]
   $('rows').innerHTML='<h3>'+sites[regional.code]+' · '+info.name+'</h3><p></p><h3>模型与实景</h3><p>建筑轮廓、门窗与道路参考公开校图、校园照片和 OpenStreetMap。室内尺度、灯具与家具布置含推估。地表、木饰面和石材使用 Poly Haven 的公开材质。</p>'
   $('rows').querySelector('p').textContent=info.note||'根据公开影像局部重建。'
   streetGuide($('rows'),regional.code,streetJump)
+  listMaterials('')
   $('rows').scrollTop=0
   return
  }
  const locator=[["主楼","西大直街校门","电机楼","校训石","图书馆暖廊","土木楼","跨教化街暖廊","神舟揽月广场","图书馆","哈工大星","一校区体育场","风雨操场","跨教化街暖廊","博物馆","中俄联合校园","机械楼","建筑与设计馆","校庆景观","正心楼","体育馆","学苑楼","学士楼","彩虹暖廊","A24 公寓","A01 公寓","游泳馆","活动中心","校部楼","新技术楼","教学综合实验楼","正心楼","跨教化街暖廊","彩虹暖廊","西区暖廊","图书馆暖廊","教化街桥侧","体育场暖廊","生活区暖廊","风雨操场暖廊","彩虹暖廊","正心楼暖廊","学苑楼暖廊","诚意楼暖廊","材料学院至电机楼风雨连廊","明德楼暖廊","西区暖廊","明德楼暖廊","明德楼暖廊","图书馆暖廊","学苑楼暖廊","学苑楼暖廊","诚意楼暖廊","诚意楼暖廊","诚意楼暖廊","生活区暖廊","正心楼暖廊","正心楼暖廊","正心楼暖廊","风雨操场暖廊","图书馆文化暖廊","图书馆文化暖廊","风雨操场暖廊","生活区暖廊","图书馆暖廊","图书馆暖廊","主楼","彩虹暖廊","彩虹暖廊","彩虹暖廊","彩虹暖廊","西区暖廊","西区暖廊","明德楼暖廊","明德楼暖廊","明德楼暖廊","明德楼暖廊","明德楼暖廊","格物楼","学苑楼暖廊","学苑楼暖廊","学苑楼暖廊","正心楼暖廊","正心楼暖廊","体育馆","正心楼","正心楼暖廊","正心楼暖廊","A03 公寓","A03 公寓","诚意楼","诚意楼暖廊","诚意楼暖廊","诚意楼","诚意楼暖廊","神舟揽月广场","图书馆","图书馆","图书馆","图书馆","图书馆","图书馆","图书馆","校训石","跨教化街暖廊","致知楼","致知楼","新民楼","A01 公寓","A11 公寓","A12 公寓","A12 公寓","A13 公寓","A15 公寓","A16 公寓","生活区暖廊","生活区暖廊","风雨操场暖廊","风雨操场暖廊","风雨操场暖廊","风雨操场暖廊","风雨操场暖廊","体育场暖廊","体育场暖廊","风雨操场暖廊","体育场暖廊","电机楼","电机楼","电机楼","电机楼","电机楼","电机楼","电机楼","机械楼","机械楼","机械楼","机械楼","机械楼","主楼","材料学院至电机楼风雨连廊","材料学院至电机楼风雨连廊","材料楼","材料学院至电机楼风雨连廊","空间材料楼","热加工楼","逸夫楼旧址","逸夫楼旧址","逸夫楼旧址","逸夫楼旧址","逸夫楼旧址","第二足球场","主楼","主楼",null,null,null,null,null,null,null,"网信办 · 22 号楼","诚意楼","781 家属楼 · 美食长廊","快递服务中心","综合楼","西大直街校门","风雨操场","正心楼"],["二校区主楼","花园雕塑","二校区体育场","天香餐厅","图书馆","黄河路校门","文体中心","土木科研楼","交通学院","B08 公寓","B04 公寓","环境工程楼","土木学院楼","H02 图书馆暖廊","H02 公寓暖廊","H04 天香暖廊","H09 成和楼暖廊","H11 文体中心暖廊","寒地实验楼","H02 图书馆暖廊","H02 公寓暖廊","H11 文体中心暖廊","H04 天香暖廊","H09 成和楼暖廊","二校区主楼","H11 文体中心暖廊","H02 公寓暖廊","H04 天香暖廊","H09 成和楼暖廊","H02 图书馆暖廊","H02 图书馆暖廊","二校区体育场","二校区体育场","二校区体育场","二校区体育场","二校区体育场","天香餐厅","B01 公寓","B02 公寓","B03 公寓","B04 公寓","B05 公寓","B06 公寓","B07 公寓","B08 公寓","结构楼","成和楼","H03 公寓连厅","H04 天香暖廊","H09 成和楼暖廊","土木学院楼","B06 公寓","B07 公寓","B03 公寓","锦绣楼","锦绣楼","清泽楼","清泽楼","清泽楼","图书馆","图书馆","西配楼","西配楼","理化楼","理化楼","东配楼","东配楼","东配楼","寒地实验楼","水资源工程中心","H01 西配楼暖廊","H01 西配楼暖廊","H12 东配楼暖廊","H12 东配楼暖廊","主楼东配楼通道","H02 图书馆暖廊","H02 图书馆暖廊","H02 图书馆暖廊","H11 文体中心暖廊","水资源工程中心","网球场","网球场"],["航天馆","马家沟河","中心公园","马家沟河","科技创新大厦","HIT 长廊","A20 公寓","卧震苍穹广场","南苑餐厅","和兴路校门","A17 公寓","科学园暖廊","科学园暖廊","科学园暖廊","科学园暖廊","A23 公寓","A21 公寓建设区","2A 栋","A17 公寓","航天馆","航天馆","航天馆","航天馆","航天馆","和兴路校门","和兴路校门","科技创新大厦","基础科研楼","基础科研楼","A20 公寓","A20 公寓","A20 公寓","南苑餐厅","南苑餐厅","2E 栋","A17 公寓","A17 公寓","科学园暖廊","科学园暖廊","科学园暖廊","2E 栋","先进技术研究院","先进技术研究院","和兴路校门","A21 公寓建设区","先进技术研究院","快舟科普展区",null,null,null,"2A 栋","航天馆","卧震苍穹广场"]]
- const focus=selection?.[0]||(active===2&&airList&&({'卧震苍穹 · 展台全景':'卧震苍穹广场','2A 栋 · 研究楼长翼':'2A 栋','航天馆 · 入口全景':'航天馆'})[nearby])||(mode&&!airList&&roomAt51(active,which)?.[7])||(mode&&high?lift?.d.name:null)||(mode?locator[active][which]:[{'1':'主楼','2':'图书馆','4':'一校区体育场','5':'土木楼','6':'正心楼','7':'A24 公寓'},{'1':'黄河路校门','2':'图书馆','3':'二校区体育场','6':'交通学院'},{'1':'航天馆','2':'科技创新大厦','3':'HIT 长廊','4':'A20 公寓','6':'南苑餐厅','7':'A21 公寓建设区','8':'先进技术研究院','9':'和兴路校门'}][active][which])
+ const joint=active===0&&mode&&!airList&&which>=234&&which<=242
+ const focus=selection?.[0]||(joint?(which===238?'A24 公寓':which===242?'南岗博物馆':'中俄联合校园'):null)||(active===2&&airList&&({'卧震苍穹 · 展台全景':'卧震苍穹广场','2A 栋 · 研究楼长翼':'2A 栋','航天馆 · 入口全景':'航天馆'})[nearby])||(mode&&!airList&&roomAt51(active,which)?.[7])||(mode&&high?lift?.d.name:null)||(mode?locator[active][which]:[{'1':'主楼','2':'图书馆','4':'一校区体育场','5':'土木楼','6':'正心楼','7':'A24 公寓'},{'1':'黄河路校门','2':'图书馆','3':'二校区体育场','6':'交通学院'},{'1':'航天馆','2':'科技创新大厦','3':'HIT 长廊','4':'A20 公寓','6':'南苑餐厅','7':'A21 公寓建设区','8':'先进技术研究院','9':'和兴路校门'}][active][which])
  let highlighted=''
- const movies=REFS.flatMap(g=>g[1]).filter(v=>/tv[.]hit[.]edu[.]cn|bilibili[.]com|B08 公寓视频/.test(v[2]+' '+v[0])).sort((a,b)=>b[2].includes('tv.hit')-a[2].includes('tv.hit')||b[1].localeCompare(a[1]))
+ const movies=REFS.flatMap(g=>g[1]).filter(isFilm).sort((a,b)=>b[2].includes('tv.hit')-a[2].includes('tv.hit')||b[1].localeCompare(a[1]))
  const screening='<details class="films"><summary>校内实拍视频　'+movies.length+' 条</summary><p>按片中可辨的外立面、门厅和连廊核对。时间是原片进度，发布日期可能晚于拍摄日。</p>'+movies.map(([n,d,url])=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'"><div><b>'+n+'</b><span>'+d+'</span></div>'+svg('ArrowUpRight')+'</a>').join('')+'</details>'
 
  if(focus&&proof[active][focus]){
@@ -9460,13 +9620,13 @@ function panel(k){
     return '<a target="_blank" rel="noopener noreferrer" href="'+url+'"><div><b>'+n+'</b><span>'+d+'</span></div>'+svg('ArrowUpRight')+'</a>'
   }).join('')
  }
- $('rows').innerHTML=highlighted+screening+'<h3>全部资料 · 426 项</h3><p>点右侧光照图标切换晴日、夕照、暮蓝、雪后。照明、积雪与植被为模拟。影像用于校对可见细节和建设变化，未做全域摄影测量。日期主要指资料发布日，游客图片可能早于发帖时间。点链接可联网看原文，漫游本身完全离线。</p>'+
- REFS.map(([title,lines])=>'<h3>'+title+'</h3>'+lines.map(([name,txt,url])=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'"><div><b>'+name+'</b><span>'+txt+'</span></div>'+svg('ArrowUpRight')+'</a>').join('')).join('')+
+ $('rows').innerHTML=highlighted+screening+'<p>点右侧光照图标切换晴日、夕照、暮蓝、雪后。照明、积雪与植被为模拟。影像用于校对可见细节和建设变化，未做全域摄影测量。日期主要指资料发布日，游客图片可能早于发帖时间。点链接可联网看原文，漫游本身完全离线。</p>'+
  '<h3>地势与道路</h3><p>采用 <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Mapzen Terrain Tiles ↗</a> 估算坡度，河道、主楼平台和球场做了局部整平。地形仅用于游览。</p><h3>可信范围</h3><p>建筑索引标有“已修订”的地点包含地标造型、标牌、材质或线位更新。校名参考学校官网的标准字形。南苑餐厅门头按较早的清晰照片取形，现状待核。其他看不清的牌匾保留近似字。缺少实拍的一般楼栋按平面轮廓和相近建筑估算。树木、车辆、校外天际线、门窗和屋顶构件含推演。思民楼一层可通向中庭和咖啡吧，二层文化暖廊需另行进入。各楼仅复原部分公共空间，尺寸和陈设按影像估算。二校区 H02 与一校区部分楼梯衔接地面。科学园暖廊按三张施工通告附图推算，不能确认已开放。A04 只画估计工区。A21 地块按近期现场反馈显示平地，可回看施工气膜或原 2G 楼。松林小道与桥头灯依据标注卫星图和秋景照片估绘。临时围挡、施工进度及活动装饰可能变化。可行走区域和通道不代表实际通行权限。</p><h3>材质来源</h3><p>网页采用 Poly Haven 的 CC0 天空和地表扫描材质。天空用于模拟日光，非哈尔滨实拍。</p><a target="_blank" rel="noopener noreferrer" href="https://polyhaven.com/license">Poly Haven · CC0 ↗</a>'
+ listMaterials('')
  streetGuide($('rows'),active,streetJump)
  $('rows').scrollTop=0
 }
-$('query').oninput=index;$('find').onclick=()=>panel(0);$('refs').onclick=()=>panel(1)
+$('query').oninput=()=>showIndex===1?referencePanel():index();$('find').onclick=()=>panel(0);$('refs').onclick=()=>panel(1)
 $('campusChoice').onchange=e=>document.querySelector('#tabs [data-id="'+e.target.value+'"]').click()
 document.querySelectorAll('#tabs button').forEach(n=>n.onclick=()=>{
  $('sheet').hidden=true

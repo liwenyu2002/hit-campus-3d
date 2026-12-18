@@ -91,6 +91,7 @@ const project=/* glsl */`
  flat varying float airborne;
  uniform vec2 viewport;
  uniform float previous;
+ uniform int stride;
  flat varying vec4 tint;
  varying vec2 plane;
  varying vec2 q;
@@ -103,7 +104,10 @@ const project=/* glsl */`
  }
  void main(){
   int width=textureSize(means,0).x;
-  ivec2 cell=ivec2(gl_InstanceID%width,gl_InstanceID/width);
+  // For the supplementary, reprojected layer sample alternating columns
+  // per row. The current observation retains full coverage at silhouettes.
+  int across=width/stride,row=gl_InstanceID/across;
+  ivec2 cell=ivec2((gl_InstanceID%across)*stride+row%stride,row);
   uvec4 pos=texelFetch(means,cell,0);
   gl_Position=vec4(2.,2.,2.,1.);
   if(pos.w==0u)return;
@@ -236,7 +240,7 @@ function pipeline(renderer,small){
   colour:{value:null},field:{value:null},visible:{value:null},lit:{value:null},weight:{value:sum.texture},
   toWorld:{value:null},grid:{value:new T.Vector2()},viewport:{value:new T.Vector2()},
   lens:{value:null},range:{value:new T.Vector2()},means:{value:null},params:{value:null},
-  progress:{value:1},gain:{value:gain},previous:{value:1},spread:{value:0},points:{value:0}
+  progress:{value:1},gain:{value:gain},previous:{value:1},stride:{value:1},spread:{value:0},points:{value:0}
  }
  const scene=new T.Scene(),screen=new T.Scene(),bake=new T.Scene()
  const encoder=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
@@ -298,7 +302,7 @@ function pipeline(renderer,small){
    uniforms.spread.value=points ? .403 : .607
    uniforms.points.value=Number(points)
    uniforms.lit.value=rt.texture
-   const step=points?3.85:moving?2.36:1.43
+   const step=points?3.85:moving?(small?2.85:2.6):1.43
    const pitch=Math.max(step,Math.sqrt(w*h/(small?287000:1160000)))
    const grid=uniforms.grid.value.set(Math.ceil(w/pitch),Math.ceil(h/pitch))
    live.rt.setSize(grid.x,grid.y)
@@ -333,8 +337,9 @@ function pipeline(renderer,small){
   renderer.setClearColor(0,0);renderer.clear(true,false,false)
   uniforms.progress.value=progress
   let count=0
-  function splat({rt},opacity){
-   geometry.instanceCount=rt.width*rt.height
+  function splat({rt},opacity,stride=1){
+   uniforms.stride.value=stride
+   geometry.instanceCount=Math.floor(rt.width/stride)*rt.height
    count+=geometry.instanceCount
    uniforms.means.value=rt.textures[0]
    uniforms.params.value=rt.textures[1]
@@ -342,7 +347,7 @@ function pipeline(renderer,small){
    renderer.render(scene,eye)
   }
   splat(cloud,1)
-  if(history)splat(history,points ? .72 : .52)
+  if(history)splat(history,points ? .72 : 1.04,points||history.rt.width<2?1:2)
   renderer.setRenderTarget(result)
   renderer.render(screen,eye)
   return {texture:result.texture,depthTexture:rt.depthTexture,width:rt.width,height:rt.height,count,reuse:!!history,progress}

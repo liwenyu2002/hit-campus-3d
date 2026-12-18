@@ -35,7 +35,7 @@ function render(embedded) {
   const html = template
     .replace('__META__', () => data('meta'))
     .replace('__BINS__', '[]')
-    .replace('__REFS__', () => data('refs'))
+    .replace('__REFS__', () => require('./references.cjs'))
     .replace('__BUNDLE__', () => code.replaceAll('</script', '<\\/script'))
     .replace('</head>', () => '<!--\n' + credits.replaceAll('--', '—') + '\n-->\n</head>')
   assert(!html.match(/__(META|BINS|REFS|BUNDLE)__/))

@@ -1,6 +1,6 @@
 # 哈尔滨工业大学三维校园漫游
 
-**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 237 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.17.0/HIT-Campus-3D.html)　[GitHub Release v1.17.0](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.17.0)　[游览指南](docs/如何游览.txt)
+**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 237 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.18.0/HIT-Campus-3D.html)　[GitHub Release v1.18.0](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.18.0)　[游览指南](docs/如何游览.txt)
 
 手机和电脑都可以直接打开网页版。离线游览时，将 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都在文件里，查看外部参考资料时需要联网。
 
@@ -14,6 +14,14 @@
 | [威海校区](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-0) | [日月湖与音乐广场](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-3) · [图书馆圆形中庭](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-17) · [金海滩](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-21) |
 | [深圳校区](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-0) | [H 栋主楼大厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-2) · [国际报告厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-13) · [大沙河畔](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-21) |
 | [哈尔滨松北 · 空间环境地面模拟装置](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-0) | [园区林荫道](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-3) · [北极光科普厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-6) · [园区沙盘](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-16) |
+
+## v1.18.0 中俄联合校园与联发街 · 2026 年 12 月 18 日
+
+从[西大直街校门](https://liwenyu2002.github.io/hit-campus-3d/?v=1.18.0#walk-0-14-0)进入，穿过树池就能看到[红顶塔楼](https://liwenyu2002.github.io/hit-campus-3d/?v=1.18.0#walk-0-235-0)。建筑索引搜「中俄」还可前往圣大联合学院石牌、A24、公示方案中的师生活动中心和[南岗博物馆](https://liwenyu2002.github.io/hit-campus-3d/?v=1.18.0#walk-0-242-0)。[看塔楼的高斯生成动画](https://liwenyu2002.github.io/hit-campus-3d/?v=1.18.0&splat=1#walk-0-235-0)或[下载当前视野的高斯点](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.18.0/HIT-Joint.splat)。
+
+「影像与建模依据」可以检索六张地图的 727 条记录。资料按需载入，离线版保留文字索引。详见[影像、机位与估绘范围](docs/中俄联合校园.md)。
+
+移动时根据视野筛选树木、围墙和阴影，错开反射更新，降低高斯点历史帧的投影量。停止后恢复精细采样。[查看本机性能实测](docs/performance.md)。
 
 ## v1.17.0 高斯泼溅生成动画 · 2026 年 12 月 18 日
 

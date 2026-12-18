@@ -265,9 +265,9 @@ export function createRegion(code,renderer,small,env){
   roomLight()
   const current=stops[index]
   const focusRange=eye.distanceToSquared(subject.fromArray(current.eye))<256?eye.distanceTo(subject.fromArray(current.target)):0
-  focus(camera,focusRange)
+  focus(camera,focusRange,moving)
   glass(camera,weather.value,indoor(index))
-  if(reflect)reflect(camera,code==='wh'?Math.hypot(eye.x,eye.z-119):Math.abs(eye.z-riverAxis(eye.x)))
+  if(reflect)reflect(camera,code==='wh'?Math.hypot(eye.x,eye.z-119):Math.abs(eye.z-riverAxis(eye.x)),weather.value)
   draw(scene,camera,full,w,h,splats,moving,code+weather.value)
  }
  function dispose(){

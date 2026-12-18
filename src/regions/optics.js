@@ -41,11 +41,11 @@ export function sunlight(renderer,scene,main,small){
  map.autoUpdate=false
  fine.castShadow=true
  const p=new T.Vector3(),last=new T.Vector3(Infinity,0,0)
- return (camera,distance)=>{
+ return (camera,distance,moving)=>{
   // Aim the high resolution shadow at the subject on long lake views.
   const offset=Math.min(218,Math.max(13,distance-18))
   camera.getWorldDirection(p).multiplyScalar(offset).add(camera.position)
-  if(last.distanceToSquared(p)<95&&!main.shadow.needsUpdate)return
+  if(last.distanceToSquared(p)<(moving?324:95)&&!main.shadow.needsUpdate)return
   dir.copy(main.position).sub(main.target.position).normalize()
   axis.set(0,1,0).cross(dir).normalize()
   vertical.copy(dir).cross(axis)
@@ -88,7 +88,7 @@ export function surveyDepth(root){
 // in standard mode and release them when switching out of high quality.
 export function contactPass(renderer,small){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,1)
- const u={progress:{value:1},contact:{value:1},pic:{value:null},depthTex:{value:null},lens:{value:new T.Vector4()},pixel:{value:new T.Vector2()}}
+ const u={aoSamples:{value:16},progress:{value:1},contact:{value:1},pic:{value:null},depthTex:{value:null},lens:{value:new T.Vector4()},pixel:{value:new T.Vector2()}}
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   uniforms:u,depthTest:false,depthWrite:false,
   vertexShader:`varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -96,7 +96,7 @@ export function contactPass(renderer,small){
    varying vec2 st;
    uniform sampler2D pic,depthTex;
    uniform vec4 lens;
-   uniform float contact;
+   uniform int aoSamples;uniform float contact;
    ${formation}
    uniform vec2 pixel;
    vec3 pointAt(vec2 p) {
@@ -118,8 +118,8 @@ export function contactPass(renderer,small){
      float angle=6.283185*seed;
      vec2 v=vec2(cos(angle),sin(angle));
      float occ=0.;
-     for(int i=0;i<16;i++){
-      float r=(float(i)+.52+.37*seed)/16.;
+     for(int i=0;i<aoSamples;i++){
+      float r=(float(i)+.52+.37*seed)/float(aoSamples);
       vec2 q=st+v*min(vec2(.155),vec2(radius)/(.00001+2.*dist*lens.zw))*(r*r*.89+.07);
       vec3 diff=pointAt(clamp(q,pixel,1.-pixel))-p;
       float len=length(diff);
@@ -127,7 +127,7 @@ export function contactPass(renderer,small){
       occ+=max(vn-.075,0.)*(1.-smoothstep(.0,radius,len));
       v=mat2(-.737369,.67549,-.67549,-.737369)*v;
      }
-     rgb*=1.-surface*vec3(.713,.683,.645)*min(.868,occ*.411)*(1.-smoothstep(129.,325.,dist));
+     rgb*=1.-surface*vec3(.713,.683,.645)*min(.868,occ*(6.576/float(aoSamples)))*(1.-smoothstep(129.,325.,dist));
     }
     // Preserve the whites of the porticos and the cool fill under their eaves.
     float l=dot(rgb,vec3(.2126,.7152,.0722));
@@ -139,7 +139,7 @@ export function contactPass(renderer,small){
    }`
  }))
  scene.add(quad)
- let target
+ let target,motion
  const size=new T.Vector2(),hdr=renderer.extensions.has('EXT_color_buffer_float')
  const draw=(world,eye,full,width,height,splats,moving,epoch)=>{
   renderer.getDrawingBufferSize(size)
@@ -147,30 +147,35 @@ export function contactPass(renderer,small){
   if(direct){
    if(target){target.dispose();target=null}
    if(!splats?.active){renderer.render(world,eye);return}
-  }else if(!target){
-   target=new T.WebGLRenderTarget(1,1,{
-    type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),
-    samples:Math.min(small||size.x*size.y>3300000?2:4,renderer.capabilities.maxSamples)
-   })
   }
+  const single=moving&&(!full||size.y>=innerHeight*1.5)
+  if(!direct&&!splats?.active&&single&&!motion)motion=new T.WebGLRenderTarget(1,1,{
+   type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)
+  })
+  if(!direct&&!single&&!target)target=new T.WebGLRenderTarget(1,1,{
+   type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),
+   samples:Math.min(small||size.x*size.y>3300000?2:4,renderer.capabilities.maxSamples)
+  })
+  const frame=single?motion:target
   const cloud=splats?.draw(world,eye,width||size.x,height||size.y,true,epoch,moving,target)
+  u.aoSamples.value=moving?6:16
   u.contact.value=full||!small?1:0
   const w=cloud?.width||width||size.x,h=cloud?.height||height||size.y
   const f=Math.tan(eye.fov*Math.PI/360)
   u.pixel.value.set(1/w,1/h);u.lens.value.set(eye.near,eye.far,f*eye.aspect,f)
   if(!cloud){
-   target.setSize(w,h)
-   renderer.setRenderTarget(target)
+   frame.setSize(w,h)
+   renderer.setRenderTarget(frame)
    try{renderer.render(world,eye)}finally{renderer.setRenderTarget(null)}
   }
-  draw.present(cloud||target)
+  draw.present(cloud||frame)
  }
  draw.present=src=>{
   u.pic.value=src.texture;u.depthTex.value=src.depthTexture;u.progress.value=src.progress??1
   renderer.render(scene,camera)
   u.pic.value=u.depthTex.value=null
  }
- draw.dispose=()=>{target?.dispose();quad.geometry.dispose();quad.material.dispose()}
+ draw.dispose=()=>{target?.dispose();motion?.dispose();quad.geometry.dispose();quad.material.dispose()}
  return draw
 }
 
@@ -185,6 +190,10 @@ export function reflection(renderer,scene,small){
  const target=new T.WebGLRenderTarget(small?384:960,small?240:576,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType})
  const mirror=new T.PerspectiveCamera(),plane=new T.Plane(),q=new T.Vector4(),c=new T.Vector4()
  const cameraDirection=new T.Vector3(),clip=new T.Matrix4(),frustum=new T.Frustum()
+ // A mirror projection remains valid under pure rotation. Reuse its
+ // original view-projection matrix inside the overscan margin only.
+ const test=new T.Matrix4(),eye=new T.Vector3(),rotation=new T.Quaternion()
+ let cached,lighting,fov,aspect
  const planes=surfaces.map(mesh=>{
   const water=mesh.material,previous=water.onBeforeCompile
   const h=mesh.position.y+mesh.geometry.attributes.position.getY(0)
@@ -218,9 +227,9 @@ export function reflection(renderer,scene,small){
   return {mesh,uniforms,h}
  })
  surfaces[0].material.addEventListener('dispose',()=>target.dispose())
- return (camera,bankDistance)=>{
+ return (camera,bankDistance,mode)=>{
   camera.updateMatrixWorld()
-  frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  frustum.setFromProjectionMatrix(test.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   let chosen,distance=245
   const p=camera.position
   for(const entry of planes){
@@ -232,6 +241,13 @@ export function reflection(renderer,scene,small){
   }
   if(!chosen)return
   const {h,uniforms}=chosen
+  const blend=1-T.MathUtils.smoothstep(distance,135,245)
+  const margin=.052*Math.min(1,camera.aspect,1/camera.aspect,camera.fov/60)
+  if(chosen===cached&&mode===lighting&&fov===camera.fov&&aspect===camera.aspect&&
+     eye.equals(camera.position)&&rotation.angleTo(camera.quaternion)<margin){
+   uniforms.waterBlend.value=blend
+   return
+  }
   mirror.copy(camera)
   // Overscan both axes, including portrait screens, so the water never
   // fades to the base material at the edges of the visible frame.
@@ -260,7 +276,9 @@ export function reflection(renderer,scene,small){
    renderer.setRenderTarget(target)
    renderer.render(scene,mirror)
   }finally{for(const m of surfaces)m.visible=true;renderer.setRenderTarget(prev)}
-  uniforms.waterBlend.value=1-T.MathUtils.smoothstep(distance,135,245)
+  cached=chosen;lighting=mode;fov=camera.fov;aspect=camera.aspect
+  eye.copy(p);rotation.copy(camera.quaternion)
+  uniforms.waterBlend.value=blend
  }
 }
 

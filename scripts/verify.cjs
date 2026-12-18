@@ -539,6 +539,8 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
  const source=esbuild.buildSync({
   stdin:{contents:`export {spatial} from './src/regions/kit.js'
    export {enclose,edgeLines} from './src/perimeter.js'
+   export {jointHeight} from './src/joint.js'
+   export {refreshClock} from './src/frame-budget.js'
    export {stops51} from './src/inside51.js'
    export {streetStops,appendStreetViews} from './src/streetGuide.js'
    export {streetLevel} from './src/regions/sim/ground.js'
@@ -560,6 +562,38 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
  // Five boardwalk stops precede the new walk views.
  local[2].push(...Array(5))
  town.exports.appendStreetViews(local)
+ const {jointHeight,refreshClock}=town.exports
+ const cadence=refreshClock()
+ let now=0
+ for(let i=0;i<14;i++)cadence.observe(now+=1000/30,false)
+ assert.equal(cadence.ms,1000/60,'slow draws do not lower the display refresh estimate')
+ for(let i=0;i<14;i++)cadence.observe(now+=1000/30,true)
+ assert(Math.abs(cadence.ms-1000/30)<.01)
+ cadence.observe(now+=1000/60,false)
+ assert(Math.abs(cadence.ms-1000/60)<.01,'recover after idle display throttling')
+ for(const id of [234,235,236,237,239,240,241,242]){
+  const [name,x,,z]=local[0][id]
+  assert.equal(jointHeight(x,z),.14,name+' needs clear ground')
+ }
+ for(let z=-169;z<45;z+=.5)assert.equal(jointHeight(-805.5,z),.14)
+ for(let x=-829.5;x<-805.5;x+=.5)assert.equal(jointHeight(x,-169),.14)
+ for(let z=-161;z<-135;z+=.5)assert.equal(jointHeight(-857.5,z),.14)
+ for(const x of [-823.5,-787.5])assert.equal(jointHeight(x,76.5),.14)
+ assert(jointHeight(-805.5,76.5)>9&&jointHeight(-790.7,37.5)>14)
+ assert(jointHeight(-829.5,-213)>19&&jointHeight(-857.5,-131)>12)
+ assert.equal(jointHeight(-669.12,-194),null,'the existing B model keeps its navigation')
+ const groups=JSON.parse(require('./references.cjs'))
+ const original=JSON.parse(read('src/data/refs.json'))
+ assert.deepEqual(groups.slice(0,original.length),original,'landmark proof ids must stay stable')
+ const materialLinks=new Set(original.flatMap(g=>g[1].map(r=>r[2])))
+ for(const [title,rows] of groups.slice(original.length)){
+  for(const [name,note,url] of rows){
+   assert(name&&note&&/^https?:/.test(url)&&!materialLinks.has(url),title+' · '+name)
+   materialLinks.add(url)
+  }
+ }
+ for(const id of ['威海','深圳','松北'])assert(groups.some(([name])=>name.includes(id)))
+ console.log('Verified joint campus, museum, idle refresh rate and',materialLinks.size,'reference URLs.')
  const sources=new Set()
  for(const [id,n,name,,source] of streetStops){
   const target=(typeof id==='number'?local[id][n][0]:regional[id][n]).replaceAll(' ','')
@@ -570,7 +604,7 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
  const {edgeLines,enclose}=town.exports
  const T=require('three')
  const gates=[
-  [0,[[167,78],[134,78],[584,89],[706,-333]]],
+  [0,[[167,78],[134,78],[584,89],[706,-333],[-823.5,76.5],[-787.5,76.5],[-805.5,-152]]],
   [1,[[0,93],[-342,-256]]],
   [2,[[407,-308],[-400,-21]]],
   ['wh',[[0,376.5],[-535.5,-544.2],[214.5,52.5],[-495,98.55]]],

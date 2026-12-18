@@ -66,6 +66,11 @@ function store(id, raw) {
     const rooms=JSON.stringify(require('../src/data/interior-finishes.json'))
     viewer=replaceOnce(viewer,'window.roomMaterials='+rooms+';','')
     store('roomFinishes',Buffer.from(rooms))
+    // The full offline viewer keeps the catalogue. On Pages the first
+    // landmark card / reference panel starts this one independent transfer.
+    const refs=require('./references.cjs')
+    viewer=replaceOnce(viewer,',REFS='+refs+';',',REFS=[];')
+    store('references',Buffer.from(refs))
     for (const chart of require('../src/data/air.json')) viewer=replaceOnce(viewer,chart.data,'')
     for (const map of require('../src/data/skylight.json')) viewer=replaceOnce(viewer,map,'')
     // Smaller deflate blocks compress the mixed JS, GLSL and Chinese text better.
@@ -128,9 +133,9 @@ async function publish() {
     if (id === 'textures' || id.startsWith('district')) inputs[id]=raw
     pos = stop + close.length
   }
-  assert.equal(Object.keys(manifest).length, 67) // 65 embedded, minus home, plus two material packs and sign faces
+  assert.equal(Object.keys(manifest).length, 68) // 65 embedded, minus home, plus two material packs, signs and references
   await require('./stream.cjs')(store,inputs)
-  assert(home && manifest.c19 && manifest.lettering && manifest.roomFinishes && manifest.regionalFinishes && manifest.html1 && manifest.textures)
+  assert(home && manifest.references && manifest.c19 && manifest.lettering && manifest.roomFinishes && manifest.regionalFinishes && manifest.html1 && manifest.textures)
   for(const id of ['c16','c17','c18','c19']){
     await require('sharp')(base+'/a/'+manifest[id].parts[0][0]).resize({width:1920,withoutEnlargement:true}).webp({quality:87}).toFile(base+'/cover-'+id+'.webp')
   }
