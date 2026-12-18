@@ -1,6 +1,6 @@
 # 哈尔滨工业大学三维校园漫游
 
-**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 237 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.16.1/HIT-Campus-3D.html)　[GitHub Release v1.16.1](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.16.1)　[游览指南](docs/如何游览.txt)
+**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 237 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.17.0/HIT-Campus-3D.html)　[GitHub Release v1.17.0](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.17.0)　[游览指南](docs/如何游览.txt)
 
 手机和电脑都可以直接打开网页版。离线游览时，将 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都在文件里，查看外部参考资料时需要联网。
 
@@ -14,6 +14,10 @@
 | [威海校区](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-0) | [日月湖与音乐广场](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-3) · [图书馆圆形中庭](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-17) · [金海滩](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-21) |
 | [深圳校区](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-0) | [H 栋主楼大厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-2) · [国际报告厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-13) · [大沙河畔](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-21) |
 | [哈尔滨松北 · 空间环境地面模拟装置](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-0) | [园区林荫道](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-3) · [北极光科普厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-6) · [园区沙盘](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-16) |
+
+## v1.17.0 高斯泼溅生成动画 · 2026 年 12 月 18 日
+
+打开[主楼前](https://liwenyu2002.github.io/hit-campus-3d/?v=1.17.0&splat=1#walk-0-0-0)或[珍妮咖啡吧](https://liwenyu2002.github.io/hit-campus-3d/?v=1.17.0&splat=1#walk-0-233-1)，可以看到散开的光点沿弧线聚拢，逐渐显出建筑、材质和光影。六张地图都能用。按 **G** 开启高斯泼溅时，动画自动播放一次，约 3.4 秒。播放中可以移动或点「跳过」，结束后点「重播」可在当前机位再看一次。启用系统的「减少动态效果」时只手动播放。
 
 ## v1.16.1 高斯泼溅 · 2026 年 12 月 17 日
 

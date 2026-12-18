@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {formation} from '../gaussians.js'
 
 // Use the same sun for the whole site and the window reveals. The second
 // directional light has zero energy and supplies only a local depth map.
@@ -87,7 +88,7 @@ export function surveyDepth(root){
 // in standard mode and release them when switching out of high quality.
 export function contactPass(renderer,small){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,1)
- const u={contact:{value:1},pic:{value:null},depthTex:{value:null},lens:{value:new T.Vector4()},pixel:{value:new T.Vector2()}}
+ const u={progress:{value:1},contact:{value:1},pic:{value:null},depthTex:{value:null},lens:{value:new T.Vector4()},pixel:{value:new T.Vector2()}}
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   uniforms:u,depthTest:false,depthWrite:false,
   vertexShader:`varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -96,6 +97,7 @@ export function contactPass(renderer,small){
    uniform sampler2D pic,depthTex;
    uniform vec4 lens;
    uniform float contact;
+   ${formation}
    uniform vec2 pixel;
    vec3 pointAt(vec2 p) {
     float d=texture2D(depthTex,p).x;
@@ -105,7 +107,8 @@ export function contactPass(renderer,small){
    void main(){
     vec3 rgb=texture2D(pic,st).rgb,p=pointAt(st);
     float dist=-p.z;
-    if(contact>0.&&dist<325.){
+    float surface=contact*smoothstep(.74,1.14,arrival(st));
+    if(surface>0.&&dist<325.){
      vec2 dx=vec2(pixel.x,0.),dy=vec2(0.,pixel.y);
      vec3 a=pointAt(st+dx)-p,b=p-pointAt(st-dx);
      vec3 c=pointAt(st+dy)-p,d=p-pointAt(st-dy);
@@ -124,7 +127,7 @@ export function contactPass(renderer,small){
       occ+=max(vn-.075,0.)*(1.-smoothstep(.0,radius,len));
       v=mat2(-.737369,.67549,-.67549,-.737369)*v;
      }
-     rgb*=1.-vec3(.713,.683,.645)*min(.868,occ*.411)*(1.-smoothstep(129.,325.,dist));
+     rgb*=1.-surface*vec3(.713,.683,.645)*min(.868,occ*.411)*(1.-smoothstep(129.,325.,dist));
     }
     // Preserve the whites of the porticos and the cool fill under their eaves.
     float l=dot(rgb,vec3(.2126,.7152,.0722));
@@ -153,8 +156,6 @@ export function contactPass(renderer,small){
   const cloud=splats?.draw(world,eye,width||size.x,height||size.y,true,epoch,moving,target)
   u.contact.value=full||!small?1:0
   const w=cloud?.width||width||size.x,h=cloud?.height||height||size.y
-  const src=cloud||target
-  u.pic.value=src.texture;u.depthTex.value=src.depthTexture
   const f=Math.tan(eye.fov*Math.PI/360)
   u.pixel.value.set(1/w,1/h);u.lens.value.set(eye.near,eye.far,f*eye.aspect,f)
   if(!cloud){
@@ -162,8 +163,12 @@ export function contactPass(renderer,small){
    renderer.setRenderTarget(target)
    try{renderer.render(world,eye)}finally{renderer.setRenderTarget(null)}
   }
+  draw.present(cloud||target)
+ }
+ draw.present=src=>{
+  u.pic.value=src.texture;u.depthTex.value=src.depthTexture;u.progress.value=src.progress??1
   renderer.render(scene,camera)
-  if(cloud)u.pic.value=u.depthTex.value=null
+  u.pic.value=u.depthTex.value=null
  }
  draw.dispose=()=>{target?.dispose();quad.geometry.dispose();quad.material.dispose()}
  return draw

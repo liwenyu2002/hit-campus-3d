@@ -1,4 +1,4 @@
-import {gaussianMode} from './gaussians.js'
+import {gaussianMode,formation} from './gaussians.js'
 import {prepareRooms} from './finishes.js'
 import {createRegion,prepareMaterials,sites,inside as siteRooms} from './regions/visit.js'
 import siteStops from './data/site-stops.json'
@@ -7419,7 +7419,7 @@ const softMaterial=new THREE.ShaderMaterial({
 softScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),softMaterial))
 const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
  defines:{AIR_SAMPLES:8},
- uniforms:{viewToSun:{value:new THREE.Matrix4()},sunDepth:{value:null},
+ uniforms:{progress:{value:1},viewToSun:{value:new THREE.Matrix4()},sunDepth:{value:null},
  heightAboveGround:{value:0},scatterStrength:{value:0},
  lensShift27:{value:new THREE.Vector2()},s23:{value:0},beam23:{value:new V()},glint:{value:glareTarget.texture},after:blueHour,warmth:amber,iced:winter,colr:{value:frameColor.texture},zd:{value:frameColor.depthTexture},param:{value:new THREE.Vector4()},pix:{value:new THREE.Vector2()}},
  vertexShader:`varying vec2 coord;
@@ -7427,6 +7427,7 @@ const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
  fragmentShader:`
  uniform float s23;uniform vec3 beam23;uniform sampler2D colr,zd,glint;uniform float after,warmth,iced;
  ${airLight}
+ ${formation}
  uniform vec4 param;uniform vec2 lensShift27;
  uniform vec2 pix;
  varying vec2 coord;
@@ -7442,7 +7443,8 @@ const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
   float dist=-p.z;
   vec3 n=vec3(0.);
   float shade=0.;
-  if(dist<1550.){
+  float surface=smoothstep(.74,1.14,arrival(coord));
+  if(dist<1550.&&surface>0.){
    vec3 a27=fetch(coord+vec2(pix.x,0.))-p;
    vec3 b27=p-fetch(coord-vec2(pix.x,0.));
    vec3 d27=fetch(coord+vec2(0.,pix.y))-p;
@@ -7468,7 +7470,7 @@ const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
    shade*=1.-smoothstep(490.,1550.,dist);
   }
   vec3 tone=max(c.rgb,vec3(0.));
-  tone*=1.-vec3(.71,.675,.62)*min(.88,shade*mix(.447,.338,after));
+  tone*=1.-surface*vec3(.71,.675,.62)*min(.88,shade*mix(.447,.338,after));
   // Only short segments in view space contribute. Vary the sample phase
   // across the eight static exposures. Missing and off-screen intersections
   // fade to the existing baked sky term.
@@ -7520,7 +7522,7 @@ const composition=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
     }
   }
 
-  tone=sunlightInAir(tone,p,n,fract(hash(gl_FragCoord.xy)+.618034*s23));
+  if(surface>0.)tone=mix(tone,sunlightInAir(tone,p,n,fract(hash(gl_FragCoord.xy)+.618034*s23)),surface);
   vec3 bloom=textureLod(glint,coord,.55).rgb*.38+textureLod(glint,coord,1.98).rgb*.363+textureLod(glint,coord,3.74).rgb*.257;
   vec3 east48=texture2D(colr,coord+vec2(pix.x,0.)).rgb;
   vec3 west48=texture2D(colr,coord-vec2(pix.x,0.)).rgb;
@@ -7636,13 +7638,13 @@ function still23(now){
  }
 }
 
-function film(next23=null){
+function film(next23=null,cached=null){
  if(mob||canvas.width*canvas.height>6250000){
-  if(splats.active)presentMotion28(splatScene(canvas.width,canvas.height))
+  if(splats.active)presentMotion28(cached||splatScene(canvas.width,canvas.height))
   else renderer.render(sky,cam)
   return
  }
- const src=splats.active?splatScene(canvas.width,canvas.height):frameColor
+ const src=splats.active?(cached||splatScene(canvas.width,canvas.height)):frameColor
  if(src===frameColor){
   frameColor.setSize(canvas.width,canvas.height)
   renderer.setRenderTarget(frameColor);renderer.render(sky,cam)
@@ -7650,6 +7652,7 @@ function film(next23=null){
  const {width:w,height:h}=src,t=Math.tan(cam.fov*D*.5)
  softMaterial.uniforms.pic.value=composition.uniforms.colr.value=src.texture
  composition.uniforms.zd.value=src.depthTexture
+ composition.uniforms.progress.value=src.progress??1
  composition.uniforms.lensShift27.value.set(cam.projectionMatrix.elements[8],cam.projectionMatrix.elements[9]);composition.uniforms.param.value.set(cam.near,cam.far,t*cam.aspect,t)
  composition.uniforms.pix.value.set(1/w,1/h)
  bindAirLight(composition.uniforms,cam,sun.shadow,!isSoft28&&!perf28.shared)
@@ -8833,6 +8836,15 @@ function mount34(i,obj){
  positionDistrict(obj,i);orient(active)
  shadowfocus=[];probeState=null;dirty=true
 }
+// Building the neighbouring district can block the first second of the
+// formation. Fetch its data now and defer mesh construction while stationary.
+let pendingPeer=null
+function mountPeer(i){
+ if(i!==active||i===1)return
+ const j=2-i
+ if(cache[j])mount34(j,cache[j])
+ else load(j).then(q=>{if(active>=0)mount34(j,q)}).catch(e=>console.warn('相邻校园暂未载入',e))
+}
 function linked34(){return active!==1&&active>=0&&cache[2-active]?.parent===joined}
 function rebase34(i,passenger=false){
  if(active===i)return true
@@ -8886,11 +8898,11 @@ async function enterDistrict28(i,site=null,landing=null){
   $('loading').hidden=true
   // First draw is independent of the second download. Both GLBs stay on the
   // same graph, even when the minimap switches its local coordinate system.
-  if(i!==1){
-   const j=2-i
-   if(cache[j])mount34(j,cache[j])
-   else load(j).then(q=>{if(active>=0)mount34(j,q)}).catch(e=>console.warn('相邻校园暂未载入',e))
-  }
+  pendingPeer=null
+  if(i!==1&&splats.progress<1&&!cache[2-i]&&!loading26.has(2-i)){
+   pendingPeer=i
+   if(progressive46)window.hitPart26('district'+(2-i)).catch(()=>{})
+  }else mountPeer(i)
  }
  if(landing){if(!switched&&!landing.join34)switchMode(...landing);return}
  if(site)focusSite(site)
@@ -8984,7 +8996,14 @@ function frame(now){
    motion(Math.min(.087,(now-started)/1000),now)
    if(dirty||force){drawSite(true);dirty=false}
    else if(perf28.needsStill())drawSite(false)
+   else if(!perf28.moving&&splats.progress<1){
+    const cloud=splats.redraw()
+    if(cloud)regional.present(cloud)
+   }
    started=now;requestAnimationFrame(frame);return
+  }
+  if(pendingPeer!==null&&(splats.progress===1||bus.active()||expanded||perf28.moving)){
+   mountPeer(pendingPeer);pendingPeer=null
   }
   drive(now)
   if(!bus.active())motion(Math.min(.087,(now-started)/1000),now)
@@ -9009,7 +9028,10 @@ function frame(now){
 
   if(dirty||force){draw(true);dirty=false}
   else if(perf28.needsStill()||current35)draw()
-  else if(!perf28.moving)still23(now)
+  else if(!perf28.moving&&splats.progress<1){
+   const cloud=splats.redraw()
+   if(cloud)film(null,cloud)
+  }else if(!perf28.moving)still23(now)
  }
  started=now;requestAnimationFrame(frame)
 }

@@ -289,7 +289,7 @@ export function createRegion(code,renderer,small,env){
   ;[renderer.toneMapping,renderer.toneMappingExposure]=previous
   renderer.shadowMap.needsUpdate=true
  }
- return {code,scene,renderer,camera,world,north,air,indoor,pose,render,plan,nearest,move,illuminate,dispose,
+ return {code,scene,renderer,camera,world,north,air,indoor,pose,render,present:draw.present,plan,nearest,move,illuminate,dispose,
   view:()=>index,flying:()=>!walking,alt:()=>Math.max(0,eye.y-floor(eye.x,eye.z,eye.y-1.7)-1.7)}
 }
 export {prepareMaterials}

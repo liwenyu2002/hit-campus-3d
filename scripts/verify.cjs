@@ -42,7 +42,7 @@ for (let i = 0; i < 4; i++) {
     assert(!app.includes('id="tour52"') && !app.includes('area52'))
     assert(app.includes('rise29') && app.includes('sink29'))
     assert(app.includes('ShiftLeft') && app.includes('Space'))
-    for (const control of ['splat','splatOptions','saveSplat']) assert.equal(app.split('id="'+control+'"').length,2)
+    for (const control of ['splat','splatReplay','splatOptions','saveSplat']) assert.equal(app.split('id="'+control+'"').length,2)
     assert(app.includes('KeyG') && app.includes('aria-keyshortcuts="G"'))
   }
 }
@@ -156,11 +156,29 @@ const checks = {}
 const compiled = esbuild.buildSync({
  stdin:{contents:`export * from './src/renewal46.js'; export * from './src/relief.js';export * from './src/gate42.js'
  export * from './src/shops42.js';export * from './src/arena42.js'; export * from './src/chunks48.js'
- export {writeSplats} from './src/gaussians.js'`,resolveDir:process.cwd()},
+ export {writeSplats,formationClock} from './src/gaussians.js'`,resolveDir:process.cwd()},
  platform:'node',format:'cjs',external:['three'],bundle:true,write:false
 })
 require('node:vm').runInNewContext(compiled.outputFiles[0].text, {module:checks,require})
 const terrain = checks.exports
+{
+ const clock=terrain.formationClock(400)
+ assert.equal(clock.progress,1)
+ clock.setPlaying(true)
+ assert.equal(clock.advance(8300,false),0)
+ assert.equal(clock.advance(9100,true),0)
+ assert.equal(clock.advance(9200,true),.25)
+ assert.equal(clock.advance(9300,false),.25)
+ assert.equal(clock.advance(18000,true),.25)
+ assert.equal(clock.advance(18800,true),.5)
+ assert.equal(clock.advance(18900,true),.75)
+ assert.equal(clock.advance(19000,true),1)
+ assert.equal(clock.advance(19100,true),1)
+ clock.setPlaying(true)
+ assert.equal(clock.progress,0)
+ clock.setPlaying(false)
+ assert.equal(clock.progress,1)
+}
 assert(terrain.relief(0,0,0)-terrain.relief(0,699,-682)>9)
 for(const [x,z] of [[0,0],[65,41],[-350,217],[375,-334]]){
  assert.equal(terrain.relief(2,x,z),terrain.relief(0,x+1350,z-1070))

@@ -75,8 +75,20 @@ const buildCloud=/* glsl */`
                    packHalf2x16(rgb.rg),packHalf2x16(vec2(rgb.b,.97)));
  }
 `
+// One wave for both the ellipsoid arrivals and the recovery of fine edges.
+// Centre it a little below the horizon. Use the corrected projection so that
+// the wave stays on the subject with off-axis lenses and on portrait screens.
+export const formation=/* glsl */`
+ uniform float progress;
+ float arrival(vec2 uv){
+  vec2 p=uv-vec2(.5,.44);
+  return progress*(1.57+.17*progress)-.72*length(p*vec2(1.25,1.36))+.14;
+ }
+`
 const project=/* glsl */`
+ ${formation}
  uniform highp usampler2D means,params;
+ flat varying float airborne;
  uniform vec2 viewport;
  uniform float previous;
  flat varying vec4 tint;
@@ -98,10 +110,42 @@ const project=/* glsl */`
   vec3 centre=(viewMatrix*vec4(uintBitsToFloat(pos.xyz),1.)).xyz;
   if(centre.z>=-.001)return;
   vec4 clip=projectionMatrix*vec4(centre,1.);
-  if(any(greaterThan(abs(clip.xyz),clip.www*1.08)))return;
   uvec4 info=texelFetch(params,cell,0);
   vec2 scale=unpackHalf2x16(pos.w);
   float sigma=scale.x;
+  tint=vec4(unpackHalf2x16(info.z),unpackHalf2x16(info.w));
+  tint.a*=previous;
+  airborne=0.;
+  if(progress<1.){
+   // The seed belongs to a Gaussian, not to a fragment or a frame.
+   vec3 seed=fract(vec3(cell.xyx)*vec3(.11369,.13787,.17331));
+   seed+=dot(seed,seed.yzx+19.19);
+   seed=fract((seed.xxy+seed.yzz)*seed.zyx);
+   vec2 uv=.5+.5*clip.xy/clip.w;
+   float t=arrival(uv)-.22*seed.z;
+   float gather=smoothstep(-.04,.855,t);
+   float dense=smoothstep(.47,.99,t);
+   float amount=.016+.108*gather+.88*dense;
+   if(seed.x>amount)return;
+   airborne=1.-smoothstep(.61,.95,t);
+   if(airborne>0.){
+    // Move the actual 3D mean along a curved path before projecting its
+    // covariance. The same path spans an indoor table or a whole campus.
+    float turn=seed.y*6.2831853+gather*1.98+uv.y*2.6+progress*.63;
+    vec2 dir=vec2(cos(turn),sin(turn));
+    float span=-centre.z*2./max(projectionMatrix[0].x,projectionMatrix[1].y);
+    float loose=1.-gather;
+    centre.xy+=span*loose*(dir*(.076+.36*seed.z)+vec2(.13-.28*uv.y,.17));
+    centre.z+=(-centre.z)*loose*(.51*seed.z-.19);
+    clip=projectionMatrix*vec4(centre,1.);
+    sigma*=mix(1.,.75+1.35*seed.y,loose);
+    vec3 light=mix(vec3(.28,.64,1.05),vec3(1.12,.72,.34),smoothstep(.31,.87,seed.z));
+    float spark=.16+.84*pow(seed.y,4.);
+    tint.rgb=mix(tint.rgb,light*(spark+.55*sqrt(max(0.,tint.g))),airborne*.85);
+    tint.a*=smoothstep(0.,min(amount,.028),amount-seed.x);
+   }
+  }
+  if(any(greaterThan(abs(clip.xyz),clip.www*1.08)))return;
   vec4 rot=normalize(vec4(unpackSnorm2x16(info.x),unpackSnorm2x16(info.y)));
   mat3 rotation=mat3(viewMatrix)*axes(rot);
   // Sigma = B B^T. Give the normal a smaller, non-zero thickness.
@@ -123,11 +167,10 @@ const project=/* glsl */`
   float side=dot(normal,centre)*r;
   vec2 dz=normal.xy*centre.z/(focus*(side<0.?min(side,-.1):max(side,.1)));
   plane=vec2(-centre.z+dot(dz,delta),sigma);
-  tint=vec4(unpackHalf2x16(info.z),unpackHalf2x16(info.w));
-  tint.a*=previous;
  }
 `
 const scatter=/* glsl */`
+ flat varying float airborne;
  uniform sampler2D visible;
  uniform vec2 range;
  uniform float gain;
@@ -139,12 +182,12 @@ const scatter=/* glsl */`
   float r=dot(q,q);
   if(r>7.)discard;
   float d=texelFetch(visible,ivec2(gl_FragCoord.xy),0).r;
-  if(d>=1.)discard;
+  if(d>=1.&&airborne<=0.)discard;
   float z=distanceAt(d,range);
   float gap=abs(plane.x-z);
   float band=plane.y*2.5+z*.00018;
   float visibility=1.-smoothstep(.45,1.65,gap/band);
-  float weight=gain*visibility*exp(-.5*r)*tint.a;
+  float weight=gain*mix(visibility,1.,airborne)*exp(-.5*r)*tint.a;
   gl_FragColor=vec4(tint.rgb,1.)*weight;
  }
 `
@@ -152,13 +195,14 @@ const scatter=/* glsl */`
 // Normalised, depth-gated contributions. Holes on subpixel geometry, the
 // photographic sky and alpha outside the district retain their source colour.
 const resolve=/* glsl */`
+ ${formation}
  uniform sampler2D lit,weight,visible;
  uniform float gain,points;
  varying vec2 uv0;
  void main(){
   vec4 base=texture2D(lit,uv0);
   vec4 sum=texture2D(weight,uv0);
-  if(texture2D(visible,uv0).x>=1.){gl_FragColor=base;return;}
+  bool sky=texture2D(visible,uv0).x>=1.;
   vec3 splat=sum.rgb/max(.00001,sum.a);
   float density=sum.a/gain;
   vec3 delta=base.rgb-splat;
@@ -166,7 +210,19 @@ const resolve=/* glsl */`
   float line=smoothstep(.026,.24,max(max(abs(delta.x),abs(delta.y)),abs(delta.z)));
   vec3 photo=mix(base.rgb,splat,smoothstep(.12,.55,density)*(1.-.78*line));
   vec3 grain=mix(vec3(.019,.032,.045),splat,smoothstep(.015,.66,density));
-  gl_FragColor=vec4(mix(photo,grain,points),base.a);
+  vec3 result=sky?base.rgb:mix(photo,grain,points);
+  if(progress<1.){
+   float phase=arrival(uv0);
+   vec2 p=uv0-vec2(.5,.46);
+   vec3 backdrop=mix(vec3(.004,.008,.021),vec3(.022,.057,.097),exp(-6.8*dot(p,p)));
+   vec3 cloud=mix(backdrop,splat,1.-exp(-2.7*density));
+   float finish=smoothstep(.73,1.15,phase);
+   // Spread daylight across the sky without drawing a hard ring
+   // around the last few particles in the upper corners.
+   if(sky)finish=mix(.64,1.,finish)*smoothstep(.38,.96,progress);
+   result=mix(cloud,result,finish);
+  }
+  gl_FragColor=vec4(result,base.a);
  }
 `
 
@@ -180,7 +236,7 @@ function pipeline(renderer,small){
   colour:{value:null},field:{value:null},visible:{value:null},lit:{value:null},weight:{value:sum.texture},
   toWorld:{value:null},grid:{value:new T.Vector2()},viewport:{value:new T.Vector2()},
   lens:{value:null},range:{value:new T.Vector2()},means:{value:null},params:{value:null},
-  gain:{value:gain},previous:{value:1},spread:{value:0},points:{value:0}
+  progress:{value:1},gain:{value:gain},previous:{value:1},spread:{value:0},points:{value:0}
  }
  const scene=new T.Scene(),screen=new T.Scene(),bake=new T.Scene()
  const encoder=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
@@ -213,9 +269,9 @@ function pipeline(renderer,small){
  })
  const source=new T.WebGLRenderTarget(1,1,{type,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
  const relative=new T.Matrix4()
- let live=capture(),anchor=null,age=0,last
+ let live=capture(),anchor=null,age=0,last,stillFrame
  const colour=new T.Color()
- function draw(world,eye,w,h,regional,epoch,moving,points,still){
+ function draw(world,eye,w,h,regional,epoch,moving,points,still,time){
   const cap=small?(moving?620000:1250000):(moving?1650000:3300000)
   const k=Math.min(1,Math.sqrt(cap/(w*h)))
   w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k))
@@ -223,12 +279,11 @@ function pipeline(renderer,small){
   rt.setSize(w,h);sum.setSize(w,h);result.setSize(w,h)
   const prev=renderer.getRenderTarget(),auto=renderer.autoClear,alpha=renderer.getClearAlpha()
   renderer.getClearColor(colour)
-  let count=0,triangles=0
   try{
    renderer.autoClear=true
    renderer.setRenderTarget(rt)
    renderer.render(world,eye)
-   triangles=renderer.info.render.triangles
+   const triangles=renderer.info.render.triangles
    const p=eye.projectionMatrix.elements
    live.lens.set(1/p[0],1/p[5],p[8],p[9])
    live.pose.copy(eye.matrixWorld)
@@ -251,31 +306,56 @@ function pipeline(renderer,small){
    renderer.setRenderTarget(live.rt)
    renderer.render(bake,eye)
    last=live.rt
-   renderer.setRenderTarget(sum)
-   renderer.setClearColor(0,0);renderer.clear(true,false,false)
-   function splat(cloud,opacity){
-    geometry.instanceCount=cloud.rt.width*cloud.rt.height
-    count+=geometry.instanceCount
-    uniforms.means.value=cloud.rt.textures[0]
-    uniforms.params.value=cloud.rt.textures[1]
-    uniforms.previous.value=opacity
-    renderer.render(scene,eye)
-   }
-   const use=anchor&&anchor.epoch===epoch&&age<8&&moving&&anchor.rt.width===grid.x&&anchor.rt.height===grid.y
+   const progress=time()
+   const use=progress===1&&anchor&&anchor.epoch===epoch&&age<8&&moving&&anchor.rt.width===grid.x&&anchor.rt.height===grid.y
    const delta=relative.multiplyMatrices(eye.matrixWorldInverse,use?anchor.pose:live.pose).elements
    const reuse=use&&delta[10]>.987&&Math.hypot(delta[12],delta[13],delta[14])<4&&Math.abs(anchor.lens.y/live.lens.y-1)<.08
-   splat(live,1)
-   if(reuse)splat(anchor,points ? .72 : .52)
-   renderer.setRenderTarget(result)
-   renderer.render(screen,eye)
-   if(moving&&!reuse){
+   const current={eye,rt,cloud:live,points}
+   stillFrame=!moving&&progress<1?current:null
+   const frame=projectView(current,progress,reuse?anchor:null)
+   frame.triangles=triangles
+   if(moving&&!reuse&&progress===1){
     const old=anchor
     anchor=live;live=old||capture()
     age=0
-   }else if(!moving&&anchor){
+   }else if((!moving||progress<1)&&anchor){
     anchor.rt.dispose();anchor=null
    }else age++
-   return {texture:result.texture,depthTexture:rt.depthTexture,width:w,height:h,count,triangles,reuse:!!reuse}
+   return frame
+  }finally{
+   renderer.setClearColor(colour,alpha);renderer.autoClear=auto;renderer.setRenderTarget(prev)
+  }
+ }
+ // With a stationary eye only projection and compositing change. Avoid
+ // resubmitting campus meshes and rebaking an identical cloud every frame.
+ function projectView({eye,rt,cloud,points},progress,history){
+  renderer.setRenderTarget(sum)
+  renderer.setClearColor(0,0);renderer.clear(true,false,false)
+  uniforms.progress.value=progress
+  let count=0
+  function splat({rt},opacity){
+   geometry.instanceCount=rt.width*rt.height
+   count+=geometry.instanceCount
+   uniforms.means.value=rt.textures[0]
+   uniforms.params.value=rt.textures[1]
+   uniforms.previous.value=opacity
+   renderer.render(scene,eye)
+  }
+  splat(cloud,1)
+  if(history)splat(history,points ? .72 : .52)
+  renderer.setRenderTarget(result)
+  renderer.render(screen,eye)
+  return {texture:result.texture,depthTexture:rt.depthTexture,width:rt.width,height:rt.height,count,reuse:!!history,progress}
+ }
+ function redraw(time){
+  if(!stillFrame)return null
+  const prev=renderer.getRenderTarget(),auto=renderer.autoClear,alpha=renderer.getClearAlpha()
+  renderer.getClearColor(colour)
+  try{
+   renderer.autoClear=false
+   const progress=time(),frame=projectView(stillFrame,progress,null)
+   if(progress===1)stillFrame=null
+   return frame
   }finally{
    renderer.setClearColor(colour,alpha);renderer.autoClear=auto;renderer.setRenderTarget(prev)
   }
@@ -284,7 +364,7 @@ function pipeline(renderer,small){
   for(const obj of [dots,quad,encoder]){obj.material.dispose();obj.geometry.dispose()}
   for(const rt of [live.rt,anchor?.rt,sum,result,source])rt?.dispose()
  }
- return {draw,dispose,exportView:()=>last&&writeSplats(renderer,last)}
+ return {draw,redraw,dispose,exportView:()=>last&&writeSplats(renderer,last)}
 }
 
 // Binary .splat records (antimatter15). Read in strips to bound the transient
@@ -320,6 +400,21 @@ export function writeSplats(renderer,cloud){
  return new Uint8Array(data,0,n*32)
 }
 
+// Time starts at the first visible cloud. Do not charge the viewer for
+// asset downloads, tab suspension or a long first GPU compilation.
+export function formationClock(duration=3400){
+ let elapsed=duration,stamp=null
+ return {
+  get progress(){return elapsed/duration},
+  setPlaying(on){elapsed=on?0:duration;stamp=null},
+  advance(now,visible){
+   if(visible&&stamp!=null)elapsed=Math.min(duration,elapsed+Math.max(0,Math.min(100,now-stamp)))
+   stamp=visible?now:null
+   return elapsed/duration
+  }
+ }
+}
+
 export function gaussianMode(renderer,small,refresh){
  const get=id=>document.getElementById(id)
  const toggle=get('splat'),controls=get('splatOptions')
@@ -327,6 +422,34 @@ export function gaussianMode(renderer,small,refresh){
  const host=location.protocol==='about:'?parent:window
  const arg=new URL(document.baseURI).searchParams.get('splat')
  let active=arg==='1'||arg==='points',points=arg==='points',gpu,stats
+ const replay=get('splatReplay'),clock=formationClock()
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ function updatePlayback(){
+  const playing=clock.progress<1
+  replay.hidden=!active
+  replay.dataset.playing=String(playing)
+  replay.title=playing?'跳过生成动画':'重播生成动画'
+  replay.setAttribute('aria-label',replay.title)
+  replay.querySelector('span').textContent=playing?'跳过':'重播'
+ }
+ function start(){
+  clock.setPlaying(active&&!reduce.matches)
+  updatePlayback()
+ }
+ function time(){
+  if(clock.progress===1)return 1
+  const p=clock.advance(performance.now(),!document.hidden&&get('loading').hidden)
+  if(p===1)updatePlayback()
+  return p
+ }
+ replay.onclick=()=>{
+  clock.setPlaying(clock.progress===1)
+  updatePlayback();refresh()
+ }
+ reduce.addEventListener('change',()=>{
+  if(reduce.matches&&clock.progress<1){start();refresh()}
+ })
+ document.addEventListener('visibilitychange',()=>clock.advance(0,false))
  function sync(share=false){
   toggle.setAttribute('aria-pressed',String(active))
   toggle.title=active?'返回常规模型 · G':'高斯泼溅 · G'
@@ -342,7 +465,7 @@ export function gaussianMode(renderer,small,refresh){
  function flip(){
   active=!active
   if(!active){gpu?.dispose();gpu=stats=null}
-  sync(true);refresh()
+  start();sync(true);refresh()
  }
  const save=get('saveSplat'),message=get('splatMessage')
  save.onclick=()=>{
@@ -360,13 +483,17 @@ export function gaussianMode(renderer,small,refresh){
  }
  toggle.onclick=flip
  options.forEach((b,i)=>b.onclick=()=>{points=!!i;sync(true);refresh()})
- sync()
+ start();sync()
  return {
   get active(){return active},get stats(){return stats},flip,
+  get progress(){return clock.progress},
+  redraw(){
+   if(active&&clock.progress<1&&!document.hidden&&get('loading').hidden)return gpu?.redraw(time)
+  },
   draw(world,eye,w,h,regional,epoch,moving,still){
    if(!active)return null
    gpu??=pipeline(renderer,small)
-   const frame=gpu.draw(world,eye,w,h,regional,epoch,moving,points,still)
+   const frame=gpu.draw(world,eye,w,h,regional,epoch,moving,points,still,time)
    stats={samples:frame.count,reprojected:frame.reuse,width:frame.width,height:frame.height,points}
    return frame
   }

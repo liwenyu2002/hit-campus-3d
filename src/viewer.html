@@ -371,7 +371,12 @@ body:has(#world.view) #labels{display:none}
  .touch28 #campusChoice{display:block;appearance:none;border:0;border-radius:9px;padding:0 24px 0 12px;color:#fff;font-family:inherit;font-size:14px;font-weight:600;height:36px;text-align:center;min-width:0;width:100%;background:#233e4e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='white' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 11px center}
 }
 #status #splat{pointer-events:auto;flex:none;gap:5px;font-size:12px;font-weight:600;border-radius:6px;color:#215c60;background:#e2efeb;margin:-4px -9px -4px 3px;padding:5px 8px}
-#status #splat:hover{background:#cce4dc}
+#status:has(#splatReplay:not([hidden])) #splat{margin-right:-4px}
+#status #splatReplay{pointer-events:auto;flex:none;gap:4px;color:#11625f;padding:5px 7px;border-radius:6px;background:#e2efeb;margin:-4px -9px -4px 0}
+#status #splatReplay :is(span,svg){color:inherit;font-weight:600}
+#splatReplay[data-playing=true] path:first-child,#splatReplay[data-playing=false] path:last-child{display:none}
+.touch28 #status #splatReplay{height:30px;width:32px;margin-right:-8px}
+#status #splatReplay:hover,#status #splat:hover{background:#cce4dc}
 #status #splat[aria-pressed=true]{background:#11625f;color:white}
 #status #splat svg{color:inherit;width:17px;height:17px}
 .splatSave{display:flex;align-items:center;gap:10px;margin-bottom:10px;color:#47636a}
@@ -462,6 +467,12 @@ body{position:fixed;inset:0;transform-origin:0 0}
   <ellipse cx="11" cy="12" rx="6" ry="3.7" transform="rotate(-33 11 12)"/><ellipse cx="5" cy="6" rx="3.1" ry="2" transform="rotate(-33 5 6)" opacity=".58"/>
   <circle cx="16" cy="4" r="1.9"/><circle cx="20.5" cy="11.4" r="1.6" opacity=".65"/><ellipse cx="16.8" cy="18.4" rx="4" ry="2.7" transform="rotate(-33 16.8 18.4)" opacity=".77"/><circle cx="5" cy="19" r="1.7"/>
  </svg>高斯泼溅<kbd>G</kbd>
+</button>
+<button id="splatReplay" type="button" hidden aria-label="重播生成动画">
+ <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 4v6h6M3.5 10a8.7 8.7 0 1 1 1.4 7"/>
+  <path d="m5 5 10 7-10 7ZM19 5v14"/>
+ </svg><span>重播</span>
 </button></div>
 <aside id="radar" hidden><canvas id="mini" aria-label="小地图，点选步行位置"></canvas><div><strong id="mapTitle"></strong><button id="spread"></button></div></aside><div id="pad" hidden aria-label="拖动摇杆移动"><i></i></div>
 <div id="elevator29" role="group" aria-label="飞行升降">
