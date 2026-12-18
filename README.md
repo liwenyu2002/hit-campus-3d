@@ -1,6 +1,6 @@
 # 哈尔滨工业大学三维校园漫游
 
-**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 237 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.18.0/HIT-Campus-3D.html)　[GitHub Release v1.18.0](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.18.0)　[游览指南](docs/如何游览.txt)
+**[打开网页版](https://liwenyu2002.github.io/hit-campus-3d/)**　[下载单文件版 · 约 237 MB](https://github.com/liwenyu2002/hit-campus-3d/releases/download/v1.18.1/HIT-Campus-3D.html)　[GitHub Release v1.18.1](https://github.com/liwenyu2002/hit-campus-3d/releases/tag/v1.18.1)　[游览指南](docs/如何游览.txt)
 
 手机和电脑都可以直接打开网页版。离线游览时，将 `HIT-Campus-3D.html` 保存到电脑，用新版 Edge 或 Chrome 打开，无需解压。模型、贴图、全景和光影对照都在文件里，查看外部参考资料时需要联网。
 
@@ -9,11 +9,17 @@
 | 场景 | 直达机位 |
 | --- | --- |
 | [哈尔滨 · 一校区](https://liwenyu2002.github.io/hit-campus-3d/#view-0-0-0) | [主楼门厅](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-168-0) · [图书馆中庭](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-172-0) · [学苑餐厅](https://liwenyu2002.github.io/hit-campus-3d/#walk-0-191-0) |
-| [哈尔滨 · 二校区](https://liwenyu2002.github.io/hit-campus-3d/#view-1-0-0) | [阳光大厅回廊](https://liwenyu2002.github.io/hit-campus-3d/#walk-1-83-0) · [图书馆数字阅读区](https://liwenyu2002.github.io/hit-campus-3d/#walk-1-87-0) |
+| [哈尔滨 · 二校区](https://liwenyu2002.github.io/hit-campus-3d/#view-1-0-0) | [西门](https://liwenyu2002.github.io/hit-campus-3d/#walk-1-89-0) · [阳光大厅回廊](https://liwenyu2002.github.io/hit-campus-3d/#walk-1-83-0) · [图书馆数字阅读区](https://liwenyu2002.github.io/hit-campus-3d/#walk-1-87-0) |
 | [哈尔滨 · 科学园与先研院](https://liwenyu2002.github.io/hit-campus-3d/#view-2-0-0) | [和兴路校门](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-43-0) · [航天馆序厅](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-54-0) · [南苑餐厅](https://liwenyu2002.github.io/hit-campus-3d/#walk-2-64-0) |
 | [威海校区](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-0) | [日月湖与音乐广场](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-3) · [图书馆圆形中庭](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-17) · [金海滩](https://liwenyu2002.github.io/hit-campus-3d/#region-wh-21) |
 | [深圳校区](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-0) | [H 栋主楼大厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-2) · [国际报告厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-13) · [大沙河畔](https://liwenyu2002.github.io/hit-campus-3d/#region-sz-21) |
 | [哈尔滨松北 · 空间环境地面模拟装置](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-0) | [园区林荫道](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-3) · [北极光科普厅](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-6) · [园区沙盘](https://liwenyu2002.github.io/hit-campus-3d/#region-sim-16) |
+
+## v1.18.1 二校区西门与道路 · 2026 年 12 月 18 日
+
+从[西门](https://liwenyu2002.github.io/hit-campus-3d/?v=1.18.1#walk-1-89-0)向东走，左手是清泽楼。站在[碧水路](https://liwenyu2002.github.io/hit-campus-3d/?v=1.18.1#walk-1-90-0)可回望门房，也可以从[学义路](https://liwenyu2002.github.io/hit-campus-3d/?v=1.18.1#walk-1-91-0)沿公寓区向南走到十字路口。搜索「二区西门」即可回到入口。
+
+按校图和校方实景重新对齐道路、围墙开口、路缘和小地图。门房外观及华山路下穿引道按可见资料估绘，详见[校图与街景依据](docs/校园围墙.md#二校区西门与碧水路)。
 
 ## v1.18.0 中俄联合校园与联发街 · 2026 年 12 月 18 日
 

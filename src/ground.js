@@ -1,5 +1,5 @@
 // Metric surface shaders. Each district compiles only the local streets it uses.
-export const surfaceFunctions30 = `
+export const metricLines30 = `
 // Local road paint is evaluated in world metres, independent of the atlas.
 // path31.x is squared distance to the nearest segment, .y is arc length.
 void segment31(vec2 p, vec2 a, vec2 b, float offset31, inout vec2 path31){
@@ -14,6 +14,8 @@ void segment31(vec2 p, vec2 a, vec2 b, float offset31, inout vec2 path31){
 float band30(float d, float halfwidth, float aa){
  return 1.-smoothstep(halfwidth-aa,halfwidth+aa,abs(d));
 }
+`
+export const surfaceFunctions30 = metricLines30+`
 float joint30(vec2 p, vec2 unit, float stagger, float edge, float width, out float seed){
  vec2 f=p/unit;
  f.x+=stagger*mod(floor(f.y),2.);

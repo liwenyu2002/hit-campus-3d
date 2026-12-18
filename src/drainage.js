@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {secondEdge,outdatedEdge} from './secondRoads.js'
 import fixtures from './data/drainage.json'
 
 // Centimetres in the three local road grids, milliradians along the kerb.
@@ -83,6 +84,11 @@ export function drainage(i){
  // Build the annular joint, cast lip, recess and face with separate slopes.
  for(const [X,Z,A,slot] of fixtures[i]){
   const a=.001*A,x=X*.01,z=Z*.01
+  if(i===1&&outdatedEdge(x,z)){
+   if(z> -362&&z< -283&&Math.abs(x+215.6-.02829*(z+284))<7.95)continue
+   const d=secondEdge(x,z)
+   if(slot?Math.abs(d+.43)>.22:d>-.55)continue
+  }
   const co=Math.cos(a),si=Math.sin(a),n=slot?4:24
   const w=slot?.367:.391,d=slot?.204:.391
   const tone=.72+.39*Math.abs(Math.sin(X*1.68+Z*.27))

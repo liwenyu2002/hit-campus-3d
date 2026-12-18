@@ -14,6 +14,9 @@ export function appendStreetViews(close){
   ['中俄联合校园 · 圣大联合学院',-815.5,1.85,49,0,2,66],
   ['联发街 1 号 · 南岗博物馆',-857.5,1.85,-161.2,180,9,65])
  close[1].push(['黄河路 · 二校区围墙',55,1.71,99,77.91,5.76,67])
+ close[1].push(['二校区 · 西门',-209.4,1.71,-265.68,-78.8,3.6,64],
+  ['二校区 · 碧水路',-159.65,1.71,-267.54,87.7,1.26,63],
+  ['二校区 · 学义路',-104.36,1.71,-484,179,3.8,68])
  close[2].push(['和兴路 · 科学园围墙',424,1.71,-249,19.5,2.24,59])
 }
 export const streetStops=[
@@ -22,6 +25,9 @@ export const streetStops=[
   [1,57,'二校区 · 清泽楼','风挡、楼牌和单车','Y18'],
   [1,54,'二校区 · 锦绣楼','挡车石、黄边路缘和排水口','ex10'],
   [1,68,'二校区 · 寒地实验楼','花池、木门和路锥','ex47'],
+  [1,89,'二校区 · 西门','华山路与海河路转角，门房估绘','https://map.hit.edu.cn/','校图'],
+  [1,90,'二校区 · 碧水路','清泽楼前，回看西门','https://hqjt.hit.edu.cn/2026/0327/c7764a388909/page.htm','路段'],
+  [1,91,'二校区 · 学义路','从 B06、B07 公寓间向南','ex12'],
   [2,32,'科学园 · 南苑餐厅','台阶旁的青绿三轮车','kxy25'],
   [2,34,'科学园 · 生命科学楼','坡道、停车架和双臂灯','kxy27'],
   ['wh',1,'威海 · 南校门','三孔拱门、分道栏和道闸','https://www.liuxue555.cn/upload/image/20230203/1675395972856334.jpg'],
@@ -47,7 +53,8 @@ export const streetStops=[
   [0,242,'联发街 1 号 · 南岗博物馆','中俄联合校园旁 · 门楼与玻璃窗廊','https://www.meipian.cn/g0am1bf','游记']
 ]
 export function streetGuide(parent,area,navigate,query=''){
-  query=query.replace('本部围墙','一校区围墙')
+  query=query.replace('本部围墙','一校区围墙').replace(/^二区/,'二校区')
+    .replace('西大门','西门').replace(/^二校区·?(?=西门|碧水|海河|华山|学义)/,'')
   const entries=streetStops.filter(([id,,name,detail])=>area===null?
     (name+detail).toLowerCase().replaceAll(' ','').includes(query):id===area)
   if(!entries.length)return

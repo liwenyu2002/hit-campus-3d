@@ -540,6 +540,8 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
   stdin:{contents:`export {spatial} from './src/regions/kit.js'
    export {enclose,edgeLines} from './src/perimeter.js'
    export {jointHeight} from './src/joint.js'
+   export {west,secondEdge,secondRoads,outdatedEdge} from './src/secondRoads.js'
+   export {westHeight} from './src/westGate.js'
    export {refreshClock} from './src/frame-budget.js'
    export {stops51} from './src/inside51.js'
    export {streetStops,appendStreetViews} from './src/streetGuide.js'
@@ -605,7 +607,7 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
  const T=require('three')
  const gates=[
   [0,[[167,78],[134,78],[584,89],[706,-333],[-823.5,76.5],[-787.5,76.5],[-805.5,-152]]],
-  [1,[[0,93],[-342,-256]]],
+  [1,[[0,93],[-342,-256],[-193.7,-268.2]]],
   [2,[[407,-308],[-400,-21]]],
   ['wh',[[0,376.5],[-535.5,-544.2],[214.5,52.5],[-495,98.55]]],
   ['sz',[[481*1.84,701*1.84],[262*1.84,609*1.84],[234*1.84,415*1.84]]],
@@ -632,6 +634,28 @@ console.log('Verified the two historic buildings, mid-rise reversal and remount.
   console.log('Verified',id,Math.round(length),'m of model perimeter and gate clearances.')
  }
  const entries=spatial(),alphabet=new Set(read('scripts/fonts/signs.txt'))
+ // Preserve the gap across the entire gate, including both walkways.
+ const {west,westHeight,secondEdge,outdatedEdge,secondRoads}=town.exports
+ const westWall=spatial()
+ enclose(T,new T.Group(),1,()=>0,westWall)
+ assert.deepEqual(locations[1].items.find(a=>a[0]==='西门').slice(1,3),west)
+ for(const c of '哈尔滨工业大学西门碧水路学义路BISHUI LU')assert(alphabet.has(c),'Missing character '+c)
+ for(const dy of [-5,-1.75,0,1.75,5])for(let x=-207;x<=-177;x+=.125){
+  const z=west[1]+dy
+  assert(!westWall.blocked(x,1.71,z,.29)&&!westHeight(x,z),'West gate obstructed at '+x+','+z)
+  if(Math.abs(dy)<2)assert(secondEdge(x,z)<-1)
+ }
+ for(const road of secondRoads){
+  for(const [x,z] of road.path)assert(secondEdge(x,z)<=-road.half+.01)
+ }
+ assert(westHeight(-192.6,-277.24)>3&&westHeight(-215.9,-295)>1)
+ assert(!westHeight(-203.5,-295)&&!westHeight(-226.9,-295))
+ assert(secondEdge(-158,-261)>3&&outdatedEdge(-158,-261))
+ for(const j of [89,90,91]){
+  const [label,x,,z]=local[1][j]
+  assert(!westHeight(x,z)&&!westWall.blocked(x,1.71,z)&&secondEdge(x,z)<-.4,label)
+ }
+ console.log('Verified Second Campus road axes, sign glyphs, gate lanes and walkways.')
  const kit={
   h:()=>0,box:noop,cyl:noop,beam:noop,ball:noop,tree:noop,mesh:noop,road:noop,lamp:noop,poly:noop,windows:noop,
   block:(x,z,w,d,a,b,r=0)=>entries.add(x,z,w,d,a,b,r,false),
